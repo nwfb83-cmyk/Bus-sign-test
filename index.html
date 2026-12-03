@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 (無限分頁 / 獨立字高 / 圖片導入 / Flip-Dot / Gorba LCD)</title>
+<title>香港巴士電牌模擬器 (Helen 3.3 舊版 .bin / 無限分頁 / Flip-Dot / Gorba LCD)</title>
 <style>
   :root {
     --bg-dark: #141619;
@@ -169,6 +169,10 @@
     background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
     color: #fbbf24; padding: 4px 8px; border-radius: 4px; font-size: 0.78rem;
   }
+  .warn-box {
+    background: rgba(127, 29, 29, 0.35); border: 1px solid #b91c1c;
+    color: #fecaca; padding: 6px 8px; border-radius: 6px; font-size: 0.76rem; line-height: 1.45;
+  }
 
   /* 自由移位控制盒 */
   .move-box {
@@ -203,7 +207,7 @@
 <body>
 
 <div class="container">
-  <h1>🚌 香港巴士電牌模擬器 <span class="badge">無限分頁 / 自訂比例 / Flip-Dot / Gorba LCD</span></h1>
+  <h1>🚌 香港巴士電牌模擬器 <span class="badge">Helen 3.3 舊版 .bin / 無限分頁 / Flip-Dot / Gorba LCD</span></h1>
 
   <!-- 頂部快速切換列 -->
   <div class="mode-bar">
@@ -661,7 +665,7 @@
       </div>
     </div>
 
-    <!-- 3. 真實巴士電牌控制機 (含上下箭咀輸入英文字母 + 去程/回程預設) -->
+    <!-- 3. 真實巴士電牌控制機 (含上下箭咀輸入英文字母 + 去程/回程預設 + Helen 3.3 資料庫選單) -->
     <div class="card">
       <div class="card-title">3. 巴士電牌控制機 (Hanover / Gorba 實體操作台)</div>
       <div class="controller-box">
@@ -678,6 +682,15 @@
             <span id="ctrlStatus">DEST: 坪石</span>
             <span id="ctrlPresetTag">READY</span>
           </div>
+        </div>
+
+        <!-- 已載入 Helen 3.3 舊版 .bin 資料庫專用選單 (僅在成功匯入 .bin 後出現) -->
+        <div id="helenDbPanel" style="display:none; background:#14281d; border:1px solid #22c55e; border-radius:6px; padding:6px; flex-direction:column; gap:5px;">
+          <div class="row" style="justify-content:space-between;">
+            <span style="font-size:0.75rem; color:#86efac; font-weight:700;" id="helenDbTitle">📂 Helen 3.3 舊版路線庫已載入</span>
+            <button onclick="unloadHelenDatabase()" class="danger" style="padding:2px 6px; font-size:0.7rem;">卸載 .bin</button>
+          </div>
+          <select id="helenRouteSelect" onchange="selectHelenDbRoute(this.value)" style="font-size:0.8rem; background:#0d1a13; border-color:#15803d; color:#dcfce7;"></select>
         </div>
 
         <!-- 數字鍵盤 + 上下箭咀英文字母輸入器 -->
@@ -721,9 +734,9 @@
       </div>
     </div>
 
-    <!-- 4. 單字點陣編輯器 & 檔案匯入/匯出 -->
+    <!-- 4. 單字點陣編輯器 & 檔案匯入/匯出 (含 Helen 3.3 舊版 .bin 資料庫讀取器) -->
     <div class="card">
-      <div class="card-title">4. 單字點陣微調編輯器 & PNG / BMP / GIF / BIN 匯出入</div>
+      <div class="card-title">4. 單字點陣微調編輯器 & 檔案 / Helen 3.3 舊版 .BIN 匯出入</div>
       <div class="char-grid-wrap">
         <canvas id="charEditorCanvas" width="168" height="168"></canvas>
         <div class="col">
@@ -748,11 +761,16 @@
             <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportMarqueeGIF()">🎞️ 下載走馬燈動態 GIF</button>
           </div>
           <div class="row">
-            <label class="button" style="background:#2b303a; padding:6px 10px; border-radius:4px; border:1px solid #3e4451; cursor:pointer; color:#e4e7ec; font-weight:600;">
-              📂 匯入 .BIN / .JSON 字庫或電牌檔
-              <input type="file" id="binFileInput" accept=".bin,.json" style="display:none;" onchange="importBinFile(event)">
+            <label class="button" style="background:#1e3a5f; padding:6px 10px; border-radius:4px; border:1px solid #38bdf8; cursor:pointer; color:#e0f2fe; font-weight:700;">
+              📂 匯入 Hanover Helen 3.3 舊版 .BIN / .JSON
+              <input type="file" id="binFileInput" accept=".bin,.lst,.json" style="display:none;" onchange="importBinFile(event)">
             </label>
             <button onclick="exportCustomFontJSON()">匯出自訂字庫</button>
+          </div>
+          <div class="warn-box">
+            ⚠️ <b>.BIN 讀取限制聲明：</b><br>
+            • <b>僅支援舊版 Hanover Helen 3.3</b>（DG3/EG3 未加密點陣資料庫格式），<b>新版（Helen 4.x 或以上）並不適用</b>。<br>
+            • 由於各巴士公司／廠商匯出參數及點陣排列（直行／橫行）存在差異，<b>讀取仍有可能失敗或出現錯位</b>；若失敗系統會自動提示並保留現有畫面。
           </div>
         </div>
       </div>
@@ -780,7 +798,7 @@ function triggerBlobDownload(blob, filename) {
 }
 
 // ==================== 核心狀態與無限分頁資料結構 ====================
-let displayMode = "front"; // 'front' | 'hd' | 'side' | 'shortside' | 'flipdot' | 'gorba'
+let displayMode = "front";
 let baseWidth = 144;
 let baseHeight = 24;
 let signWidth = 144;
@@ -795,6 +813,9 @@ let fontCache = {};
 let ctrlBuffer = "111P";
 let ctrlAlphaIdx = 0;
 const CTRL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
+
+// 已載入的 Helen 3.3 舊版 .bin 資料庫狀態
+let helenLoadedRoutes = {}; // { "101Z": { code, route, desc, width, height, pages: [matrix2D, ...] } }
 
 // ==================== Flip-Dot 磁翻板獨立物理狀態引擎 ====================
 let currentFlipState = null;
@@ -897,7 +918,7 @@ function startFlipPhysicsLoop() {
   flipPhysicsRaf = requestAnimationFrame(step);
 }
 
-// 預設單頁純淨分頁 (無多餘陰間第二頁，用戶仍可隨時按「+ 加頁」新增無限分頁)
+// 預設單頁純淨分頁
 let signPages = [
   {
     routeTopText: "",
@@ -1004,7 +1025,7 @@ try {
 // ==================== 右上角：完整電牌專案儲存與讀取 ====================
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v8_5",
+    version: "hk_bus_sign_v8_6",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -1045,7 +1066,8 @@ function saveProjectJSON() {
       imgHeight: p.imgHeight,
       imgThresh: p.imgThresh,
       imgInvert: p.imgInvert,
-      imgHideText: p.imgHideText
+      imgHideText: p.imgHideText,
+      rawBitmap: p.rawBitmap || null
     }))
   };
 
@@ -1122,7 +1144,8 @@ function applyLoadedProjectData(data) {
       imgHeight: p.imgHeight || 16,
       imgThresh: p.imgThresh || 128,
       imgInvert: !!p.imgInvert,
-      imgHideText: !!p.imgHideText
+      imgHideText: !!p.imgHideText,
+      rawBitmap: p.rawBitmap || null
     };
     if (pageObj.imgDataUrl) {
       const img = new Image();
@@ -1171,7 +1194,7 @@ function renderPageTabs() {
   signPages.forEach((p, idx) => {
     const btn = document.createElement("button");
     btn.className = "page-tab-btn" + (idx === activePageIdx ? " active" : "");
-    btn.innerText = `第 ${idx + 1} 頁` + (p.imageBitmap ? " 🖼️" : "");
+    btn.innerText = `第 ${idx + 1} 頁` + (p.rawBitmap ? " 📟" : (p.imageBitmap ? " 🖼️" : ""));
     btn.onclick = () => selectPage(idx);
     container.appendChild(btn);
   });
@@ -1229,6 +1252,7 @@ function saveCurrentPageFields() {
   page.line2 = document.getElementById("pageLine2Input").value;
   page.zhSize = document.getElementById("pageZhSizeSelect").value;
   page.enSize = document.getElementById("pageEnSizeSelect").value;
+  page.rawBitmap = null; // 使用者手動修改文字後切換回文字模式
   renderSign();
 }
 
@@ -1257,7 +1281,8 @@ function addNewPage() {
     imgHeight: Math.max(8, signHeight - 4),
     imgThresh: 128,
     imgInvert: false,
-    imgHideText: false
+    imgHideText: false,
+    rawBitmap: null
   });
   selectPage(signPages.length - 1);
 }
@@ -1282,6 +1307,7 @@ function handlePageImageUpload(e) {
       const page = signPages[activePageIdx];
       page.imageObj = img;
       page.imgDataUrl = dataUrl;
+      page.rawBitmap = null;
       page.imgHeight = Math.min(signHeight, Math.max(8, signHeight - 2));
       rebuildPageImageBitmap(page);
       loadPageFieldsToUI();
@@ -1708,193 +1734,212 @@ function buildSignMatrix(overrideMarqueeStep = null) {
   const smallMode = isSmallRatioSign();
   elementBounds = { route: null, routeTop: null, line1: null, line2: null, image: null };
 
-  let route = document.getElementById("routeInput").value.trim();
-  if (smallMode) {
-    route = route.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-  }
-
   const page = signPages[activePageIdx] || signPages[0];
-  const line1 = page.line1 || "";
-  const line2 = page.line2 || "";
-  const routeTopText = (page.routeTopText || "").trim();
 
-  const compressRule = document.getElementById("routeCompressRule").value;
-  const routeWidthPct = parseInt(document.getElementById("routeWidthSlider").value) || 76;
-  const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
-  const suffixRatio = (parseInt(document.getElementById("suffixHeightSlider").value) || 68) / 100;
-  const routePos = document.getElementById("sideRoutePos").value;
-  const marqueeEnabled = document.getElementById("marqueeEnableChk").checked;
-  const activeStep = overrideMarqueeStep !== null ? overrideMarqueeStep : marqueeStep;
-
-  const globalZh = document.getElementById("zhSizeSelect").value;
-  const globalEn = document.getElementById("enSizeSelect").value;
-  const zhSetting = (page.zhSize && page.zhSize !== "global") ? page.zhSize : globalZh;
-  const enSetting = (page.enSize && page.enSize !== "global") ? page.enSize : globalEn;
-
-  const margin = signHeight >= 40 ? 4 : 2;
-  const gap = signHeight >= 40 ? 6 : 3;
-
-  let routeWidth = 0;
-  let destStartX = margin;
-
-  // 1. 路線號碼 + 本頁號碼上方小文字
-  if (route.length > 0 || (!smallMode && routeTopText.length > 0)) {
-    let topTextH = 0;
-    let topGlyphs = [];
-    let topTotalW = 0;
-    const topGap = 1;
-
-    if (!smallMode && routeTopText.length > 0) {
-      topTextH = page.routeTopSize && page.routeTopSize !== "auto"
-        ? parseInt(page.routeTopSize)
-        : Math.max(5, Math.round(signHeight * 0.25));
-      for (let i = 0; i < routeTopText.length; i++) {
-        const g = getCharBitmap(routeTopText[i], topTextH);
-        topGlyphs.push(g);
-        topTotalW += g[0].length + topGap;
+  // 若本頁是由 Helen 3.3 .bin 直接載入的整塊真機點陣位圖
+  if (page.rawBitmap && Array.isArray(page.rawBitmap)) {
+    const srcH = page.rawBitmap.length;
+    const srcW = srcH > 0 ? page.rawBitmap[0].length : 0;
+    const ox = elementOffsets.image.x;
+    const oy = elementOffsets.image.y;
+    for (let y = 0; y < srcH; y++) {
+      for (let x = 0; x < srcW; x++) {
+        const gx = x + ox;
+        const gy = y + oy;
+        if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+          grid[gy][gx] = page.rawBitmap[y][x] ? 1 : 0;
+        }
       }
-      topTotalW = Math.max(0, topTotalW - topGap);
+    }
+    elementBounds.image = { x1: ox, y1: oy, x2: ox + srcW, y2: oy + srcH };
+  } else {
+    let route = document.getElementById("routeInput").value.trim();
+    if (smallMode) {
+      route = route.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
     }
 
-    const numAvailH = topTextH > 0 ? Math.max(8, signHeight - margin - topTextH - 1) : (signHeight - margin);
-    let rMat = null;
-    let numW = 0;
-    let numH = 0;
+    const line1 = page.line1 || "";
+    const line2 = page.line2 || "";
+    const routeTopText = (page.routeTopText || "").trim();
 
-    if (route.length > 0) {
-      rMat = getRouteBitmap(route, numAvailH, compressRule, routeWidthPct, shrinkSuffix, suffixRatio);
-      numW = rMat[0].length;
-      numH = rMat.length;
-    }
+    const compressRule = document.getElementById("routeCompressRule").value;
+    const routeWidthPct = parseInt(document.getElementById("routeWidthSlider").value) || 76;
+    const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
+    const suffixRatio = (parseInt(document.getElementById("suffixHeightSlider").value) || 68) / 100;
+    const routePos = document.getElementById("sideRoutePos").value;
+    const marqueeEnabled = document.getElementById("marqueeEnableChk").checked;
+    const activeStep = overrideMarqueeStep !== null ? overrideMarqueeStep : marqueeStep;
 
-    routeWidth = Math.max(numW, topTotalW);
+    const globalZh = document.getElementById("zhSizeSelect").value;
+    const globalEn = document.getElementById("enSizeSelect").value;
+    const zhSetting = (page.zhSize && page.zhSize !== "global") ? page.zhSize : globalZh;
+    const enSetting = (page.enSize && page.enSize !== "global") ? page.enSize : globalEn;
 
-    let baseBlockX = signWidth - routeWidth - margin;
-    if (smallMode || routePos === "center") {
-      baseBlockX = Math.max(0, Math.floor((signWidth - routeWidth) / 2));
-    } else if (routePos === "left") {
-      baseBlockX = margin;
-    }
+    const margin = signHeight >= 40 ? 4 : 2;
+    const gap = signHeight >= 40 ? 6 : 3;
 
-    // 繪製號碼上方小文字
-    if (topGlyphs.length > 0) {
-      const topBaseX = baseBlockX + Math.floor((routeWidth - topTotalW) / 2) + elementOffsets.routeTop.x;
-      const topBaseY = Math.max(0, Math.floor(margin / 2)) + elementOffsets.routeTop.y;
-      let curTx = topBaseX;
-      for (const g of topGlyphs) {
-        const gw = g[0].length;
-        const gh = g.length;
-        for (let y = 0; y < gh; y++) {
-          for (let x = 0; x < gw; x++) {
-            const gx = curTx + x;
-            const gy = topBaseY + y;
-            if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight && g[y][x]) {
-              grid[gy][gx] = 1;
+    let routeWidth = 0;
+    let destStartX = margin;
+
+    // 1. 路線號碼 + 本頁號碼上方小文字
+    if (route.length > 0 || (!smallMode && routeTopText.length > 0)) {
+      let topTextH = 0;
+      let topGlyphs = [];
+      let topTotalW = 0;
+      const topGap = 1;
+
+      if (!smallMode && routeTopText.length > 0) {
+        topTextH = page.routeTopSize && page.routeTopSize !== "auto"
+          ? parseInt(page.routeTopSize)
+          : Math.max(5, Math.round(signHeight * 0.25));
+        for (let i = 0; i < routeTopText.length; i++) {
+          const g = getCharBitmap(routeTopText[i], topTextH);
+          topGlyphs.push(g);
+          topTotalW += g[0].length + topGap;
+        }
+        topTotalW = Math.max(0, topTotalW - topGap);
+      }
+
+      const numAvailH = topTextH > 0 ? Math.max(8, signHeight - margin - topTextH - 1) : (signHeight - margin);
+      let rMat = null;
+      let numW = 0;
+      let numH = 0;
+
+      if (route.length > 0) {
+        rMat = getRouteBitmap(route, numAvailH, compressRule, routeWidthPct, shrinkSuffix, suffixRatio);
+        numW = rMat[0].length;
+        numH = rMat.length;
+      }
+
+      routeWidth = Math.max(numW, topTotalW);
+
+      let baseBlockX = signWidth - routeWidth - margin;
+      if (smallMode || routePos === "center") {
+        baseBlockX = Math.max(0, Math.floor((signWidth - routeWidth) / 2));
+      } else if (routePos === "left") {
+        baseBlockX = margin;
+      }
+
+      // 繪製號碼上方小文字
+      if (topGlyphs.length > 0) {
+        const topBaseX = baseBlockX + Math.floor((routeWidth - topTotalW) / 2) + elementOffsets.routeTop.x;
+        const topBaseY = Math.max(0, Math.floor(margin / 2)) + elementOffsets.routeTop.y;
+        let curTx = topBaseX;
+        for (const g of topGlyphs) {
+          const gw = g[0].length;
+          const gh = g.length;
+          for (let y = 0; y < gh; y++) {
+            for (let x = 0; x < gw; x++) {
+              const gx = curTx + x;
+              const gy = topBaseY + y;
+              if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight && g[y][x]) {
+                grid[gy][gx] = 1;
+              }
+            }
+          }
+          curTx += gw + topGap;
+        }
+        elementBounds.routeTop = { x1: topBaseX, y1: topBaseY, x2: topBaseX + topTotalW, y2: topBaseY + topTextH };
+      }
+
+      // 繪製路線號碼
+      if (rMat) {
+        const baseRx = baseBlockX + Math.floor((routeWidth - numW) / 2);
+        const baseRy = topTextH > 0
+          ? Math.max(0, Math.floor(margin / 2)) + topTextH + 1
+          : Math.floor(margin / 2);
+
+        const rxStart = baseRx + elementOffsets.route.x;
+        const ryStart = baseRy + elementOffsets.route.y;
+        elementBounds.route = { x1: rxStart, y1: ryStart, x2: rxStart + numW, y2: ryStart + numH };
+
+        for (let y = 0; y < numH; y++) {
+          for (let x = 0; x < numW; x++) {
+            const gx = rxStart + x;
+            const gy = ryStart + y;
+            if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+              if (rMat[y][x]) grid[gy][gx] = 1;
             }
           }
         }
-        curTx += gw + topGap;
       }
-      elementBounds.routeTop = { x1: topBaseX, y1: topBaseY, x2: topBaseX + topTotalW, y2: topBaseY + topTextH };
+
+      if (routePos === "left") {
+        destStartX = margin + routeWidth + gap;
+      }
     }
 
-    // 繪製路線號碼
-    if (rMat) {
-      const baseRx = baseBlockX + Math.floor((routeWidth - numW) / 2);
-      const baseRy = topTextH > 0
-        ? Math.max(0, Math.floor(margin / 2)) + topTextH + 1
-        : Math.floor(margin / 2);
+    // 2. 本頁導入圖片 (若有)
+    let imgReserveW = 0;
+    if (!smallMode && page.imageBitmap) {
+      const imMat = page.imageBitmap;
+      const imH = imMat.length;
+      const imW = imMat[0].length;
+      const availW = signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2);
 
-      const rxStart = baseRx + elementOffsets.route.x;
-      const ryStart = baseRy + elementOffsets.route.y;
-      elementBounds.route = { x1: rxStart, y1: ryStart, x2: rxStart + numW, y2: ryStart + numH };
+      let baseIx = destStartX + Math.max(0, Math.floor((availW - imW) / 2));
+      if (!page.imgHideText && (line1.trim() !== "" || line2.trim() !== "")) {
+        baseIx = destStartX;
+        imgReserveW = imW + 2;
+      }
+      const baseIy = Math.max(0, Math.floor((signHeight - imH) / 2));
 
-      for (let y = 0; y < numH; y++) {
-        for (let x = 0; x < numW; x++) {
-          const gx = rxStart + x;
-          const gy = ryStart + y;
+      const ixStart = baseIx + elementOffsets.image.x;
+      const iyStart = baseIy + elementOffsets.image.y;
+      elementBounds.image = { x1: ixStart, y1: iyStart, x2: ixStart + imW, y2: iyStart + imH };
+
+      for (let y = 0; y < imH; y++) {
+        for (let x = 0; x < imW; x++) {
+          const gx = ixStart + x;
+          const gy = iyStart + y;
           if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
-            if (rMat[y][x]) grid[gy][gx] = 1;
+            if (imMat[y][x]) grid[gy][gx] = 1;
           }
         }
       }
     }
 
-    if (routePos === "left") {
-      destStartX = margin + routeWidth + gap;
-    }
-  }
+    // 3. 目的地文字
+    if (!smallMode && !page.imgHideText) {
+      const textStartX = destStartX + imgReserveW;
+      const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
+      const clipBounds = marqueeEnabled ? { minX: textStartX, maxX: textStartX + availWidth } : null;
 
-  // 2. 本頁導入圖片 (若有)
-  let imgReserveW = 0;
-  if (!smallMode && page.imageBitmap) {
-    const imMat = page.imageBitmap;
-    const imH = imMat.length;
-    const imW = imMat[0].length;
-    const availW = signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2);
+      if (line2.trim() === "") {
+        let charSize = zhSetting !== "auto"
+          ? parseInt(zhSetting)
+          : Math.round(signHeight * 0.78);
+        charSize = Math.min(charSize, signHeight);
+        const yTop = Math.max(0, Math.floor((signHeight - charSize) / 2));
+        elementBounds.line1 = drawTextLine(
+          grid, line1, textStartX, yTop, availWidth, charSize, !marqueeEnabled,
+          elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+        );
+      } else {
+        let topSize = zhSetting !== "auto"
+          ? parseInt(zhSetting)
+          : Math.round(signHeight * 0.60);
+        let botSize = enSetting !== "auto"
+          ? parseInt(enSetting)
+          : Math.round(signHeight * 0.33);
 
-    let baseIx = destStartX + Math.max(0, Math.floor((availW - imW) / 2));
-    if (!page.imgHideText && (line1.trim() !== "" || line2.trim() !== "")) {
-      baseIx = destStartX;
-      imgReserveW = imW + 2;
-    }
-    const baseIy = Math.max(0, Math.floor((signHeight - imH) / 2));
-
-    const ixStart = baseIx + elementOffsets.image.x;
-    const iyStart = baseIy + elementOffsets.image.y;
-    elementBounds.image = { x1: ixStart, y1: iyStart, x2: ixStart + imW, y2: iyStart + imH };
-
-    for (let y = 0; y < imH; y++) {
-      for (let x = 0; x < imW; x++) {
-        const gx = ixStart + x;
-        const gy = iyStart + y;
-        if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
-          if (imMat[y][x]) grid[gy][gx] = 1;
+        const totalH = topSize + botSize;
+        let topY = 0;
+        let botY = signHeight - botSize;
+        if (totalH + 2 <= signHeight) {
+          topY = Math.max(1, Math.floor((signHeight - totalH) / 3));
+          botY = signHeight - botSize - Math.max(1, Math.floor((signHeight - totalH) / 3));
         }
+
+        elementBounds.line1 = drawTextLine(
+          grid, line1, textStartX, topY, availWidth, topSize, !marqueeEnabled,
+          elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+        );
+        elementBounds.line2 = drawTextLine(
+          grid, line2, textStartX, botY, availWidth, botSize, !marqueeEnabled,
+          elementOffsets.line2.x, elementOffsets.line2.y, marqueeEnabled, activeStep, clipBounds
+        );
       }
-    }
-  }
-
-  // 3. 目的地文字
-  if (!smallMode && !page.imgHideText) {
-    const textStartX = destStartX + imgReserveW;
-    const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
-    const clipBounds = marqueeEnabled ? { minX: textStartX, maxX: textStartX + availWidth } : null;
-
-    if (line2.trim() === "") {
-      let charSize = zhSetting !== "auto"
-        ? parseInt(zhSetting)
-        : Math.round(signHeight * 0.78);
-      charSize = Math.min(charSize, signHeight);
-      const yTop = Math.max(0, Math.floor((signHeight - charSize) / 2));
-      elementBounds.line1 = drawTextLine(
-        grid, line1, textStartX, yTop, availWidth, charSize, !marqueeEnabled,
-        elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
-      );
-    } else {
-      let topSize = zhSetting !== "auto"
-        ? parseInt(zhSetting)
-        : Math.round(signHeight * 0.60);
-      let botSize = enSetting !== "auto"
-        ? parseInt(enSetting)
-        : Math.round(signHeight * 0.33);
-
-      const totalH = topSize + botSize;
-      let topY = 0;
-      let botY = signHeight - botSize;
-      if (totalH + 2 <= signHeight) {
-        topY = Math.max(1, Math.floor((signHeight - totalH) / 3));
-        botY = signHeight - botSize - Math.max(1, Math.floor((signHeight - totalH) / 3));
-      }
-
-      elementBounds.line1 = drawTextLine(
-        grid, line1, textStartX, topY, availWidth, topSize, !marqueeEnabled,
-        elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
-      );
-      elementBounds.line2 = drawTextLine(
-        grid, line2, textStartX, botY, availWidth, botSize, !marqueeEnabled,
-        elementOffsets.line2.x, elementOffsets.line2.y, marqueeEnabled, activeStep, clipBounds
-      );
     }
   }
 
@@ -2057,9 +2102,8 @@ function renderLedBoard(ctx, w, h, grid, colorType) {
   }
 }
 
-// ==================== Gorba LCD 液晶電牌渲染 (深綠液晶底 + 亮綠液晶方格) ====================
+// ==================== Gorba LCD 液晶電牌渲染 ====================
 function renderGorbaLcdBoard(ctx, w, h, grid) {
-  // 深綠色液晶面板底色 (模擬 Gorba 雙穩態 / 高對比反光深綠 LCD)
   const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
   bgGrad.addColorStop(0, "#092112");
   bgGrad.addColorStop(0.5, "#0d2b18");
@@ -2067,7 +2111,6 @@ function renderGorbaLcdBoard(ctx, w, h, grid) {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // LCD 模組分段微細接縫
   ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= signWidth; x += 16) {
@@ -2101,14 +2144,12 @@ function renderGorbaLcdBoard(ctx, w, h, grid) {
         ctx.fill();
         ctx.shadowBlur = 0;
       } else {
-        // 未開啟的深綠液晶電極底格
         ctx.fillStyle = "#11361f";
         ctx.fill();
       }
     }
   }
 
-  // 液晶玻璃表面微弱斜向反光層
   const glassGrad = ctx.createLinearGradient(0, 0, w * 0.3, h);
   glassGrad.addColorStop(0, "rgba(187, 247, 208, 0.08)");
   glassGrad.addColorStop(0.5, "rgba(187, 247, 208, 0.01)");
@@ -2334,7 +2375,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ==================== 真實巴士電牌控制機 (上下箭咀輸入字母 + 去程Z / 回程Y 預設) ====================
+// ==================== 真實巴士電牌控制機 (上下箭咀輸入字母 + 去程Z / 回程Y 預設 + Helen 3.3 資料庫) ====================
 const presetRoutes = {
   "101Z": { route: "101", dir: "去程 (Z)", l1: "堅尼地城", l2: "KENNEDY TOWN" },
   "101Y": { route: "101", dir: "回程 (Y)", l1: "觀塘(裕民坊)", l2: "KWUN TONG (YUE MAN SQUARE)" },
@@ -2395,10 +2436,16 @@ function pressKey(k) {
 function applyControllerCode() {
   const code = ctrlBuffer.trim().toUpperCase();
   if (!code) return;
+
+  // 優先檢查已載入嘅 Helen 3.3 舊版 .bin 資料庫
+  if (helenLoadedRoutes[code]) {
+    selectHelenDbRoute(code);
+    return;
+  }
+
   if (presetRoutes[code]) {
     loadPresetRoute(code);
   } else {
-    // 自訂路線代碼：直接套用號碼並保持單頁純淨編輯
     document.getElementById("routeInput").value = code;
     document.getElementById("ctrlStatus").innerText = "DEST: " + (signPages[0]?.line1 || "自訂目的地");
     updateControllerLCD("自訂路線", "CUSTOM");
@@ -2414,7 +2461,6 @@ function loadPresetRoute(code) {
   document.getElementById("routeInput").value = data.route;
   updateControllerLCD(data.dir, "LOADED");
 
-  // 僅保留乾淨單頁，絕不強塞任何陰間第 2 頁
   signPages = [{
     routeTopText: "",
     routeTopSize: "auto",
@@ -2428,11 +2474,177 @@ function loadPresetRoute(code) {
     imgHeight: Math.max(8, signHeight - 4),
     imgThresh: 128,
     imgInvert: false,
-    imgHideText: false
+    imgHideText: false,
+    rawBitmap: null
   }];
   activePageIdx = 0;
   marqueeStep = 0;
   loadPageFieldsToUI();
+  renderSign();
+}
+
+// ==================== Hanover Helen 3.3 舊版 .BIN 解析器 (僅支援舊版，新版不適用，可能失敗) ====================
+function parseHelen33Binary(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes.length < 32) {
+    return { ok: false, reason: "檔案過細（少於 32 bytes），並非有效的 Helen 3.3 資料庫。" };
+  }
+
+  // 檢查是否為新版 Helen 4.x / XML / ZIP 壓縮包標頭
+  if (bytes[0] === 0x50 && bytes[1] === 0x4B) {
+    return { ok: false, reason: "偵測到 ZIP/新版封裝標頭（Helen 4.x+ 格式），本模擬器僅支援舊版 Helen 3.3。" };
+  }
+
+  const w = baseWidth;
+  const h = baseHeight;
+  const bytesPerCol = Math.ceil(h / 8);
+  const frameBytesColMajor = w * bytesPerCol;
+  const frameBytesRowMajor = Math.ceil(w / 8) * h;
+
+  // 輔助：將一段二進制解碼為點陣 (支援 Hanover 經典直行 Column-major 排位)
+  function decodeColMajor(offset, width, height) {
+    const bpc = Math.ceil(height / 8);
+    if (offset + width * bpc > bytes.length) return null;
+    const mat = Array.from({ length: height }, () => Array(width).fill(0));
+    let nonZero = 0;
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) {
+        const b = bytes[offset + x * bpc + (y >> 3)];
+        const bit = (b >> (y & 7)) & 1;
+        if (bit) {
+          mat[y][x] = 1;
+          nonZero++;
+        }
+      }
+    }
+    return { mat, nonZero };
+  }
+
+  // 掃描檔案中可讀 ASCII 路線索引標記（舊版 Helen 3.3 LISTS.BIN 常見結構）
+  const routesFound = {};
+  let foundIndexedCount = 0;
+
+  // 尋找符合舊版路線編號結構的區塊（例如長度 2~6 的大寫英數路線碼後緊接點陣區塊）
+  for (let i = 0; i < bytes.length - frameBytesColMajor - 8; i++) {
+    // 檢查是否有合法路線代碼字串（例如 "101", "111P", "968Z", "N121"）
+    let codeChars = "";
+    let j = i;
+    while (j < bytes.length && codeChars.length < 7) {
+      const c = bytes[j];
+      if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90)) {
+        codeChars += String.fromCharCode(c);
+        j++;
+      } else {
+        break;
+      }
+    }
+    // 路線碼必須包含至少一個數字，且前後為分隔符（0x00 / 空格 / 控制碼）
+    const prevByte = i > 0 ? bytes[i - 1] : 0;
+    const nextByte = j < bytes.length ? bytes[j] : 0;
+    if (
+      codeChars.length >= 2 &&
+      codeChars.length <= 6 &&
+      /\d/.test(codeChars) &&
+      (prevByte === 0x00 || prevByte === 0x20 || prevByte === 0x0A || prevByte === 0x0D) &&
+      (nextByte === 0x00 || nextByte === 0x20)
+    ) {
+      // 嘗試於其後 32 bytes 內尋找對齊的點陣區塊
+      for (let shift = 2; shift <= 32; shift += 2) {
+        const dataPos = j + shift;
+        if (dataPos + frameBytesColMajor <= bytes.length) {
+          const decoded = decodeColMajor(dataPos, w, h);
+          // 合理點陣密度過濾（5% ~ 75% 亮點之間，排除全黑或純雜訊）
+          const ratio = decoded ? decoded.nonZero / (w * h) : 0;
+          if (decoded && ratio >= 0.04 && ratio <= 0.78) {
+            if (!routesFound[codeChars]) {
+              routesFound[codeChars] = {
+                code: codeChars,
+                route: codeChars.replace(/[ZY]$/, ""),
+                desc: `Helen 3.3 路線 ${codeChars}`,
+                width: w,
+                height: h,
+                pages: [decoded.mat]
+              };
+              foundIndexedCount++;
+            } else if (routesFound[codeChars].pages.length < 8) {
+              routesFound[codeChars].pages.push(decoded.mat);
+            }
+            i = dataPos + frameBytesColMajor - 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if (foundIndexedCount >= 1) {
+    return {
+      ok: true,
+      mode: "indexed",
+      routes: routesFound,
+      count: foundIndexedCount
+    };
+  }
+
+  // 若無偵測到路線索引，嘗試當作純點陣頁面序列（Raw Helen Frame Dump）讀取
+  const totalFrames = Math.floor(bytes.length / frameBytesColMajor);
+  if (totalFrames >= 1 && totalFrames <= 64) {
+    const pages = [];
+    for (let f = 0; f < Math.min(16, totalFrames); f++) {
+      const dec = decodeColMajor(f * frameBytesColMajor, w, h);
+      if (dec && dec.nonZero > 0) pages.push(dec.mat);
+    }
+    if (pages.length >= 1) {
+      return {
+        ok: true,
+        mode: "raw_frames",
+        pages
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    reason: `無法從此 .bin (${bytes.length} bytes) 識別出符合 ${w}x${h} 的舊版 Helen 3.3 結構（可能為新版格式、加密檔案或比例不符）。`
+  };
+}
+
+function selectHelenDbRoute(code) {
+  const entry = helenLoadedRoutes[code];
+  if (!entry) return;
+  ctrlBuffer = code;
+  document.getElementById("routeInput").value = entry.route;
+  document.getElementById("ctrlStatus").innerText = `BIN: ${code} (${entry.pages.length}頁)`;
+  updateControllerLCD("Helen 3.3", "BIN-OK");
+
+  signPages = entry.pages.map((mat, idx) => ({
+    routeTopText: "",
+    routeTopSize: "auto",
+    line1: `[Helen 3.3] ${code} 第${idx + 1}頁`,
+    line2: "",
+    zhSize: "global",
+    enSize: "global",
+    imageObj: null,
+    imageBitmap: null,
+    imgDataUrl: null,
+    imgHeight: entry.height,
+    imgThresh: 128,
+    imgInvert: false,
+    imgHideText: false,
+    rawBitmap: mat
+  }));
+  activePageIdx = 0;
+  marqueeStep = 0;
+  loadPageFieldsToUI();
+  renderSign();
+}
+
+function unloadHelenDatabase() {
+  helenLoadedRoutes = {};
+  document.getElementById("helenDbPanel").style.display = "none";
+  document.getElementById("helenRouteSelect").innerHTML = "";
+  signPages.forEach(p => { p.rawBitmap = null; });
+  renderPageTabs();
   renderSign();
 }
 
@@ -2737,7 +2949,7 @@ function importBinFile(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  if (file.name.endsWith(".json")) {
+  if (file.name.toLowerCase().endsWith(".json")) {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
@@ -2756,21 +2968,50 @@ function importBinFile(e) {
     reader.readAsText(file);
   } else {
     reader.onload = () => {
-      const bytes = new Uint8Array(reader.result);
-      manualDots = {};
-      let bitIdx = 0;
-      for (let y = 0; y < signHeight; y++) {
-        for (let x = 0; x < signWidth; x++) {
-          const bytePos = Math.floor(bitIdx / 8);
-          const bitPos = 7 - (bitIdx % 8);
-          if (bytePos < bytes.length) {
-            manualDots[`${x},${y}`] = (bytes[bytePos] >> bitPos) & 1;
-          }
-          bitIdx++;
-        }
+      const res = parseHelen33Binary(reader.result);
+      if (!res.ok) {
+        alert("⚠️ 讀取失敗（僅支援舊版 Helen 3.3 格式，新版不適用）：\n\n" + res.reason);
+        return;
       }
-      renderSign();
-      alert(`已讀取 .bin 檔案 (${bytes.length} bytes) 並映射到電牌畫布！`);
+
+      if (res.mode === "indexed") {
+        helenLoadedRoutes = res.routes;
+        const sel = document.getElementById("helenRouteSelect");
+        sel.innerHTML = "";
+        const codes = Object.keys(helenLoadedRoutes);
+        codes.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.innerText = `${c} (${helenLoadedRoutes[c].pages.length} 頁點陣)`;
+          sel.appendChild(opt);
+        });
+        document.getElementById("helenDbPanel").style.display = "flex";
+        document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 舊版路線庫 (共 ${codes.length} 條路線)`;
+        selectHelenDbRoute(codes[0]);
+        alert(`✅ 已嘗試以舊版 Helen 3.3 格式載入 ${codes.length} 條路線！\n（提醒：僅支援舊版 Helen 3.3，若出現錯位請先調整第 2 區對應之電牌點陣比例再重新匯入。）`);
+      } else if (res.mode === "raw_frames") {
+        signPages = res.pages.map((mat, idx) => ({
+          routeTopText: "",
+          routeTopSize: "auto",
+          line1: `[Helen 3.3 原始頁 ${idx + 1}]`,
+          line2: "",
+          zhSize: "global",
+          enSize: "global",
+          imageObj: null,
+          imageBitmap: null,
+          imgDataUrl: null,
+          imgHeight: signHeight,
+          imgThresh: 128,
+          imgInvert: false,
+          imgHideText: false,
+          rawBitmap: mat
+        }));
+        activePageIdx = 0;
+        marqueeStep = 0;
+        loadPageFieldsToUI();
+        renderSign();
+        alert(`✅ 已以舊版 Helen 3.3 原始點陣序列載入 ${res.pages.length} 頁畫面！\n（提醒：僅支援舊版格式，若出現錯位請先核對第 2 區之電牌點陣比例。）`);
+      }
     };
     reader.readAsArrayBuffer(file);
   }
