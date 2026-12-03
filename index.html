@@ -677,7 +677,7 @@
 
       <!-- 中文 / 英文 / 數字 獨立分開粗幼 + 自訂數值 (100-900) -->
       <div class="sub-panel" style="gap:6px;">
-        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (支援預設或 100–900 自訂微調)：</div>
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (2x 超採樣防斷線，調幼連貫唔會散)：</div>
         <div class="row">
           <div class="col">
             <label>中文字體粗幼 (筆劃)</label>
@@ -870,7 +870,7 @@
 </div>
 
 <!-- 隱藏畫布 -->
-<canvas id="offscreenCanvas" width="64" height="64" style="display:none;"></canvas>
+<canvas id="offscreenCanvas" width="128" height="128" style="display:none;"></canvas>
 
 <script>
 // ==================== 通用穩定下載輔助函式 ====================
@@ -1012,7 +1012,7 @@ let ctrlAlphaIdx = 0;
 const CTRL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 
 // 待確認比例狀態 (確定 / 取消)
-let pendingRatio = null; // { w, h, mode, tech, routePos }
+let pendingRatio = null;
 
 // 已載入的 Helen 3.3 舊版 .bin 資料庫狀態
 let helenLoadedRoutes = {};
@@ -1558,7 +1558,7 @@ function applyCurrentSizeDirectly() {
 // ==================== 右上角：完整電牌專案儲存與讀取 ====================
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v9_0",
+    version: "hk_bus_sign_v9_1",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -1912,7 +1912,6 @@ function rebuildPageImageBitmap(page) {
   offCanvas.height = targetH;
   const octx = offCanvas.getContext("2d", { willReadFrequently: true });
   octx.clearRect(0, 0, targetW, targetH);
-  // 保留 PNG 透明通道，直接繪製
   octx.drawImage(img, 0, 0, targetW, targetH);
 
   const data = octx.getImageData(0, 0, targetW, targetH).data;
@@ -2042,7 +2041,7 @@ function onDisplayTechChange() {
   }
 }
 
-// ==================== 系統字體自動轉點陣核心 ====================
+// ==================== 系統字體自動轉點陣核心 (2x 超採樣中心線保留，調幼連貫唔散) ====================
 function getCharBitmap(char, targetSize) {
   const preferCustom = document.getElementById("preferCustomFont").checked;
   const enRatio = (parseInt(document.getElementById("enWidthSlider").value) || 68) / 100;
@@ -2064,39 +2063,58 @@ function getCharBitmap(char, targetSize) {
     ? (char === " " ? Math.max(3, Math.floor(targetSize * 0.4)) : Math.max(5, Math.round(targetSize * enRatio)))
     : targetSize;
 
-  offCanvas.width = drawWidth;
-  offCanvas.height = targetSize;
+  const ss = 2; // 2x 超採樣防止調幼時交接位斷裂
+  const sw = drawWidth * ss;
+  const sh = targetSize * ss;
+  offCanvas.width = sw;
+  offCanvas.height = sh;
   const octx = offCanvas.getContext("2d", { willReadFrequently: true });
 
-  octx.clearRect(0, 0, drawWidth, targetSize);
+  octx.clearRect(0, 0, sw, sh);
   const fontFamily = document.getElementById("fontFamilySelect").value;
-  const yOffset = parseInt(document.getElementById("yOffsetInput").value) || 0;
+  const yOffset = (parseInt(document.getElementById("yOffsetInput").value) || 0) * ss;
   const baseThreshold = parseInt(document.getElementById("thresholdSlider").value) || 120;
-
-  const weightShift = Math.round(((700 - weightKey) / 400) * 42);
-  const threshold = Math.min(245, Math.max(20, baseThreshold + weightShift));
 
   octx.fillStyle = "#FFFFFF";
   octx.textBaseline = "middle";
   octx.textAlign = "center";
 
   if (isHalfWidth) {
-    const enFontSize = Math.round(targetSize * 1.05);
+    const enFontSize = Math.round(sh * 1.05);
     octx.font = `${enWeight} ${enFontSize}px "Arial", "Helvetica Neue", "Roboto", sans-serif`;
-    octx.fillText(char, drawWidth / 2, (targetSize / 2) + yOffset + 0.5, drawWidth);
+    octx.fillText(char, sw / 2, (sh / 2) + yOffset + 1, sw);
   } else {
-    const zhFontSize = Math.round(targetSize * 0.96);
+    const zhFontSize = Math.round(sh * 0.96);
     octx.font = `${zhWeight} ${zhFontSize}px ${fontFamily}`;
-    octx.fillText(char, drawWidth / 2, (targetSize / 2) + yOffset + 0.5);
+    octx.fillText(char, sw / 2, (sh / 2) + yOffset + 1);
   }
 
-  const imgData = octx.getImageData(0, 0, drawWidth, targetSize).data;
+  const imgData = octx.getImageData(0, 0, sw, sh).data;
+
+  // 依據粗幼計算 2x 子像素門檻與 2x2 命中數：幼體保留核心中心線，確保 1 格幼筆劃連貫不斷
+  let subThresh = baseThreshold;
+  let minSubHits = 2;
+  if (weightKey < 700) {
+    const thinRatio = (700 - weightKey) / 600; // 0 ~ 1
+    subThresh = Math.min(225, Math.round(baseThreshold + thinRatio * 85));
+    minSubHits = 1;
+  } else if (weightKey >= 850) {
+    subThresh = Math.max(40, baseThreshold - 25);
+    minSubHits = 1;
+  }
+
   const matrix = [];
   for (let y = 0; y < targetSize; y++) {
     const row = [];
     for (let x = 0; x < drawWidth; x++) {
-      const alpha = imgData[(y * drawWidth + x) * 4 + 3];
-      row.push(alpha >= threshold ? 1 : 0);
+      let hits = 0;
+      for (let dy = 0; dy < ss; dy++) {
+        for (let dx = 0; dx < ss; dx++) {
+          const alpha = imgData[((y * ss + dy) * sw + (x * ss + dx)) * 4 + 3];
+          if (alpha >= subThresh) hits++;
+        }
+      }
+      row.push(hits >= minSubHits ? 1 : 0);
     }
     matrix.push(row);
   }
@@ -2122,7 +2140,7 @@ function getCharBitmap(char, targetSize) {
   return matrix;
 }
 
-// ==================== 路線號碼點陣生成器 ====================
+// ==================== 路線號碼點陣生成器 (同步 2x 超採樣防斷線) ====================
 function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, suffixRatio) {
   const offCanvas = document.getElementById("offscreenCanvas");
   const numWeight = getActiveFontWeight("num");
@@ -2151,42 +2169,59 @@ function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, s
     totalW += charW + (i < routeStr.length - 1 ? spacing : 0);
   }
 
-  offCanvas.width = Math.max(1, totalW);
-  offCanvas.height = maxHeight;
+  const ss = 2;
+  const sw = Math.max(1, totalW) * ss;
+  const sh = maxHeight * ss;
+  offCanvas.width = sw;
+  offCanvas.height = sh;
   const octx = offCanvas.getContext("2d", { willReadFrequently: true });
-  octx.clearRect(0, 0, totalW, maxHeight);
+  octx.clearRect(0, 0, sw, sh);
 
   octx.fillStyle = "#FFFFFF";
   octx.textAlign = "center";
 
-  const routeWeight = numWeight;
-  const routeAlphaThresh = Math.min(230, Math.max(45, Math.round(115 + ((800 - numWeight) / 700) * 85)));
+  let subThresh = 120;
+  let minSubHits = 2;
+  if (numWeight < 700) {
+    const thinRatio = (700 - numWeight) / 600;
+    subThresh = Math.min(225, Math.round(120 + thinRatio * 85));
+    minSubHits = 1;
+  } else if (numWeight >= 850) {
+    subThresh = 95;
+    minSubHits = 1;
+  }
 
   let curX = 0;
   for (const item of charMeta) {
-    const cx = curX + item.charW / 2;
+    const cx = (curX + item.charW / 2) * ss;
     octx.save();
     if (ratio < 1.0) octx.scale(ratio, 1);
 
     if (item.isLastSuffix) {
       octx.textBaseline = "bottom";
-      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.96)}px "Arial", "Helvetica Neue", sans-serif`;
-      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight);
+      octx.font = `${numWeight} ${Math.floor(item.charH * ss * 0.96)}px "Arial", "Helvetica Neue", sans-serif`;
+      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, sh);
     } else {
       octx.textBaseline = "middle";
-      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.92)}px "Arial", "Helvetica Neue", sans-serif`;
-      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight / 2 + 1);
+      octx.font = `${numWeight} ${Math.floor(item.charH * ss * 0.92)}px "Arial", "Helvetica Neue", sans-serif`;
+      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, sh / 2 + 2);
     }
     octx.restore();
     curX += item.charW + spacing;
   }
 
-  const imgData = octx.getImageData(0, 0, totalW, maxHeight).data;
+  const imgData = octx.getImageData(0, 0, sw, sh).data;
   const matrix = [];
   for (let y = 0; y < maxHeight; y++) {
     const row = [];
     for (let x = 0; x < totalW; x++) {
-      row.push(imgData[(y * totalW + x) * 4 + 3] >= routeAlphaThresh ? 1 : 0);
+      let hits = 0;
+      for (let dy = 0; dy < ss; dy++) {
+        for (let dx = 0; dx < ss; dx++) {
+          if (imgData[((y * ss + dy) * sw + (x * ss + dx)) * 4 + 3] >= subThresh) hits++;
+        }
+      }
+      row.push(hits >= minSubHits ? 1 : 0);
     }
     matrix.push(row);
   }
