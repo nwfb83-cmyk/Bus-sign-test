@@ -50,8 +50,8 @@
     box-shadow: 0 0 10px rgba(132, 204, 22, 0.35);
   }
   .mode-btn.gorba-active {
-    background: #15803d; color: #dcfce7; border-color: #22c55e;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    background: #365314; color: #ecfccb; border-color: #65a30d;
+    box-shadow: 0 0 10px rgba(101, 163, 13, 0.35);
   }
   .save-slot-group {
     margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
@@ -524,7 +524,7 @@
             <option value="white">LED 新款純白色</option>
             <option value="green">LED 復古綠色</option>
             <option value="flipdot">🟡 Flip-Dot 磁翻板 (深色機械逐格翻轉)</option>
-            <option value="gorba">📟 Gorba LCD 液晶牌 (深綠底液晶顯示)</option>
+            <option value="gorba">📟 Gorba LCD 液晶牌 (反射式深綠底黑字)</option>
           </select>
         </div>
       </div>
@@ -559,6 +559,19 @@
         </div>
         <div style="font-size:0.74rem; color:#a3e635; margin-top:4px;">
           真實磁翻板物理特性：轉頁或改字時唔會瞬間跳變，而係由左至右掃描「刷刷刷」逐列機械翻轉圓片。
+        </div>
+      </div>
+
+      <!-- Gorba 反射式 LCD 專用背光與物理特性控制 -->
+      <div id="gorbaLcdPanel" style="display:none; background:#151d12; border:1px solid #4d7c0f; padding:8px; border-radius:6px;">
+        <div class="row" style="justify-content: space-between;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#d9f99d; font-weight:700;">
+            <input type="checkbox" id="gorbaBacklightChk" onchange="renderSign()">
+            💡 開啟 Gorba 夜間冷綠背光燈 (日間為自然偏光反射)
+          </label>
+        </div>
+        <div style="font-size:0.74rem; color:#bef264; margin-top:4px;">
+          真機 Gorba 物理特性：偏光深橄欖綠玻璃底板反光，通電顯示高對比深墨黑液晶方格，切換帶輕微液晶分子殘影。
         </div>
       </div>
 
@@ -610,25 +623,52 @@
         </div>
       </div>
 
-      <!-- 中文字 & 英文字獨立粗幼選擇 -->
-      <div class="row">
-        <div class="col">
-          <label>中文字體粗幼 (筆劃)</label>
-          <select id="zhWeightSelect" onchange="clearFontCache(); renderSign();">
-            <option value="900">特粗體</option>
-            <option value="700" selected>標準粗體 (預設)</option>
-            <option value="500">中等偏幼</option>
-            <option value="300">幼體 (1px 單線筆劃)</option>
-          </select>
+      <!-- 中文 / 英文 / 數字 獨立分開粗幼 + 自訂數值 (100-900) -->
+      <div class="sub-panel" style="gap:6px;">
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (支援預設或 100–900 自訂微調)：</div>
+        <div class="row">
+          <div class="col">
+            <label>中文字體粗幼 (筆劃)</label>
+            <div class="row" style="gap:4px;">
+              <select id="zhWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('zh')">
+                <option value="900">特粗體 (900)</option>
+                <option value="700" selected>標準粗體 (700)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體 (300)</option>
+                <option value="custom">自訂數值...</option>
+              </select>
+              <input type="number" id="zhWeightCustom" value="700" min="100" max="900" step="10" style="width:66px;" title="自訂中文粗幼 (100-900)" oninput="onWeightCustomInput('zh')">
+            </div>
+          </div>
+          <div class="col">
+            <label>英文字體粗幼 (副行/小字)</label>
+            <div class="row" style="gap:4px;">
+              <select id="enWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('en')">
+                <option value="900">特粗體 (900)</option>
+                <option value="800" selected>標準粗體 (800)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體 (300)</option>
+                <option value="custom">自訂數值...</option>
+              </select>
+              <input type="number" id="enWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" title="自訂英文粗幼 (100-900)" oninput="onWeightCustomInput('en')">
+            </div>
+          </div>
         </div>
-        <div class="col">
-          <label>英文字體粗幼 (筆劃)</label>
-          <select id="enWeightSelect" onchange="clearFontCache(); renderSign();">
-            <option value="900">特粗體</option>
-            <option value="800" selected>標準粗體 (預設)</option>
-            <option value="500">中等偏幼</option>
-            <option value="300">幼體 (窄幼字型)</option>
-          </select>
+        <div class="row">
+          <div class="col">
+            <label>數字字體粗幼 (路線號碼獨立控制)</label>
+            <div class="row" style="gap:4px;">
+              <select id="numWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('num')">
+                <option value="900">特粗體 (900)</option>
+                <option value="800" selected>標準粗體 (800)</option>
+                <option value="600">中等偏幼 (600)</option>
+                <option value="400">標準細體 (400)</option>
+                <option value="200">極幼體 (200)</option>
+                <option value="custom">自訂數值...</option>
+              </select>
+              <input type="number" id="numWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" title="自訂數字粗幼 (100-900)" oninput="onWeightCustomInput('num')">
+            </div>
+          </div>
         </div>
       </div>
 
@@ -797,6 +837,44 @@ function triggerBlobDownload(blob, filename) {
   }, 1500);
 }
 
+// ==================== 獨立粗幼數值同步輔助 (中文 / 英文 / 數字) ====================
+function getActiveFontWeight(kind) {
+  const inputMap = { zh: "zhWeightCustom", en: "enWeightCustom", num: "numWeightCustom" };
+  const defMap = { zh: 700, en: 800, num: 800 };
+  const raw = parseInt(document.getElementById(inputMap[kind]).value);
+  if (isNaN(raw)) return defMap[kind];
+  return Math.max(100, Math.min(900, raw));
+}
+
+function syncWeightCustomInput(kind) {
+  const selMap = { zh: "zhWeightSelect", en: "enWeightSelect", num: "numWeightSelect" };
+  const inputMap = { zh: "zhWeightCustom", en: "enWeightCustom", num: "numWeightCustom" };
+  const selVal = document.getElementById(selMap[kind]).value;
+  if (selVal !== "custom") {
+    document.getElementById(inputMap[kind]).value = selVal;
+  }
+  clearFontCache();
+  renderSign();
+}
+
+function onWeightCustomInput(kind) {
+  const selMap = { zh: "zhWeightSelect", en: "enWeightSelect", num: "numWeightSelect" };
+  const inputMap = { zh: "zhWeightCustom", en: "enWeightCustom", num: "numWeightCustom" };
+  const selEl = document.getElementById(selMap[kind]);
+  const valStr = String(document.getElementById(inputMap[kind]).value);
+  let matched = false;
+  for (const opt of selEl.options) {
+    if (opt.value === valStr) {
+      selEl.value = valStr;
+      matched = true;
+      break;
+    }
+  }
+  if (!matched) selEl.value = "custom";
+  clearFontCache();
+  renderSign();
+}
+
 // ==================== 核心狀態與無限分頁資料結構 ====================
 let displayMode = "front";
 let baseWidth = 144;
@@ -815,7 +893,7 @@ let ctrlAlphaIdx = 0;
 const CTRL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 
 // 已載入的 Helen 3.3 舊版 .bin 資料庫狀態
-let helenLoadedRoutes = {}; // { "101Z": { code, route, desc, width, height, pages: [matrix2D, ...] } }
+let helenLoadedRoutes = {};
 
 // ==================== Flip-Dot 磁翻板獨立物理狀態引擎 ====================
 let currentFlipState = null;
@@ -916,6 +994,80 @@ function startFlipPhysicsLoop() {
   };
 
   flipPhysicsRaf = requestAnimationFrame(step);
+}
+
+// ==================== Gorba 反射式 LCD 液晶分子遲滯漸變引擎 ====================
+let currentGorbaState = null;
+let gorbaTargetGrid = null;
+let gorbaPhysicsRaf = null;
+let lastGorbaTimestamp = 0;
+
+function ensureGorbaBuffers(w, h) {
+  if (!currentGorbaState || currentGorbaState.length !== h || currentGorbaState[0].length !== w) {
+    currentGorbaState = Array.from({ length: h }, () => Array(w).fill(0));
+  }
+}
+
+function syncGorbaTarget(newGrid) {
+  ensureGorbaBuffers(signWidth, signHeight);
+  let hasDiff = false;
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      if (Math.abs(currentGorbaState[y][x] - newGrid[y][x]) > 0.01) {
+        hasDiff = true;
+        break;
+      }
+    }
+    if (hasDiff) break;
+  }
+  gorbaTargetGrid = newGrid.map(r => [...r]);
+  if (hasDiff) {
+    startGorbaPhysicsLoop();
+  }
+}
+
+function startGorbaPhysicsLoop() {
+  if (gorbaPhysicsRaf) return;
+  lastGorbaTimestamp = performance.now();
+
+  const step = (now) => {
+    const dt = Math.min(0.05, (now - lastGorbaTimestamp) / 1000);
+    lastGorbaTimestamp = now;
+
+    if (document.getElementById("ledColor").value !== "gorba" || !gorbaTargetGrid) {
+      gorbaPhysicsRaf = null;
+      return;
+    }
+
+    const riseSpeed = dt / 0.10;
+    const decaySpeed = dt / 0.16;
+    let stillMoving = false;
+
+    for (let y = 0; y < signHeight; y++) {
+      for (let x = 0; x < signWidth; x++) {
+        const target = gorbaTargetGrid[y][x];
+        const cur = currentGorbaState[y][x];
+        if (cur !== target) {
+          stillMoving = true;
+          if (cur < target) {
+            currentGorbaState[y][x] = Math.min(1, cur + riseSpeed);
+          } else {
+            currentGorbaState[y][x] = Math.max(0, cur - decaySpeed);
+          }
+        }
+      }
+    }
+
+    drawCurrentCanvasFrame();
+
+    if (stillMoving) {
+      gorbaPhysicsRaf = requestAnimationFrame(step);
+    } else {
+      gorbaPhysicsRaf = null;
+    }
+  };
+
+  gorbaPhysicsRaf = requestAnimationFrame(step);
 }
 
 // 預設單頁純淨分頁
@@ -1025,7 +1177,7 @@ try {
 // ==================== 右上角：完整電牌專案儲存與讀取 ====================
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v8_6",
+    version: "hk_bus_sign_v8_8",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -1034,6 +1186,7 @@ function saveProjectJSON() {
     ledColor: document.getElementById("ledColor").value,
     invertDisplay: document.getElementById("invertDisplayChk").checked,
     flipDotNightLight: document.getElementById("flipDotNightLightChk").checked,
+    gorbaBacklight: document.getElementById("gorbaBacklightChk").checked,
     sideRoutePos: document.getElementById("sideRoutePos").value,
     route: document.getElementById("routeInput").value,
     pageMode: document.getElementById("pageMode").value,
@@ -1046,8 +1199,9 @@ function saveProjectJSON() {
     routeWidth: document.getElementById("routeWidthSlider").value,
     zhSize: document.getElementById("zhSizeSelect").value,
     enSize: document.getElementById("enSizeSelect").value,
-    zhWeight: document.getElementById("zhWeightSelect").value,
-    enWeight: document.getElementById("enWeightSelect").value,
+    zhWeight: getActiveFontWeight("zh"),
+    enWeight: getActiveFontWeight("en"),
+    numWeight: getActiveFontWeight("num"),
     enWidth: document.getElementById("enWidthSlider").value,
     threshold: document.getElementById("thresholdSlider").value,
     fontFamily: document.getElementById("fontFamilySelect").value,
@@ -1092,6 +1246,7 @@ function applyLoadedProjectData(data) {
   if (data.ledColor) document.getElementById("ledColor").value = data.ledColor;
   document.getElementById("invertDisplayChk").checked = !!data.invertDisplay;
   document.getElementById("flipDotNightLightChk").checked = !!data.flipDotNightLight;
+  document.getElementById("gorbaBacklightChk").checked = !!data.gorbaBacklight;
   if (data.sideRoutePos) document.getElementById("sideRoutePos").value = data.sideRoutePos;
   if (data.route !== undefined) document.getElementById("routeInput").value = data.route;
   if (data.pageMode) document.getElementById("pageMode").value = data.pageMode;
@@ -1110,8 +1265,21 @@ function applyLoadedProjectData(data) {
   }
   if (data.zhSize) document.getElementById("zhSizeSelect").value = data.zhSize;
   if (data.enSize) document.getElementById("enSizeSelect").value = data.enSize;
-  if (data.zhWeight) document.getElementById("zhWeightSelect").value = data.zhWeight;
-  if (data.enWeight) document.getElementById("enWeightSelect").value = data.enWeight;
+  if (data.zhWeight) {
+    document.getElementById("zhWeightCustom").value = data.zhWeight;
+    onWeightCustomInput("zh");
+  }
+  if (data.enWeight) {
+    document.getElementById("enWeightCustom").value = data.enWeight;
+    onWeightCustomInput("en");
+  }
+  if (data.numWeight) {
+    document.getElementById("numWeightCustom").value = data.numWeight;
+    onWeightCustomInput("num");
+  } else if (data.enWeight) {
+    document.getElementById("numWeightCustom").value = data.enWeight;
+    onWeightCustomInput("num");
+  }
   if (data.enWidth) {
     document.getElementById("enWidthSlider").value = data.enWidth;
     document.getElementById("enWidthVal").innerText = data.enWidth + "%";
@@ -1252,7 +1420,7 @@ function saveCurrentPageFields() {
   page.line2 = document.getElementById("pageLine2Input").value;
   page.zhSize = document.getElementById("pageZhSizeSelect").value;
   page.enSize = document.getElementById("pageEnSizeSelect").value;
-  page.rawBitmap = null; // 使用者手動修改文字後切換回文字模式
+  page.rawBitmap = null;
   renderSign();
 }
 
@@ -1505,12 +1673,18 @@ function switchDisplayMode(mode) {
 function onDisplayTechChange() {
   const tech = document.getElementById("ledColor").value;
   document.getElementById("flipDotPanel").style.display = tech === "flipdot" ? "block" : "none";
+  document.getElementById("gorbaLcdPanel").style.display = tech === "gorba" ? "block" : "none";
+
   if (tech === "flipdot") {
     currentFlipState = null;
     ensureFlipDotBuffers(signWidth, signHeight);
     flipTargetGrid = buildSignMatrix();
     flipScanCol = -3;
     startFlipPhysicsLoop();
+  } else if (tech === "gorba") {
+    const initialGrid = buildSignMatrix();
+    currentGorbaState = initialGrid.map(r => [...r]);
+    renderSign();
   } else {
     renderSign();
   }
@@ -1562,11 +1736,12 @@ function changeSignSize() {
     side: "長側牌",
     shortside: "短側牌/尾牌 (純數字+英文)",
     flipdot: "Flip-Dot 磁翻板",
-    gorba: "Gorba LCD 液晶牌"
+    gorba: "Gorba 反射式 LCD 液晶牌"
   };
   document.getElementById("dimInfo").innerText = `模式: ${modeLabels[displayMode] || "自訂"} | 實際點陣: ${signWidth} x ${signHeight} (比例 ${(w/h).toFixed(2)}:1)`;
   clearFontCache();
   currentFlipState = null;
+  currentGorbaState = null;
   renderSign();
 }
 
@@ -1574,8 +1749,8 @@ function changeSignSize() {
 function getCharBitmap(char, targetSize) {
   const preferCustom = document.getElementById("preferCustomFont").checked;
   const enRatio = (parseInt(document.getElementById("enWidthSlider").value) || 68) / 100;
-  const zhWeight = parseInt(document.getElementById("zhWeightSelect").value) || 700;
-  const enWeight = parseInt(document.getElementById("enWeightSelect").value) || 800;
+  const zhWeight = getActiveFontWeight("zh");
+  const enWeight = getActiveFontWeight("en");
   const isHalfWidth = char.charCodeAt(0) < 128;
   const weightKey = isHalfWidth ? enWeight : zhWeight;
   const cacheKey = `${char}_${targetSize}_${isHalfWidth ? enRatio : 1}_w${weightKey}`;
@@ -1601,11 +1776,9 @@ function getCharBitmap(char, targetSize) {
   const yOffset = parseInt(document.getElementById("yOffsetInput").value) || 0;
   const baseThreshold = parseInt(document.getElementById("thresholdSlider").value) || 120;
 
-  let weightShift = 0;
-  if (weightKey >= 900) weightShift = -28;
-  else if (weightKey === 500) weightShift = 26;
-  else if (weightKey <= 300) weightShift = 55;
-  const threshold = Math.min(242, Math.max(25, baseThreshold + weightShift));
+  // 連續平滑映射自訂粗幼 (100-900) 至筆劃臨界值微調
+  const weightShift = Math.round(((700 - weightKey) / 400) * 42);
+  const threshold = Math.min(245, Math.max(20, baseThreshold + weightShift));
 
   octx.fillStyle = "#FFFFFF";
   octx.textBaseline = "middle";
@@ -1653,10 +1826,10 @@ function getCharBitmap(char, targetSize) {
   return matrix;
 }
 
-// ==================== 路線號碼點陣生成器 ====================
+// ==================== 路線號碼點陣生成器 (獨立數字粗幼控制) ====================
 function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, suffixRatio) {
   const offCanvas = document.getElementById("offscreenCanvas");
-  const enWeight = parseInt(document.getElementById("enWeightSelect").value) || 800;
+  const numWeight = getActiveFontWeight("num");
 
   let shouldCompress = false;
   if (rule === "always") shouldCompress = true;
@@ -1690,8 +1863,9 @@ function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, s
   octx.fillStyle = "#FFFFFF";
   octx.textAlign = "center";
 
-  const routeWeight = enWeight <= 300 ? 400 : (enWeight === 500 ? 600 : 900);
-  const routeAlphaThresh = enWeight <= 300 ? 155 : (enWeight === 500 ? 135 : 115);
+  // 數字粗幼獨立控制 (支援 100-900 連續調整)
+  const routeWeight = numWeight;
+  const routeAlphaThresh = Math.min(230, Math.max(45, Math.round(115 + ((800 - numWeight) / 700) * 85)));
 
   let curX = 0;
   for (const item of charMeta) {
@@ -1705,7 +1879,7 @@ function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, s
       octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight);
     } else {
       octx.textBaseline = "middle";
-      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.92)}px "Arial Narrow", "Impact", "Helvetica Neue", sans-serif`;
+      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.92)}px "Arial", "Helvetica Neue", sans-serif`;
       octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight / 2 + 1);
     }
     octx.restore();
@@ -1736,7 +1910,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
 
   const page = signPages[activePageIdx] || signPages[0];
 
-  // 若本頁是由 Helen 3.3 .bin 直接載入的整塊真機點陣位圖
   if (page.rawBitmap && Array.isArray(page.rawBitmap)) {
     const srcH = page.rawBitmap.length;
     const srcW = srcH > 0 ? page.rawBitmap[0].length : 0;
@@ -1781,7 +1954,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
     let routeWidth = 0;
     let destStartX = margin;
 
-    // 1. 路線號碼 + 本頁號碼上方小文字
     if (route.length > 0 || (!smallMode && routeTopText.length > 0)) {
       let topTextH = 0;
       let topGlyphs = [];
@@ -1820,7 +1992,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
         baseBlockX = margin;
       }
 
-      // 繪製號碼上方小文字
       if (topGlyphs.length > 0) {
         const topBaseX = baseBlockX + Math.floor((routeWidth - topTotalW) / 2) + elementOffsets.routeTop.x;
         const topBaseY = Math.max(0, Math.floor(margin / 2)) + elementOffsets.routeTop.y;
@@ -1842,7 +2013,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
         elementBounds.routeTop = { x1: topBaseX, y1: topBaseY, x2: topBaseX + topTotalW, y2: topBaseY + topTextH };
       }
 
-      // 繪製路線號碼
       if (rMat) {
         const baseRx = baseBlockX + Math.floor((routeWidth - numW) / 2);
         const baseRy = topTextH > 0
@@ -1869,7 +2039,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
       }
     }
 
-    // 2. 本頁導入圖片 (若有)
     let imgReserveW = 0;
     if (!smallMode && page.imageBitmap) {
       const imMat = page.imageBitmap;
@@ -1899,7 +2068,6 @@ function buildSignMatrix(overrideMarqueeStep = null) {
       }
     }
 
-    // 3. 目的地文字
     if (!smallMode && !page.imgHideText) {
       const textStartX = destStartX + imgReserveW;
       const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
@@ -2021,13 +2189,16 @@ function drawTextLine(grid, text, startX, startY, maxWidth, charSize, centerAlig
   };
 }
 
-// ==================== 渲染入口：LED vs Flip-Dot vs Gorba LCD ====================
+// ==================== 渲染入口：LED vs Flip-Dot vs Gorba 反射式 LCD ====================
 function renderSign() {
   const newGrid = buildSignMatrix();
   const colorType = document.getElementById("ledColor").value;
 
   if (colorType === "flipdot") {
     syncFlipDotTarget(newGrid);
+    drawCurrentCanvasFrame();
+  } else if (colorType === "gorba") {
+    syncGorbaTarget(newGrid);
     drawCurrentCanvasFrame();
   } else {
     drawCurrentCanvasFrame(newGrid);
@@ -2046,8 +2217,8 @@ function drawCurrentCanvasFrame(explicitGrid = null, hideOverlay = false) {
     ensureFlipDotBuffers(signWidth, signHeight);
     renderFlipDotBoard(ctx, canvas.width, canvas.height);
   } else if (colorType === "gorba") {
-    const grid = explicitGrid || buildSignMatrix();
-    renderGorbaLcdBoard(ctx, canvas.width, canvas.height, grid);
+    ensureGorbaBuffers(signWidth, signHeight);
+    renderGorbaLcdBoard(ctx, canvas.width, canvas.height, currentGorbaState);
   } else {
     const grid = explicitGrid || buildSignMatrix();
     renderLedBoard(ctx, canvas.width, canvas.height, grid, colorType);
@@ -2102,59 +2273,71 @@ function renderLedBoard(ctx, w, h, grid, colorType) {
   }
 }
 
-// ==================== Gorba LCD 液晶電牌渲染 ====================
-function renderGorbaLcdBoard(ctx, w, h, grid) {
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-  bgGrad.addColorStop(0, "#092112");
-  bgGrad.addColorStop(0.5, "#0d2b18");
-  bgGrad.addColorStop(1, "#071b0e");
+// ==================== 真機 Gorba 反射式 / 半透反式深綠 LCD 液晶電牌 ====================
+function renderGorbaLcdBoard(ctx, w, h, stateGrid) {
+  const backlightOn = document.getElementById("gorbaBacklightChk").checked;
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w * 0.25, h);
+  if (backlightOn) {
+    bgGrad.addColorStop(0, "#4b6b3c");
+    bgGrad.addColorStop(0.5, "#587d46");
+    bgGrad.addColorStop(1, "#436135");
+  } else {
+    bgGrad.addColorStop(0, "#374f2c");
+    bgGrad.addColorStop(0.45, "#425e35");
+    bgGrad.addColorStop(1, "#2f4425");
+  }
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+  const gapPx = Math.max(0.45, dotPitch * 0.055);
+  const cellSize = dotPitch - gapPx;
+
+  const offRgb = backlightOn ? [79, 114, 63] : [59, 86, 47];
+  const onRgb  = backlightOn ? [12, 22, 11]  : [14, 23, 12];
+
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      const px = x * dotPitch + gapPx / 2;
+      const py = y * dotPitch + gapPx / 2;
+      const val = stateGrid[y][x];
+
+      if (val <= 0.01) {
+        ctx.fillStyle = `rgb(${offRgb[0]},${offRgb[1]},${offRgb[2]})`;
+      } else if (val >= 0.99) {
+        ctx.fillStyle = `rgb(${onRgb[0]},${onRgb[1]},${onRgb[2]})`;
+      } else {
+        const r = Math.round(offRgb[0] + (onRgb[0] - offRgb[0]) * val);
+        const g = Math.round(offRgb[1] + (onRgb[1] - offRgb[1]) * val);
+        const b = Math.round(offRgb[2] + (onRgb[2] - offRgb[2]) * val);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+      }
+      ctx.fillRect(px, py, cellSize, cellSize);
+    }
+  }
+
+  ctx.strokeStyle = "rgba(10, 18, 9, 0.28)";
   ctx.lineWidth = 1;
-  for (let x = 0; x <= signWidth; x += 16) {
+  for (let x = 16; x < signWidth; x += 16) {
     ctx.beginPath();
     ctx.moveTo(x * dotPitch, 0);
     ctx.lineTo(x * dotPitch, h);
     ctx.stroke();
   }
 
-  const gapPx = Math.max(0.8, dotPitch * 0.14);
-  const cellSize = dotPitch - gapPx;
-  const cornerR = Math.max(0.5, dotPitch * 0.12);
-
-  for (let y = 0; y < signHeight; y++) {
-    for (let x = 0; x < signWidth; x++) {
-      const px = x * dotPitch + gapPx / 2;
-      const py = y * dotPitch + gapPx / 2;
-      const on = grid[y][x];
-
-      ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(px, py, cellSize, cellSize, cornerR);
-      } else {
-        ctx.rect(px, py, cellSize, cellSize);
-      }
-
-      if (on) {
-        ctx.fillStyle = "#4ade80";
-        ctx.shadowColor = "rgba(74, 222, 128, 0.32)";
-        ctx.shadowBlur = signHeight >= 32 ? 2 : 4;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      } else {
-        ctx.fillStyle = "#11361f";
-        ctx.fill();
-      }
-    }
+  if (backlightOn) {
+    const blGlow = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.2, w * 0.5, h * 0.5, w * 0.6);
+    blGlow.addColorStop(0, "rgba(190, 242, 100, 0.16)");
+    blGlow.addColorStop(1, "rgba(15, 28, 12, 0.20)");
+    ctx.fillStyle = blGlow;
+    ctx.fillRect(0, 0, w, h);
   }
 
-  const glassGrad = ctx.createLinearGradient(0, 0, w * 0.3, h);
-  glassGrad.addColorStop(0, "rgba(187, 247, 208, 0.08)");
-  glassGrad.addColorStop(0.5, "rgba(187, 247, 208, 0.01)");
-  glassGrad.addColorStop(1, "rgba(0, 0, 0, 0.12)");
-  ctx.fillStyle = glassGrad;
+  const glassReflect = ctx.createLinearGradient(0, 0, w * 0.35, h);
+  glassReflect.addColorStop(0, "rgba(236, 252, 203, 0.14)");
+  glassReflect.addColorStop(0.35, "rgba(236, 252, 203, 0.03)");
+  glassReflect.addColorStop(1, "rgba(0, 0, 0, 0.10)");
+  ctx.fillStyle = glassReflect;
   ctx.fillRect(0, 0, w, h);
 }
 
@@ -2437,7 +2620,6 @@ function applyControllerCode() {
   const code = ctrlBuffer.trim().toUpperCase();
   if (!code) return;
 
-  // 優先檢查已載入嘅 Helen 3.3 舊版 .bin 資料庫
   if (helenLoadedRoutes[code]) {
     selectHelenDbRoute(code);
     return;
@@ -2490,7 +2672,6 @@ function parseHelen33Binary(arrayBuffer) {
     return { ok: false, reason: "檔案過細（少於 32 bytes），並非有效的 Helen 3.3 資料庫。" };
   }
 
-  // 檢查是否為新版 Helen 4.x / XML / ZIP 壓縮包標頭
   if (bytes[0] === 0x50 && bytes[1] === 0x4B) {
     return { ok: false, reason: "偵測到 ZIP/新版封裝標頭（Helen 4.x+ 格式），本模擬器僅支援舊版 Helen 3.3。" };
   }
@@ -2499,9 +2680,7 @@ function parseHelen33Binary(arrayBuffer) {
   const h = baseHeight;
   const bytesPerCol = Math.ceil(h / 8);
   const frameBytesColMajor = w * bytesPerCol;
-  const frameBytesRowMajor = Math.ceil(w / 8) * h;
 
-  // 輔助：將一段二進制解碼為點陣 (支援 Hanover 經典直行 Column-major 排位)
   function decodeColMajor(offset, width, height) {
     const bpc = Math.ceil(height / 8);
     if (offset + width * bpc > bytes.length) return null;
@@ -2520,13 +2699,10 @@ function parseHelen33Binary(arrayBuffer) {
     return { mat, nonZero };
   }
 
-  // 掃描檔案中可讀 ASCII 路線索引標記（舊版 Helen 3.3 LISTS.BIN 常見結構）
   const routesFound = {};
   let foundIndexedCount = 0;
 
-  // 尋找符合舊版路線編號結構的區塊（例如長度 2~6 的大寫英數路線碼後緊接點陣區塊）
   for (let i = 0; i < bytes.length - frameBytesColMajor - 8; i++) {
-    // 檢查是否有合法路線代碼字串（例如 "101", "111P", "968Z", "N121"）
     let codeChars = "";
     let j = i;
     while (j < bytes.length && codeChars.length < 7) {
@@ -2538,7 +2714,6 @@ function parseHelen33Binary(arrayBuffer) {
         break;
       }
     }
-    // 路線碼必須包含至少一個數字，且前後為分隔符（0x00 / 空格 / 控制碼）
     const prevByte = i > 0 ? bytes[i - 1] : 0;
     const nextByte = j < bytes.length ? bytes[j] : 0;
     if (
@@ -2548,12 +2723,10 @@ function parseHelen33Binary(arrayBuffer) {
       (prevByte === 0x00 || prevByte === 0x20 || prevByte === 0x0A || prevByte === 0x0D) &&
       (nextByte === 0x00 || nextByte === 0x20)
     ) {
-      // 嘗試於其後 32 bytes 內尋找對齊的點陣區塊
       for (let shift = 2; shift <= 32; shift += 2) {
         const dataPos = j + shift;
         if (dataPos + frameBytesColMajor <= bytes.length) {
           const decoded = decodeColMajor(dataPos, w, h);
-          // 合理點陣密度過濾（5% ~ 75% 亮點之間，排除全黑或純雜訊）
           const ratio = decoded ? decoded.nonZero / (w * h) : 0;
           if (decoded && ratio >= 0.04 && ratio <= 0.78) {
             if (!routesFound[codeChars]) {
@@ -2586,7 +2759,6 @@ function parseHelen33Binary(arrayBuffer) {
     };
   }
 
-  // 若無偵測到路線索引，嘗試當作純點陣頁面序列（Raw Helen Frame Dump）讀取
   const totalFrames = Math.floor(bytes.length / frameBytesColMajor);
   if (totalFrames >= 1 && totalFrames <= 64) {
     const pages = [];
@@ -2787,17 +2959,23 @@ function exportBMP() {
   view.setUint32(34, pixelArraySize, true);
 
   const colorType = document.getElementById("ledColor").value;
-  const bVal = colorType === "white" ? 255 : (colorType === "green" ? 94 : (colorType === "gorba" ? 128 : (colorType === "flipdot" ? 20 : 0)));
-  const gVal = colorType === "white" ? 255 : (colorType === "green" ? 197 : (colorType === "gorba" ? 222 : (colorType === "flipdot" ? 153 : 180)));
-  const rVal = colorType === "white" ? 255 : (colorType === "green" ? 34 : (colorType === "gorba" ? 74 : (colorType === "flipdot" ? 130 : 255)));
+  let onR = 255, onG = 180, onB = 0;
+  let offR = 0, offG = 0, offB = 0;
+  if (colorType === "white") { onR = 255; onG = 255; onB = 255; }
+  else if (colorType === "green") { onR = 34; onG = 197; onB = 94; }
+  else if (colorType === "flipdot") { onR = 130; onG = 153; onB = 20; }
+  else if (colorType === "gorba") {
+    offR = 66; offG = 94; offB = 53;
+    onR = 14;  onG = 23; onB = 12;
+  }
 
   let offset = 54;
   for (let y = h - 1; y >= 0; y--) {
     for (let x = 0; x < w; x++) {
       const on = grid[y][x];
-      view.setUint8(offset + x * 3 + 0, on ? bVal : 0);
-      view.setUint8(offset + x * 3 + 1, on ? gVal : 0);
-      view.setUint8(offset + x * 3 + 2, on ? rVal : 0);
+      view.setUint8(offset + x * 3 + 0, on ? onB : offB);
+      view.setUint8(offset + x * 3 + 1, on ? onG : offG);
+      view.setUint8(offset + x * 3 + 2, on ? onR : offR);
     }
     offset += rowBytes;
   }
@@ -2831,10 +3009,10 @@ function exportMarqueeGIF() {
   const colorType = document.getElementById("ledColor").value;
   const onRGB = colorType === "white" ? [248, 250, 252]
     : (colorType === "green" ? [34, 197, 94]
-    : (colorType === "gorba" ? [74, 222, 128]
+    : (colorType === "gorba" ? [14, 23, 12]
     : (colorType === "flipdot" ? [157, 184, 29] : [255, 157, 0])));
-  const offRGB = colorType === "gorba" ? [17, 54, 31] : (colorType === "flipdot" ? [17, 19, 17] : [24, 26, 30]);
-  const bgRGB = colorType === "gorba" ? [9, 33, 18] : [10, 10, 10];
+  const offRGB = colorType === "gorba" ? [66, 94, 53] : (colorType === "flipdot" ? [17, 19, 17] : [24, 26, 30]);
+  const bgRGB = colorType === "gorba" ? [55, 79, 44] : [10, 10, 10];
 
   const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
   const delayCentisec = Math.max(3, Math.round(24 / speed));
