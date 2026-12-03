@@ -523,7 +523,7 @@
             <option value="amber" selected>LED 經典橙黃色</option>
             <option value="white">LED 新款純白色</option>
             <option value="green">LED 復古綠色</option>
-            <option value="flipdot">🟡 Flip-Dot 磁翻板 (深色機械逐格翻轉)</option>
+            <option value="flipdot">🟡 Flip-Dot 磁翻板 (Hanover 7080/7090 電磁翻轉)</option>
             <option value="gorba">📟 Gorba LCD 液晶牌 (反射式深綠底黑字)</option>
           </select>
         </div>
@@ -553,12 +553,12 @@
         <div class="row" style="justify-content: space-between;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#d9f99d; font-weight:700;">
             <input type="checkbox" id="flipDotNightLightChk" onchange="renderSign()">
-            💡 開啟牌箱細燈 (夜間暖白背光照明燈)
+            💡 開啟牌箱細燈 (Hanover 頂部 LED / 鹵素燈照明)
           </label>
-          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 重播機械翻轉</button>
+          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 重播機械掃描翻轉</button>
         </div>
         <div style="font-size:0.74rem; color:#a3e635; margin-top:4px;">
-          真實磁翻板物理特性：轉頁或改字時唔會瞬間跳變，而係由左至右掃描「刷刷刷」逐列機械翻轉圓片。
+          Hanover 7080/7090 驅動板物理特性：電磁線圈陣列由左至右、每列自上而下高速脈衝掃描，僅狀態改變之磁片翻轉並帶剩磁鎖定回彈。
         </div>
       </div>
 
@@ -895,41 +895,162 @@ const CTRL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 // 已載入的 Helen 3.3 舊版 .bin 資料庫狀態
 let helenLoadedRoutes = {};
 
-// ==================== Flip-Dot 磁翻板獨立物理狀態引擎 ====================
-let currentFlipState = null;
-let flipJitter = null;
+// ==================== Hanover 7080/7090 高性能真實 Flip-Dot 物理引擎 ====================
+// 採用離屏預渲染靜止圖層 + 僅重繪正在翻轉之活躍磁片，徹底消除卡頓並還原電磁線圈掃描與機械回彈
+let currentFlipState = null;     // 0.0 (黑面) ~ 1.0 (黃綠螢光面)
+let flipRowJitter = null;        // 行/列電磁脈衝微小時間差
 let flipTargetGrid = null;
 let flipScanCol = 9999;
 let flipPhysicsRaf = null;
 let lastFlipTimestamp = 0;
+let flipStaticCanvas = null;     // 離屏快取已就位磁片
+let flipStaticNightKey = "";
+let flipStaticSizeKey = "";
+let flipStaticDrawnState = null; // 記錄離屏畫布上每個格仔已繪製嘅狀態 (-1=未畫, 0=黑, 1=黃)
 
-function ensureFlipDotBuffers(w, h) {
+function ensureFlipDotBuffers(w, h, nightLight) {
+  const sizeKey = `${w}x${h}x${dotPitch}`;
+  const nightKey = nightLight ? "on" : "off";
+
   if (!currentFlipState || currentFlipState.length !== h || currentFlipState[0].length !== w) {
     currentFlipState = Array.from({ length: h }, () => Array(w).fill(0));
-    flipJitter = Array.from({ length: h }, () =>
-      Array.from({ length: w }, () => (Math.random() - 0.5) * 3.2)
+    // 真實 Hanover 驅動板係逐列(Column)供電、行(Row)由上至下高速多工掃描
+    flipRowJitter = Array.from({ length: h }, (_, y) =>
+      Array.from({ length: w }, () => (y / h) * 1.15 + (Math.random() - 0.5) * 0.45)
     );
     flipScanCol = w + 10;
+    flipStaticCanvas = null;
+  }
+
+  if (!flipStaticCanvas || flipStaticSizeKey !== sizeKey || flipStaticNightKey !== nightKey) {
+    flipStaticSizeKey = sizeKey;
+    flipStaticNightKey = nightKey;
+    flipStaticCanvas = document.createElement("canvas");
+    flipStaticCanvas.width = w * dotPitch;
+    flipStaticCanvas.height = h * dotPitch;
+    const sctx = flipStaticCanvas.getContext("2d");
+
+    // 繪製底板與 Hanover 8-dot 模組分格線
+    sctx.fillStyle = nightLight ? "#11140f" : "#070807";
+    sctx.fillRect(0, 0, flipStaticCanvas.width, flipStaticCanvas.height);
+
+    sctx.strokeStyle = nightLight ? "rgba(255, 248, 220, 0.055)" : "rgba(255, 255, 255, 0.025)";
+    sctx.lineWidth = 1;
+    for (let x = 8; x < w; x += 8) {
+      sctx.beginPath();
+      sctx.moveTo(x * dotPitch, 0);
+      sctx.lineTo(x * dotPitch, flipStaticCanvas.height);
+      sctx.stroke();
+    }
+
+    flipStaticDrawnState = Array.from({ length: h }, () => Array(w).fill(-1));
+    // 立即將所有已靜止嘅圓點預繪上離屏底座
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const st = currentFlipState[y][x] >= 0.5 ? 1 : 0;
+        drawSingleFlipDot(sctx, x, y, st, nightLight);
+        flipStaticDrawnState[y][x] = st;
+      }
+    }
   }
 }
 
+// 繪製單粒 Flip-Dot 圓片 (支援靜止態 0/1 與翻轉過渡態)
+function drawSingleFlipDot(ctx, gx, gy, flipVal, nightLight) {
+  const cx = gx * dotPitch + dotPitch * 0.5;
+  const cy = gy * dotPitch + dotPitch * 0.5;
+  const r = dotPitch * 0.43;
+
+  // 清除該格背景凹槽
+  ctx.fillStyle = nightLight ? "#11140f" : "#070807";
+  ctx.fillRect(gx * dotPitch + 0.5, gy * dotPitch + 0.5, dotPitch - 1, dotPitch - 1);
+
+  // 圓形機械凹坑陰影
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 0.4, 0, Math.PI * 2);
+  ctx.fillStyle = "#040504";
+  ctx.fill();
+
+  const offFill = nightLight ? "#1b1f19" : "#111311";
+  const offRim  = nightLight ? "#2c3128" : "#1c1f1c";
+  const onFill  = nightLight ? "#c6df2b" : "#8ba315";
+  const onRim   = nightLight ? "#e6fa5c" : "#a8c41f";
+  const edgeMid = nightLight ? "#798258" : "#3f4530";
+
+  // 靜止狀態極速路徑 (免除 save/restore/scale 開銷)
+  if (flipVal <= 0.001 || flipVal >= 0.999) {
+    const isOn = flipVal >= 0.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = isOn ? onFill : offFill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(0.65, dotPitch * 0.075);
+    ctx.strokeStyle = isOn ? onRim : offRim;
+    ctx.stroke();
+
+    // 真機 Hanover 磁片斜向轉軸微高光
+    if (isOn && dotPitch >= 7) {
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.22, cy - r * 0.22, r * 0.48, Math.PI * 0.9, Math.PI * 1.65);
+      ctx.strokeStyle = nightLight ? "rgba(255,255,220,0.32)" : "rgba(255,255,210,0.18)";
+      ctx.lineWidth = Math.max(0.6, dotPitch * 0.06);
+      ctx.stroke();
+    }
+    return;
+  }
+
+  // 翻轉中過渡動畫：帶真實剩磁「嗒」一聲回彈效果 (Overshoot Bounce)
+  let effVal = flipVal;
+  if (flipVal > 0.78 && flipVal < 1.0) {
+    // 撞擊止位柱後輕微回彈
+    const t = (flipVal - 0.78) / 0.22;
+    effVal = 1.0 - Math.sin(t * Math.PI) * 0.14;
+  } else if (flipVal < 0.22 && flipVal > 0.0) {
+    const t = (0.22 - flipVal) / 0.22;
+    effVal = Math.sin(t * Math.PI) * 0.14;
+  }
+
+  const angle = effVal * Math.PI;
+  const thickness = Math.max(0.11, Math.abs(Math.cos(angle)));
+  const isFrontSide = effVal >= 0.5;
+  const isMidFlip = effVal > 0.22 && effVal < 0.78;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 6); // 45度/30度真實磁翻板斜軸
+  ctx.scale(1, thickness);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = isMidFlip ? edgeMid : (isFrontSide ? onFill : offFill);
+  ctx.fill();
+
+  ctx.lineWidth = Math.max(0.7, dotPitch * 0.08);
+  ctx.strokeStyle = isFrontSide ? onRim : offRim;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function syncFlipDotTarget(newGrid) {
-  ensureFlipDotBuffers(signWidth, signHeight);
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+  ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+
   let hasDiff = false;
+  let firstDiffCol = signWidth;
   for (let y = 0; y < signHeight; y++) {
     for (let x = 0; x < signWidth; x++) {
       if (Math.round(currentFlipState[y][x]) !== newGrid[y][x]) {
         hasDiff = true;
-        break;
+        if (x < firstDiffCol) firstDiffCol = x;
       }
     }
-    if (hasDiff) break;
   }
   flipTargetGrid = newGrid.map(r => [...r]);
 
   if (hasDiff) {
-    if (flipScanCol >= signWidth + 4) {
-      flipScanCol = -3;
+    // 掃描頭直接跳到第一個有變化嘅 Column 前方，避免空等前段空白列造成「延遲卡頓感」
+    if (flipScanCol >= signWidth + 2 || flipScanCol > firstDiffCol) {
+      flipScanCol = Math.max(-1, firstDiffCol - 1);
     }
     startFlipPhysicsLoop();
   }
@@ -937,14 +1058,20 @@ function syncFlipDotTarget(newGrid) {
 
 function replayFlipDotAnimation() {
   if (document.getElementById("ledColor").value !== "flipdot") return;
-  ensureFlipDotBuffers(signWidth, signHeight);
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+  ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+  const sctx = flipStaticCanvas.getContext("2d");
   for (let y = 0; y < signHeight; y++) {
     for (let x = 0; x < signWidth; x++) {
       currentFlipState[y][x] = 0;
+      if (flipStaticDrawnState[y][x] !== 0) {
+        drawSingleFlipDot(sctx, x, y, 0, nightLight);
+        flipStaticDrawnState[y][x] = 0;
+      }
     }
   }
   flipTargetGrid = buildSignMatrix();
-  flipScanCol = -3;
+  flipScanCol = -1;
   startFlipPhysicsLoop();
 }
 
@@ -953,7 +1080,7 @@ function startFlipPhysicsLoop() {
   lastFlipTimestamp = performance.now();
 
   const step = (now) => {
-    const dt = Math.min(0.05, (now - lastFlipTimestamp) / 1000);
+    const dt = Math.min(0.035, (now - lastFlipTimestamp) / 1000);
     lastFlipTimestamp = now;
 
     if (document.getElementById("ledColor").value !== "flipdot" || !flipTargetGrid) {
@@ -961,10 +1088,16 @@ function startFlipPhysicsLoop() {
       return;
     }
 
-    const scanSpeed = Math.max(85, signWidth * 0.92);
+    const nightLight = document.getElementById("flipDotNightLightChk").checked;
+    ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+    const sctx = flipStaticCanvas.getContext("2d");
+
+    // 真機 Hanover 7080/7090 掃描速度：整塊 144 寬頭牌約 0.28 秒掃完全部改變位
+    const scanSpeed = Math.max(260, signWidth * 3.4);
     flipScanCol += scanSpeed * dt;
 
-    const dotFlipSpeed = dt / 0.14;
+    // 單粒磁片機械翻轉時間約 48ms (極快清脆翻轉，唔會拖泥帶水)
+    const dotFlipSpeed = dt / 0.048;
     let stillMoving = false;
 
     for (let y = 0; y < signHeight; y++) {
@@ -973,11 +1106,16 @@ function startFlipPhysicsLoop() {
         const cur = currentFlipState[y][x];
         if (cur !== target) {
           stillMoving = true;
-          if (flipScanCol >= x + flipJitter[y][x]) {
-            if (cur < target) {
-              currentFlipState[y][x] = Math.min(1, cur + dotFlipSpeed);
-            } else {
-              currentFlipState[y][x] = Math.max(0, cur - dotFlipSpeed);
+          if (flipScanCol >= x + flipRowJitter[y][x]) {
+            const nextVal = cur < target
+              ? Math.min(1, cur + dotFlipSpeed)
+              : Math.max(0, cur - dotFlipSpeed);
+            currentFlipState[y][x] = nextVal;
+
+            // 一旦翻轉到位，即刻永久烙印落離屏底座，下一幀零重繪開銷
+            if (nextVal === target && flipStaticDrawnState[y][x] !== target) {
+              drawSingleFlipDot(sctx, x, y, target, nightLight);
+              flipStaticDrawnState[y][x] = target;
             }
           }
         }
@@ -986,7 +1124,7 @@ function startFlipPhysicsLoop() {
 
     drawCurrentCanvasFrame();
 
-    if (stillMoving || flipScanCol < signWidth + 4) {
+    if (stillMoving) {
       flipPhysicsRaf = requestAnimationFrame(step);
     } else {
       flipPhysicsRaf = null;
@@ -1177,7 +1315,7 @@ try {
 // ==================== 右上角：完整電牌專案儲存與讀取 ====================
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v8_8",
+    version: "hk_bus_sign_v8_9",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -1677,9 +1815,11 @@ function onDisplayTechChange() {
 
   if (tech === "flipdot") {
     currentFlipState = null;
-    ensureFlipDotBuffers(signWidth, signHeight);
+    flipStaticCanvas = null;
+    const nightLight = document.getElementById("flipDotNightLightChk").checked;
+    ensureFlipDotBuffers(signWidth, signHeight, nightLight);
     flipTargetGrid = buildSignMatrix();
-    flipScanCol = -3;
+    flipScanCol = -1;
     startFlipPhysicsLoop();
   } else if (tech === "gorba") {
     const initialGrid = buildSignMatrix();
@@ -1735,12 +1875,13 @@ function changeSignSize() {
     hd: "高清牌",
     side: "長側牌",
     shortside: "短側牌/尾牌 (純數字+英文)",
-    flipdot: "Flip-Dot 磁翻板",
+    flipdot: "Flip-Dot 磁翻板 (Hanover 7080/7090)",
     gorba: "Gorba 反射式 LCD 液晶牌"
   };
   document.getElementById("dimInfo").innerText = `模式: ${modeLabels[displayMode] || "自訂"} | 實際點陣: ${signWidth} x ${signHeight} (比例 ${(w/h).toFixed(2)}:1)`;
   clearFontCache();
   currentFlipState = null;
+  flipStaticCanvas = null;
   currentGorbaState = null;
   renderSign();
 }
@@ -1776,7 +1917,6 @@ function getCharBitmap(char, targetSize) {
   const yOffset = parseInt(document.getElementById("yOffsetInput").value) || 0;
   const baseThreshold = parseInt(document.getElementById("thresholdSlider").value) || 120;
 
-  // 連續平滑映射自訂粗幼 (100-900) 至筆劃臨界值微調
   const weightShift = Math.round(((700 - weightKey) / 400) * 42);
   const threshold = Math.min(245, Math.max(20, baseThreshold + weightShift));
 
@@ -1863,7 +2003,6 @@ function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, s
   octx.fillStyle = "#FFFFFF";
   octx.textAlign = "center";
 
-  // 數字粗幼獨立控制 (支援 100-900 連續調整)
   const routeWeight = numWeight;
   const routeAlphaThresh = Math.min(230, Math.max(45, Math.round(115 + ((800 - numWeight) / 700) * 85)));
 
@@ -2207,21 +2346,24 @@ function renderSign() {
 
 function drawCurrentCanvasFrame(explicitGrid = null, hideOverlay = false) {
   const canvas = document.getElementById("ledCanvas");
-  canvas.width = signWidth * dotPitch;
-  canvas.height = signHeight * dotPitch;
+  const targetW = signWidth * dotPitch;
+  const targetH = signHeight * dotPitch;
+  if (canvas.width !== targetW) canvas.width = targetW;
+  if (canvas.height !== targetH) canvas.height = targetH;
   const ctx = canvas.getContext("2d");
 
   const colorType = document.getElementById("ledColor").value;
 
   if (colorType === "flipdot") {
-    ensureFlipDotBuffers(signWidth, signHeight);
-    renderFlipDotBoard(ctx, canvas.width, canvas.height);
+    const nightLight = document.getElementById("flipDotNightLightChk").checked;
+    ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+    renderFlipDotBoard(ctx, targetW, targetH, nightLight);
   } else if (colorType === "gorba") {
     ensureGorbaBuffers(signWidth, signHeight);
-    renderGorbaLcdBoard(ctx, canvas.width, canvas.height, currentGorbaState);
+    renderGorbaLcdBoard(ctx, targetW, targetH, currentGorbaState);
   } else {
     const grid = explicitGrid || buildSignMatrix();
-    renderLedBoard(ctx, canvas.width, canvas.height, grid, colorType);
+    renderLedBoard(ctx, targetW, targetH, grid, colorType);
   }
 
   if (!hideOverlay && getCanvasToolMode() === "drag") {
@@ -2341,76 +2483,36 @@ function renderGorbaLcdBoard(ctx, w, h, stateGrid) {
   ctx.fillRect(0, 0, w, h);
 }
 
-// ==================== 港式經典 Flip-Dot 磁翻板 ====================
-function renderFlipDotBoard(ctx, w, h) {
-  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+// ==================== 港式經典 Hanover Flip-Dot 磁翻板 (零卡頓合成渲染) ====================
+function renderFlipDotBoard(ctx, w, h, nightLight) {
+  // 1. 一口氣貼上離屏預渲染底座 (1 次 drawImage 取代幾千次向量繪圖)
+  ctx.drawImage(flipStaticCanvas, 0, 0);
 
-  ctx.fillStyle = nightLight ? "#10120e" : "#070807";
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.strokeStyle = nightLight ? "rgba(255, 248, 220, 0.06)" : "rgba(255, 255, 255, 0.03)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= signWidth; x += 8) {
-    ctx.beginPath();
-    ctx.moveTo(x * dotPitch, 0);
-    ctx.lineTo(x * dotPitch, h);
-    ctx.stroke();
-  }
-
-  const r = dotPitch * 0.42;
-
-  const offFill = nightLight ? "#1a1d18" : "#111311";
-  const offRim = nightLight ? "#2a2e26" : "#1b1e1b";
-  const onFill = nightLight ? "#b4cc29" : "#829914";
-  const onRim = nightLight ? "#d9f048" : "#9db81d";
-  const edgeMidColor = nightLight ? "#6b7352" : "#3a3f2d";
-
+  // 2. 僅針對正在翻轉過渡中嘅少數活躍圓點即時繪製旋轉角度
   for (let y = 0; y < signHeight; y++) {
     for (let x = 0; x < signWidth; x++) {
-      const cx = x * dotPitch + dotPitch / 2;
-      const cy = y * dotPitch + dotPitch / 2;
-      const flipVal = currentFlipState[y][x];
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#040504";
-      ctx.fill();
-
-      const angle = flipVal * Math.PI;
-      const thickness = Math.max(0.10, Math.abs(Math.cos(angle)));
-      const isFrontSide = flipVal >= 0.5;
-      const isMidFlip = flipVal > 0.15 && flipVal < 0.85;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-Math.PI / 6);
-      ctx.scale(1, thickness);
-
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fillStyle = isMidFlip ? edgeMidColor : (isFrontSide ? onFill : offFill);
-      ctx.fill();
-
-      ctx.lineWidth = Math.max(0.7, dotPitch * 0.08);
-      ctx.strokeStyle = isFrontSide ? onRim : offRim;
-      ctx.stroke();
-
-      ctx.restore();
+      const val = currentFlipState[y][x];
+      if (val > 0.001 && val < 0.999) {
+        drawSingleFlipDot(ctx, x, y, val, nightLight);
+      }
     }
   }
 
+  // 3. 牌箱頂部 LED / 鹵素細燈照明光暈 + 防反光玻璃質感
   if (nightLight) {
-    const topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-    topGrad.addColorStop(0, "rgba(255, 244, 210, 0.24)");
-    topGrad.addColorStop(0.4, "rgba(255, 240, 195, 0.09)");
-    topGrad.addColorStop(1, "rgba(255, 240, 195, 0)");
+    const topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+    topGrad.addColorStop(0, "rgba(255, 246, 215, 0.24)");
+    topGrad.addColorStop(0.45, "rgba(255, 242, 200, 0.09)");
+    topGrad.addColorStop(1, "rgba(255, 242, 200, 0)");
     ctx.fillStyle = topGrad;
     ctx.fillRect(0, 0, w, h);
-
-    const botGrad = ctx.createLinearGradient(0, h, 0, h * 0.55);
-    botGrad.addColorStop(0, "rgba(255, 244, 210, 0.14)");
-    botGrad.addColorStop(1, "rgba(255, 244, 210, 0)");
-    ctx.fillStyle = botGrad;
+  } else {
+    // 日間玻璃斜向微反光
+    const dayGlass = ctx.createLinearGradient(0, 0, w * 0.3, h);
+    dayGlass.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+    dayGlass.addColorStop(0.4, "rgba(255, 255, 255, 0.01)");
+    dayGlass.addColorStop(1, "rgba(0, 0, 0, 0.08)");
+    ctx.fillStyle = dayGlass;
     ctx.fillRect(0, 0, w, h);
   }
 }
@@ -2904,8 +3006,10 @@ function exportPNG() {
 
   try {
     if (colorType === "flipdot") {
-      ensureFlipDotBuffers(signWidth, signHeight);
-      renderFlipDotBoard(outCtx, outCanvas.width, outCanvas.height);
+      const nightLight = document.getElementById("flipDotNightLightChk").checked;
+      flipStaticCanvas = null;
+      ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+      renderFlipDotBoard(outCtx, outCanvas.width, outCanvas.height, nightLight);
     } else if (colorType === "gorba") {
       const grid = buildSignMatrix();
       renderGorbaLcdBoard(outCtx, outCanvas.width, outCanvas.height, grid);
@@ -2915,6 +3019,7 @@ function exportPNG() {
     }
   } finally {
     dotPitch = origPitch;
+    flipStaticCanvas = null;
   }
 
   const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
@@ -2963,7 +3068,7 @@ function exportBMP() {
   let offR = 0, offG = 0, offB = 0;
   if (colorType === "white") { onR = 255; onG = 255; onB = 255; }
   else if (colorType === "green") { onR = 34; onG = 197; onB = 94; }
-  else if (colorType === "flipdot") { onR = 130; onG = 153; onB = 20; }
+  else if (colorType === "flipdot") { onR = 139; onG = 163; onB = 21; }
   else if (colorType === "gorba") {
     offR = 66; offG = 94; offB = 53;
     onR = 14;  onG = 23; onB = 12;
@@ -3010,7 +3115,7 @@ function exportMarqueeGIF() {
   const onRGB = colorType === "white" ? [248, 250, 252]
     : (colorType === "green" ? [34, 197, 94]
     : (colorType === "gorba" ? [14, 23, 12]
-    : (colorType === "flipdot" ? [157, 184, 29] : [255, 157, 0])));
+    : (colorType === "flipdot" ? [168, 196, 31] : [255, 157, 0])));
   const offRGB = colorType === "gorba" ? [66, 94, 53] : (colorType === "flipdot" ? [17, 19, 17] : [24, 26, 30]);
   const bgRGB = colorType === "gorba" ? [55, 79, 44] : [10, 10, 10];
 
