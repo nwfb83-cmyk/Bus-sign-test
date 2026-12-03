@@ -416,6 +416,204 @@
           <!-- 方向鍵逐格微調 -->
           <div class="dpad">
             <div></div>
+           ct id="pageMode" onchange="updatePageTimer()">
+            <option value="static">靜態顯示 (鎖定目前編輯頁)</option>
+            <option value="flip">自動循環轉頁 (輪流播放所有分頁)</option>
+          </select>
+        </div>
+        <div class="col" style="max-width: 110px;">
+          <label>轉頁間隔 (秒)</label>
+          <input type="number" id="pageIntervalInput" value="2.5" min="0.2" max="60" step="0.1" oninput="updatePageTimer()">
+        </div>
+      </div>
+
+      <!-- 無限分頁管理列 -->
+      <div class="page-tabs" id="pageTabsContainer"></div>
+
+      <!-- 當前選中分頁嘅內容與獨立字體大小 -->
+      <div class="sub-panel">
+        <div class="row" style="justify-content: space-between;">
+          <span style="font-size:0.85rem; font-weight:700; color:#fbbf24;" id="editingPageBadge">正在編輯：第 1 頁</span>
+          <div class="row">
+            <button onclick="addNewPage()" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">➕ 新增下一頁</button>
+            <button onclick="deleteCurrentPage()" class="danger" id="btnDeletePage" style="padding:3px 8px; font-size:0.78rem;">🗑️ 刪除此頁</button>
+          </div>
+        </div>
+
+        <!-- 每頁號碼上方小文字 -->
+        <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px dashed #334155;">
+          <div class="col">
+            <label style="color:#38bdf8;">本頁號碼上方小文字 (轉頁可不同，留空則號碼滿高)</label>
+            <input type="text" id="pageRouteTopInput" placeholder="例如: EXPRESS / 特快 / 特別班次" value="" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>小文字字高</label>
+            <select id="pageRouteTopSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="auto" selected>自動 (約7格)</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格</option>
+              <option value="8">8 格</option>
+              <option value="9">9 格</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <label>本頁主行 (目的地 / 途經中文)</label>
+            <input type="text" id="pageLine1Input" value="坪石" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>本頁主行字高</label>
+            <select id="pageZhSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="global" selected>跟隨全域</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="15">15 格</option>
+              <option value="16">16 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="22">22 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <div class="row" style="justify-content:space-between;">
+              <label>本頁副行 (英文 — 留空則本頁單行置中)</label>
+              <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">🔠 轉全部大楷</button>
+            </div>
+            <input type="text" id="pageLine2Input" value="PING SHEK" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>本頁副行字高</label>
+            <select id="pageEnSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="global" selected>跟隨全域</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格</option>
+              <option value="8">8 格</option>
+              <option value="9">9 格</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="16">16 格</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 側牌 / 目的地走馬燈滾動開關 -->
+        <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px solid #282e38; justify-content:space-between;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fbbf24; font-weight:600;">
+            <input type="checkbox" id="marqueeEnableChk" onchange="updateMarqueeTimer()">
+            📜 側牌 / 目的地走馬燈滾動
+          </label>
+          <div class="row" style="gap:4px;">
+            <span style="font-size:0.75rem; color:var(--text-muted);">速度:</span>
+            <input type="range" id="marqueeSpeedSlider" min="1" max="10" value="4" style="width:75px;" oninput="updateMarqueeTimer()">
+          </div>
+        </div>
+
+        <!-- 本頁圖片導入區 -->
+        <div style="border-top:1px dashed #333a48; padding-top:6px; display:flex; flex-direction:column; gap:6px;">
+          <div class="row" style="justify-content: space-between;">
+            <label class="button" style="background:#263238; padding:4px 8px; border-radius:4px; border:1px solid #455a64; cursor:pointer; color:#e4e7ec; font-weight:600; font-size:0.78rem;">
+              🖼️ 本頁導入圖片 (Logo / 圖案轉點陣)
+              <input type="file" id="pageImageInput" accept="image/*" style="display:none;" onchange="handlePageImageUpload(event)">
+            </label>
+            <button onclick="clearPageImage()" id="btnClearPageImg" style="display:none; padding:4px 8px; font-size:0.78rem;" class="danger">移除本頁圖片</button>
+          </div>
+          <div id="pageImageControls" style="display:none; flex-direction:column; gap:6px; background:#111418; padding:6px; border-radius:4px;">
+            <div class="row">
+              <div class="col">
+                <label>圖片高度: <b id="imgHVal">16</b> 格</label>
+                <input type="range" id="imgHeightSlider" min="4" max="64" value="16" oninput="updatePageImageParams()">
+              </div>
+              <div class="col">
+                <label>圖片黑白臨界值: <b id="imgThreshVal">128</b></label>
+                <input type="range" id="imgThreshSlider" min="10" max="245" value="128" oninput="updatePageImageParams()">
+              </div>
+            </div>
+            <div class="row">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="imgInvertChk" onchange="updatePageImageParams()"> 反轉黑白 (黑底白圖/白底黑圖切換)
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="imgHideTextChk" onchange="updatePageImageParams()"> 只顯示圖片 (隱藏本頁文字)
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="shortSignNotice" class="notice-pill" style="display:none;">
+        ⚠️ 目前為較細比例／短側牌模式：系統已限制「路線號碼」只可輸入數字及英文字母（如 101、111P、N968），並自動隱藏目的地中文以模擬純路線牌。
+      </div>
+
+      <!-- 數字最後英文字母縮細 (整矮啲) -->
+      <div class="row" style="background:#16191e; padding:8px; border-radius:6px; border:1px solid #2c313a;">
+        <div class="col">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
+            <input type="checkbox" id="shrinkSuffixChk" checked onchange="renderSign()">
+            路線尾英文字母縮細 (將最後個英文整矮啲，如 111<span style="font-size:0.7em;">P</span> / 680<span style="font-size:0.7em;">A</span>)
+          </label>
+          <div class="row" style="margin-top:4px;">
+            <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">68%</b></span>
+            <input type="range" id="suffixHeightSlider" min="45" max="90" value="68" style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText=this.value+'%'; renderSign();">
+          </div>
+        </div>
+      </div>
+
+      <!-- 靈活數字壓縮設定 -->
+      <div class="row">
+        <div class="col">
+          <label>路線號碼壓縮規則</label>
+          <select id="routeCompressRule" onchange="renderSign()">
+            <option value="off">永不壓縮 (一律標準闊度)</option>
+            <option value="always">強制壓縮 (1位至4位以上一律收窄)</option>
+            <option value="len2">2位或以上壓縮 (如 1A / 42 / 101)</option>
+            <option value="len3">3位或以上壓縮 (如 101 / 681 / 968)</option>
+            <option value="len4" selected>4位或以上壓縮 (如 111P / 680A)</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>號碼壓縮闊度比例: <span id="routeWidthVal">76%</span></label>
+          <input type="range" id="routeWidthSlider" min="50" max="100" value="76" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; renderSign();">
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 文字自由移位 & Flip-Dot 磁翻板 / 燈珠設定 -->
+    <div class="card">
+      <div class="card-title">2. 文字/圖片自由移位 (逐格微調 X / Y 位置)</div>
+      <div class="move-box">
+        <div class="row">
+          <div class="col">
+            <label>選擇要移動嘅項目 (或用上方「拖曳移位模式」直接拉)</label>
+            <select id="moveTargetSelect" onchange="syncMoveInputs()">
+              <option value="route">路線號碼 (例如 111P)</option>
+              <option value="routeTop">號碼上方小文字</option>
+              <option value="line1" selected>本頁主行 (第1行中文)</option>
+              <option value="line2">本頁副行 (第2行英文)</option>
+              <option value="image">本頁導入圖片</option>
+            </select>
+          </div>
+          <button onclick="resetAllOffsets()">全部位置歸零</button>
+        </div>
+
+        <div class="row" style="justify-content: space-between; align-items: center;">
+          <!-- 方向鍵逐格微調 -->
+          <div class="dpad">
+            <div></div>
            elect id="pageMode" onchange="updatePageTimer()">
             <option value="static">靜態顯示 (鎖定目前編輯頁)</option>
             <option value="flip">自動循環轉頁 (輪流播放所有分頁)</option>
