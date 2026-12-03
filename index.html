@@ -678,6 +678,2494 @@
 <canvas id="offscreenCanvas" width="64" height="64" style="display:none;"></canvas>
 
 <script>
+// ==================== 通用穩定下載輔助函式 (兼容手機與桌面瀏覽器) ====================
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.style.display = "none";
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    if (a.parentNode) document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1500);
+}
+
+// ==================== 核心狀態與無限分頁資料結構 ====================
+let displayMode = "front"; // 'front' | 'hd' | 'side' | 'shortside' | 'flipdot'
+let baseWidth = 144;
+let baseHeight = 24;
+let signWidth = 144;
+let signHeight = 24;
+let dotPitch = 10;
+let activePageIdx = 0;
+let pageTimer = null;
+let marqueeTimer = null;
+let marqueeStep = 0;
+let manualDots = {};
+let fontCache = {};
+let ctrlBuffer = "";
+
+// ==================== Flip-Dot 磁翻板獨立物理狀態引擎 ====================
+let currentFlipState = null;
+let flipJitter = null;
+let flipTargetGrid = null;
+let flipScanCol = 9999;
+let flipPhysicsRaf = null;
+let lastFlipTimestamp = 0;
+
+function ensureFlipDotBuffers(w, h) {
+  if (!currentFlipState || currentFlipState.length !== h || currentFlipState[0].length !== w) {
+    currentFlipState = Array.from({ length: h }, () => Array(w).fill(0));
+    flipJitter = Array.from({ length: h }, () =>
+      Array.from({ length: w }, () => (Math.random() - 0.5) * 3.2)
+    );
+    flipScanCol = w + 10;
+  }
+}
+
+function syncFlipDotTarget(newGrid) {
+  ensureFlipDotBuffers(signWidth, signHeight);
+  let hasDiff = false;
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      if (Math.round(currentFlipState[y][x]) !== newGrid[y][x]) {
+        hasDiff = true;
+        break;
+      }
+    }
+    if (hasDiff) break;
+  }
+  flipTargetGrid = newGrid.map(r => [...r]);
+
+  if (hasDiff) {
+    if (flipScanCol >= signWidth + 4) {
+      flipScanCol = -3;
+    }
+    startFlipPhysicsLoop();
+  }
+}
+
+function replayFlipDotAnimation() {
+  if (document.getElementById("ledColor").value !== "flipdot") return;
+  ensureFlipDotBuffers(signWidth, signHeight);
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      currentFlipState[y][x] = 0;
+    }
+  }
+  flipTargetGrid = buildSignMatrix();
+  flipScanCol = -3;
+  startFlipPhysicsLoop();
+}
+
+function startFlipPhysicsLoop() {
+  if (flipPhysicsRaf) return;
+  lastFlipTimestamp = performance.now();
+
+  const step = (now) => {
+    const dt = Math.min(0.05, (now - lastFlipTimestamp) / 1000);
+    lastFlipTimestamp = now;
+
+    if (document.getElementById("ledColor").value !== "flipdot" || !flipTargetGrid) {
+      flipPhysicsRaf = null;
+      return;
+    }
+
+    const scanSpeed = Math.max(85, signWidth * 0.92);
+    flipScanCol += scanSpeed * dt;
+
+    const dotFlipSpeed = dt / 0.14;
+    let stillMoving = false;
+
+    for (let y = 0; y < signHeight; y++) {
+      for (let x = 0; x < signWidth; x++) {
+        const target = flipTargetGrid[y][x];
+        const cur = currentFlipState[y][x];
+        if (cur !== target) {
+          stillMoving = true;
+          if (flipScanCol >= x + flipJitter[y][x]) {
+            if (cur < target) {
+              currentFlipState[y][x] = Math.min(1, cur + dotFlipSpeed);
+            } else {
+              currentFlipState[y][x] = Math.max(0, cur - dotFlipSpeed);
+            }
+          }
+        }
+      }
+    }
+
+    drawCurrentCanvasFrame();
+
+    if (stillMoving || flipScanCol < signWidth + 4) {
+      flipPhysicsRaf = requestAnimationFrame(step);
+    } else {
+      flipPhysicsRaf = null;
+    }
+  };
+
+  flipPhysicsRaf = requestAnimationFrame(step);
+}
+
+// 無限分頁陣列
+let signPages = [
+  {
+    routeTopText: "",
+    routeTopSize: "auto",
+    line1: "坪石",
+    line2: "PING SHEK",
+    zhSize: "global",
+    enSize: "global",
+    imageObj: null,
+    imageBitmap: null,
+    imgDataUrl: null,
+    imgHeight: 16,
+    imgThresh: 128,
+    imgInvert: false,
+    imgHideText: false
+  },
+  {
+    routeTopText: "",
+    routeTopSize: "auto",
+    line1: "經：紅磡海底隧道",
+    line2: "VIA CROSS HARBOUR TUNNEL",
+    zhSize: "global",
+    enSize: "global",
+    imageObj: null,
+    imageBitmap: null,
+    imgDataUrl: null,
+    imgHeight: 16,
+    imgThresh: 128,
+    imgInvert: false,
+    imgHideText: false
+  }
+];
+
+// 自由移位偏移量
+const elementOffsets = {
+  route: { x: 0, y: 0 },
+  routeTop: { x: 0, y: 0 },
+  line1: { x: 0, y: 0 },
+  line2: { x: 0, y: 0 },
+  image: { x: 0, y: 0 }
+};
+
+let elementBounds = {
+  route: null,
+  routeTop: null,
+  line1: null,
+  line2: null,
+  image: null
+};
+
+const builtInGlyphs = {
+  "邨_16": [
+    "0011111000000000",
+    "0010001001111110",
+    "0111111101000010",
+    "0010001001000100",
+    "0011111001001000",
+    "0000100001000100",
+    "0111111101000010",
+    "0000100001000010",
+    "0001100001000010",
+    "0001110001000110",
+    "0010101001000000",
+    "0100100101000000",
+    "0000100001000000",
+    "0001100001000000",
+    "0000000001000000",
+    "0000000000000000"
+  ],
+  "巴_16": [
+    "0111111111111000",
+    "0100001000001000",
+    "0100001000001000",
+    "0100001000001000",
+    "0100001000001000",
+    "0111111111111000",
+    "0100000000000000",
+    "0100000000000000",
+    "0100000000000000",
+    "0100000000000000",
+    "0100000000000010",
+    "0100000000000010",
+    "0011111111111100",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000"
+  ],
+  "士_16": [
+    "0000000100000000",
+    "0000000100000000",
+    "0000000100000000",
+    "0000000100000000",
+    "0111111111111100",
+    "0000000100000000",
+    "0000000100000000",
+    "0000000100000000",
+    "0000000100000000",
+    "0000000100000000",
+    "0011111111111000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000"
+  ]
+};
+
+try {
+  const saved = localStorage.getItem("hk_bus_custom_glyphs_v2") || localStorage.getItem("hk_bus_custom_glyphs");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    for (const k in parsed) {
+      if (k.includes("_")) builtInGlyphs[k] = parsed[k];
+      else builtInGlyphs[`${k}_16`] = parsed[k];
+    }
+  }
+} catch(e) {}
+
+// ==================== 右上角：完整電牌專案儲存與讀取 ====================
+function saveProjectJSON() {
+  const projectData = {
+    version: "hk_bus_sign_v8_4_fixed",
+    displayMode,
+    sizePreset: document.getElementById("sizePreset").value,
+    hdMultiplier: document.getElementById("hdMultiplier").value,
+    ledColor: document.getElementById("ledColor").value,
+    invertDisplay: document.getElementById("invertDisplayChk").checked,
+    flipDotNightLight: document.getElementById("flipDotNightLightChk").checked,
+    sideRoutePos: document.getElementById("sideRoutePos").value,
+    route: document.getElementById("routeInput").value,
+    pageMode: document.getElementById("pageMode").value,
+    pageInterval: document.getElementById("pageIntervalInput").value,
+    marqueeEnable: document.getElementById("marqueeEnableChk").checked,
+    marqueeSpeed: document.getElementById("marqueeSpeedSlider").value,
+    shrinkSuffix: document.getElementById("shrinkSuffixChk").checked,
+    suffixHeight: document.getElementById("suffixHeightSlider").value,
+    routeCompressRule: document.getElementById("routeCompressRule").value,
+    routeWidth: document.getElementById("routeWidthSlider").value,
+    zhSize: document.getElementById("zhSizeSelect").value,
+    enSize: document.getElementById("enSizeSelect").value,
+    zhWeight: document.getElementById("zhWeightSelect").value,
+    enWeight: document.getElementById("enWeightSelect").value,
+    enWidth: document.getElementById("enWidthSlider").value,
+    threshold: document.getElementById("thresholdSlider").value,
+    fontFamily: document.getElementById("fontFamilySelect").value,
+    yOffset: document.getElementById("yOffsetInput").value,
+    preferCustomFont: document.getElementById("preferCustomFont").checked,
+    elementOffsets,
+    manualDots,
+    signPages: signPages.map(p => ({
+      routeTopText: p.routeTopText || "",
+      routeTopSize: p.routeTopSize || "auto",
+      line1: p.line1,
+      line2: p.line2,
+      zhSize: p.zhSize,
+      enSize: p.enSize,
+      imgDataUrl: p.imgDataUrl || null,
+      imgHeight: p.imgHeight,
+      imgThresh: p.imgThresh,
+      imgInvert: p.imgInvert,
+      imgHideText: p.imgHideText
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: "application/json" });
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(blob, `hk_bus_sign_${route}.json`);
+}
+
+function applyLoadedProjectData(data) {
+  if (!data || !data.signPages || !Array.isArray(data.signPages)) {
+    alert("此檔案並非有效的電牌設定檔！");
+    return;
+  }
+
+  if (data.displayMode) displayMode = data.displayMode;
+  if (data.sizePreset) document.getElementById("sizePreset").value = data.sizePreset;
+  if (data.hdMultiplier) document.getElementById("hdMultiplier").value = data.hdMultiplier;
+  if (data.ledColor) document.getElementById("ledColor").value = data.ledColor;
+  document.getElementById("invertDisplayChk").checked = !!data.invertDisplay;
+  document.getElementById("flipDotNightLightChk").checked = !!data.flipDotNightLight;
+  if (data.sideRoutePos) document.getElementById("sideRoutePos").value = data.sideRoutePos;
+  if (data.route !== undefined) document.getElementById("routeInput").value = data.route;
+  if (data.pageMode) document.getElementById("pageMode").value = data.pageMode;
+  if (data.pageInterval) document.getElementById("pageIntervalInput").value = data.pageInterval;
+  document.getElementById("marqueeEnableChk").checked = !!data.marqueeEnable;
+  if (data.marqueeSpeed) document.getElementById("marqueeSpeedSlider").value = data.marqueeSpeed;
+  if (data.shrinkSuffix !== undefined) document.getElementById("shrinkSuffixChk").checked = data.shrinkSuffix;
+  if (data.suffixHeight) {
+    document.getElementById("suffixHeightSlider").value = data.suffixHeight;
+    document.getElementById("suffixHeightVal").innerText = data.suffixHeight + "%";
+  }
+  if (data.routeCompressRule) document.getElementById("routeCompressRule").value = data.routeCompressRule;
+  if (data.routeWidth) {
+    document.getElementById("routeWidthSlider").value = data.routeWidth;
+    document.getElementById("routeWidthVal").innerText = data.routeWidth + "%";
+  }
+  if (data.zhSize) document.getElementById("zhSizeSelect").value = data.zhSize;
+  if (data.enSize) document.getElementById("enSizeSelect").value = data.enSize;
+  if (data.zhWeight) document.getElementById("zhWeightSelect").value = data.zhWeight;
+  if (data.enWeight) document.getElementById("enWeightSelect").value = data.enWeight;
+  if (data.enWidth) {
+    document.getElementById("enWidthSlider").value = data.enWidth;
+    document.getElementById("enWidthVal").innerText = data.enWidth + "%";
+  }
+  if (data.threshold) {
+    document.getElementById("thresholdSlider").value = data.threshold;
+    document.getElementById("threshVal").innerText = data.threshold;
+  }
+  if (data.fontFamily) document.getElementById("fontFamilySelect").value = data.fontFamily;
+  if (data.yOffset !== undefined) document.getElementById("yOffsetInput").value = data.yOffset;
+  if (data.preferCustomFont !== undefined) document.getElementById("preferCustomFont").checked = data.preferCustomFont;
+
+  if (data.elementOffsets) {
+    Object.assign(elementOffsets, data.elementOffsets);
+    if (!elementOffsets.routeTop) elementOffsets.routeTop = { x: 0, y: 0 };
+  }
+  manualDots = data.manualDots || {};
+
+  signPages = data.signPages.map(p => {
+    const pageObj = {
+      routeTopText: p.routeTopText || "",
+      routeTopSize: p.routeTopSize || "auto",
+      line1: p.line1 || "",
+      line2: p.line2 || "",
+      zhSize: p.zhSize || "global",
+      enSize: p.enSize || "global",
+      imageObj: null,
+      imageBitmap: null,
+      imgDataUrl: p.imgDataUrl || null,
+      imgHeight: p.imgHeight || 16,
+      imgThresh: p.imgThresh || 128,
+      imgInvert: !!p.imgInvert,
+      imgHideText: !!p.imgHideText
+    };
+    if (pageObj.imgDataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        pageObj.imageObj = img;
+        rebuildPageImageBitmap(pageObj);
+        renderSign();
+      };
+      img.src = pageObj.imgDataUrl;
+    }
+    return pageObj;
+  });
+
+  document.getElementById("btnFrontMode").className = "mode-btn" + (displayMode === "front" ? " active" : "");
+  document.getElementById("btnHdMode").className = "mode-btn" + (displayMode === "hd" ? " hd-active" : "");
+  document.getElementById("btnSideMode").className = "mode-btn" + (displayMode === "side" ? " active" : "");
+  document.getElementById("btnShortSideMode").className = "mode-btn" + (displayMode === "shortside" ? " active" : "");
+  document.getElementById("btnFlipDotMode").className = "mode-btn" + (displayMode === "flipdot" ? " flipdot-active" : "");
+
+  activePageIdx = 0;
+  marqueeStep = 0;
+  syncMoveInputs();
+  loadPageFieldsToUI();
+  onDisplayTechChange();
+  changeSignSize();
+  updatePageTimer();
+  updateMarqueeTimer();
+  alert("已成功讀取電牌設定！");
+}
+
+function loadProjectJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      applyLoadedProjectData(data);
+    } catch (err) {
+      alert("讀取失敗，檔案格式不正確。");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+}
+
+// ==================== 無限分頁管理 UI & 邏輯 ====================
+function renderPageTabs() {
+  const container = document.getElementById("pageTabsContainer");
+  container.innerHTML = "";
+  signPages.forEach((p, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "page-tab-btn" + (idx === activePageIdx ? " active" : "");
+    btn.innerText = `第 ${idx + 1} 頁` + (p.imageBitmap ? " 🖼️" : "");
+    btn.onclick = () => selectPage(idx);
+    container.appendChild(btn);
+  });
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "page-tab-btn";
+  addBtn.style.borderStyle = "dashed";
+  addBtn.style.color = "#38bdf8";
+  addBtn.innerText = "+ 加頁";
+  addBtn.onclick = addNewPage;
+  container.appendChild(addBtn);
+
+  document.getElementById("editingPageBadge").innerText = `正在顯示及編輯：第 ${activePageIdx + 1} 頁 (共 ${signPages.length} 頁)`;
+  document.getElementById("btnDeletePage").style.display = signPages.length > 1 ? "inline-block" : "none";
+}
+
+function loadPageFieldsToUI() {
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  document.getElementById("pageRouteTopInput").value = page.routeTopText || "";
+  document.getElementById("pageRouteTopSizeSelect").value = page.routeTopSize || "auto";
+  document.getElementById("pageLine1Input").value = page.line1;
+  document.getElementById("pageLine2Input").value = page.line2;
+  document.getElementById("pageZhSizeSelect").value = page.zhSize;
+  document.getElementById("pageEnSizeSelect").value = page.enSize;
+
+  const hasImg = !!page.imageObj;
+  document.getElementById("btnClearPageImg").style.display = hasImg ? "inline-block" : "none";
+  document.getElementById("pageImageControls").style.display = hasImg ? "flex" : "none";
+  if (hasImg) {
+    document.getElementById("imgHeightSlider").value = page.imgHeight;
+    document.getElementById("imgHVal").innerText = page.imgHeight;
+    document.getElementById("imgThreshSlider").value = page.imgThresh;
+    document.getElementById("imgThreshVal").innerText = page.imgThresh;
+    document.getElementById("imgInvertChk").checked = page.imgInvert;
+    document.getElementById("imgHideTextChk").checked = page.imgHideText;
+  }
+  renderPageTabs();
+}
+
+function selectPage(idx) {
+  if (idx < 0 || idx >= signPages.length) return;
+  activePageIdx = idx;
+  marqueeStep = 0;
+  loadPageFieldsToUI();
+  renderSign();
+}
+
+function saveCurrentPageFields() {
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  page.routeTopText = document.getElementById("pageRouteTopInput").value;
+  page.routeTopSize = document.getElementById("pageRouteTopSizeSelect").value;
+  page.line1 = document.getElementById("pageLine1Input").value;
+  page.line2 = document.getElementById("pageLine2Input").value;
+  page.zhSize = document.getElementById("pageZhSizeSelect").value;
+  page.enSize = document.getElementById("pageEnSizeSelect").value;
+  renderSign();
+}
+
+function convertCurrentEnglishToUpper() {
+  const line2El = document.getElementById("pageLine2Input");
+  const topEl = document.getElementById("pageRouteTopInput");
+  const line1El = document.getElementById("pageLine1Input");
+  line2El.value = line2El.value.toUpperCase();
+  topEl.value = topEl.value.toUpperCase();
+  line1El.value = line1El.value.toUpperCase();
+  saveCurrentPageFields();
+}
+
+function addNewPage() {
+  const newNum = signPages.length + 1;
+  signPages.push({
+    routeTopText: "",
+    routeTopSize: "auto",
+    line1: `第${newNum}頁內容`,
+    line2: `PAGE ${newNum}`,
+    zhSize: "global",
+    enSize: "global",
+    imageObj: null,
+    imageBitmap: null,
+    imgDataUrl: null,
+    imgHeight: Math.max(8, signHeight - 4),
+    imgThresh: 128,
+    imgInvert: false,
+    imgHideText: false
+  });
+  selectPage(signPages.length - 1);
+}
+
+function deleteCurrentPage() {
+  if (signPages.length <= 1) return;
+  signPages.splice(activePageIdx, 1);
+  if (activePageIdx >= signPages.length) activePageIdx = signPages.length - 1;
+  loadPageFieldsToUI();
+  renderSign();
+}
+
+// ==================== 圖片導入轉點陣處理 ====================
+function handlePageImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    const img = new Image();
+    img.onload = () => {
+      const page = signPages[activePageIdx];
+      page.imageObj = img;
+      page.imgDataUrl = dataUrl;
+      page.imgHeight = Math.min(signHeight, Math.max(8, signHeight - 2));
+      rebuildPageImageBitmap(page);
+      loadPageFieldsToUI();
+      renderSign();
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+}
+
+function updatePageImageParams() {
+  const page = signPages[activePageIdx];
+  if (!page || !page.imageObj) return;
+  page.imgHeight = parseInt(document.getElementById("imgHeightSlider").value) || 16;
+  page.imgThresh = parseInt(document.getElementById("imgThreshSlider").value) || 128;
+  page.imgInvert = document.getElementById("imgInvertChk").checked;
+  page.imgHideText = document.getElementById("imgHideTextChk").checked;
+
+  document.getElementById("imgHVal").innerText = page.imgHeight;
+  document.getElementById("imgThreshVal").innerText = page.imgThresh;
+
+  rebuildPageImageBitmap(page);
+  renderSign();
+}
+
+function rebuildPageImageBitmap(page) {
+  if (!page || !page.imageObj) {
+    if (page) page.imageBitmap = null;
+    return;
+  }
+  const img = page.imageObj;
+  const targetH = Math.max(4, Math.min(signHeight * 2, page.imgHeight));
+  const aspect = img.width / img.height;
+  const targetW = Math.max(4, Math.round(targetH * aspect));
+
+  const offCanvas = document.getElementById("offscreenCanvas");
+  offCanvas.width = targetW;
+  offCanvas.height = targetH;
+  const octx = offCanvas.getContext("2d", { willReadFrequently: true });
+  octx.clearRect(0, 0, targetW, targetH);
+  octx.fillStyle = "#FFFFFF";
+  octx.fillRect(0, 0, targetW, targetH);
+  octx.drawImage(img, 0, 0, targetW, targetH);
+
+  const data = octx.getImageData(0, 0, targetW, targetH).data;
+  const mat = [];
+  for (let y = 0; y < targetH; y++) {
+    const row = [];
+    for (let x = 0; x < targetW; x++) {
+      const idx = (y * targetW + x) * 4;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      let on = page.imgInvert ? (lum >= page.imgThresh ? 1 : 0) : (lum < page.imgThresh ? 1 : 0);
+      row.push(on);
+    }
+    mat.push(row);
+  }
+  page.imageBitmap = mat;
+}
+
+function clearPageImage() {
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  page.imageObj = null;
+  page.imageBitmap = null;
+  page.imgDataUrl = null;
+  page.imgHideText = false;
+  loadPageFieldsToUI();
+  renderSign();
+}
+
+// ==================== 自由移位控制函式 ====================
+function syncMoveInputs() {
+  const target = document.getElementById("moveTargetSelect").value;
+  document.getElementById("offsetXInput").value = elementOffsets[target].x;
+  document.getElementById("offsetYInput").value = elementOffsets[target].y;
+  updateOffsetSummary();
+}
+
+function updateOffsetFromInput() {
+  const target = document.getElementById("moveTargetSelect").value;
+  elementOffsets[target].x = parseInt(document.getElementById("offsetXInput").value) || 0;
+  elementOffsets[target].y = parseInt(document.getElementById("offsetYInput").value) || 0;
+  updateOffsetSummary();
+  renderSign();
+}
+
+function nudgeOffset(dx, dy) {
+  const target = document.getElementById("moveTargetSelect").value;
+  elementOffsets[target].x += dx;
+  elementOffsets[target].y += dy;
+  syncMoveInputs();
+  renderSign();
+}
+
+function resetCurrentOffset() {
+  const target = document.getElementById("moveTargetSelect").value;
+  elementOffsets[target] = { x: 0, y: 0 };
+  syncMoveInputs();
+  renderSign();
+}
+
+function resetAllOffsets() {
+  elementOffsets.route = { x: 0, y: 0 };
+  elementOffsets.routeTop = { x: 0, y: 0 };
+  elementOffsets.line1 = { x: 0, y: 0 };
+  elementOffsets.line2 = { x: 0, y: 0 };
+  elementOffsets.image = { x: 0, y: 0 };
+  syncMoveInputs();
+  renderSign();
+}
+
+function updateOffsetSummary() {
+  const r = elementOffsets.route;
+  const rt = elementOffsets.routeTop;
+  const l1 = elementOffsets.line1;
+  const l2 = elementOffsets.line2;
+  const im = elementOffsets.image;
+  document.getElementById("offsetSummary").innerText =
+    `目前偏移 — 號碼:(${r.x},${r.y}) | 小字:(${rt.x},${rt.y}) | 主行:(${l1.x},${l1.y}) | 副行:(${l2.x},${l2.y}) | 圖片:(${im.x},${im.y})`;
+}
+
+function getCanvasToolMode() {
+  if (document.getElementById("toolDragRadio").checked) return "drag";
+  if (document.getElementById("toolPaintRadio").checked) return "paint";
+  return "view";
+}
+
+function updateCanvasCursor() {
+  const mode = getCanvasToolMode();
+  const canvas = document.getElementById("ledCanvas");
+  canvas.style.cursor = mode === "drag" ? "grab" : (mode === "paint" ? "crosshair" : "default");
+}
+
+function isSmallRatioSign() {
+  return displayMode === "shortside" || ((baseWidth / baseHeight) <= 4.0 && baseWidth <= 64);
+}
+
+function handleRouteInput(el) {
+  if (isSmallRatioSign()) {
+    el.value = el.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+  renderSign();
+}
+
+// ==================== 一鍵切換電牌模式 & Flip-Dot 磁翻板 ====================
+function switchDisplayMode(mode) {
+  displayMode = mode;
+  document.getElementById("btnFrontMode").className = "mode-btn" + (mode === "front" ? " active" : "");
+  document.getElementById("btnHdMode").className = "mode-btn" + (mode === "hd" ? " hd-active" : "");
+  document.getElementById("btnSideMode").className = "mode-btn" + (mode === "side" ? " active" : "");
+  document.getElementById("btnShortSideMode").className = "mode-btn" + (mode === "shortside" ? " active" : "");
+  document.getElementById("btnFlipDotMode").className = "mode-btn" + (mode === "flipdot" ? " flipdot-active" : "");
+
+  if (mode === "front") {
+    document.getElementById("sizePreset").value = "144x24";
+    document.getElementById("hdMultiplier").value = "1";
+    document.getElementById("sideRoutePos").value = "right";
+    document.getElementById("ledColor").value = "amber";
+  } else if (mode === "hd") {
+    document.getElementById("sizePreset").value = "288x48";
+    document.getElementById("hdMultiplier").value = "1";
+    document.getElementById("sideRoutePos").value = "right";
+    document.getElementById("ledColor").value = "white";
+  } else if (mode === "side") {
+    document.getElementById("sizePreset").value = "96x16";
+    document.getElementById("hdMultiplier").value = "1";
+    document.getElementById("sideRoutePos").value = "left";
+    document.getElementById("ledColor").value = "amber";
+  } else if (mode === "shortside") {
+    document.getElementById("sizePreset").value = "48x16";
+    document.getElementById("hdMultiplier").value = "1";
+    document.getElementById("sideRoutePos").value = "center";
+    document.getElementById("ledColor").value = "amber";
+  } else if (mode === "flipdot") {
+    document.getElementById("sizePreset").value = "128x24";
+    document.getElementById("hdMultiplier").value = "1";
+    document.getElementById("sideRoutePos").value = "right";
+    document.getElementById("ledColor").value = "flipdot";
+  }
+  onDisplayTechChange();
+  changeSignSize();
+}
+
+function onDisplayTechChange() {
+  const tech = document.getElementById("ledColor").value;
+  document.getElementById("flipDotPanel").style.display = tech === "flipdot" ? "block" : "none";
+  if (tech === "flipdot") {
+    currentFlipState = null;
+    ensureFlipDotBuffers(signWidth, signHeight);
+    flipTargetGrid = buildSignMatrix();
+    flipScanCol = -3;
+    startFlipPhysicsLoop();
+  } else {
+    renderSign();
+  }
+}
+
+function changeSignSize() {
+  const rawVal = document.getElementById("sizePreset").value;
+  const [w, h] = rawVal.split('x').map(Number);
+  const mult = parseFloat(document.getElementById("hdMultiplier").value) || 1;
+
+  baseWidth = w;
+  baseHeight = h;
+  signWidth = Math.round(w * mult);
+  signHeight = Math.round(h * mult);
+
+  dotPitch = signHeight >= 48 ? 5 : (signHeight >= 32 ? 7 : 10);
+
+  const smallMode = isSmallRatioSign();
+  document.getElementById("shortSignNotice").style.display = smallMode ? "block" : "none";
+  if (smallMode) {
+    const rEl = document.getElementById("routeInput");
+    rEl.value = rEl.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+
+  signPages.forEach(p => { if (p.imageObj) rebuildPageImageBitmap(p); });
+
+  const modeLabels = {
+    front: "標準頭牌",
+    hd: "高清牌",
+    side: "長側牌",
+    shortside: "短側牌/尾牌 (純數字+英文)",
+    flipdot: "Flip-Dot 磁翻板"
+  };
+  document.getElementById("dimInfo").innerText = `模式: ${modeLabels[displayMode]} | 實際點陣: ${signWidth} x ${signHeight} (比例 ${(w/h).toFixed(2)}:1)`;
+  clearFontCache();
+  currentFlipState = null;
+  renderSign();
+}
+
+// ==================== 系統字體自動轉點陣核心 ====================
+function getCharBitmap(char, targetSize) {
+  const preferCustom = document.getElementById("preferCustomFont").checked;
+  const enRatio = (parseInt(document.getElementById("enWidthSlider").value) || 68) / 100;
+  const zhWeight = parseInt(document.getElementById("zhWeightSelect").value) || 700;
+  const enWeight = parseInt(document.getElementById("enWeightSelect").value) || 800;
+  const isHalfWidth = char.charCodeAt(0) < 128;
+  const weightKey = isHalfWidth ? enWeight : zhWeight;
+  const cacheKey = `${char}_${targetSize}_${isHalfWidth ? enRatio : 1}_w${weightKey}`;
+
+  const customKey = `${char}_${targetSize}`;
+  if (preferCustom && builtInGlyphs[customKey]) {
+    return builtInGlyphs[customKey].map(row => row.split('').map(Number));
+  }
+
+  if (fontCache[cacheKey]) return fontCache[cacheKey];
+
+  const offCanvas = document.getElementById("offscreenCanvas");
+  const drawWidth = isHalfWidth
+    ? (char === " " ? Math.max(3, Math.floor(targetSize * 0.4)) : Math.max(5, Math.round(targetSize * enRatio)))
+    : targetSize;
+
+  offCanvas.width = drawWidth;
+  offCanvas.height = targetSize;
+  const octx = offCanvas.getContext("2d", { willReadFrequently: true });
+
+  octx.clearRect(0, 0, drawWidth, targetSize);
+  const fontFamily = document.getElementById("fontFamilySelect").value;
+  const yOffset = parseInt(document.getElementById("yOffsetInput").value) || 0;
+  const baseThreshold = parseInt(document.getElementById("thresholdSlider").value) || 120;
+
+  let weightShift = 0;
+  if (weightKey >= 900) weightShift = -28;
+  else if (weightKey === 500) weightShift = 26;
+  else if (weightKey <= 300) weightShift = 55;
+  const threshold = Math.min(242, Math.max(25, baseThreshold + weightShift));
+
+  octx.fillStyle = "#FFFFFF";
+  octx.textBaseline = "middle";
+  octx.textAlign = "center";
+
+  if (isHalfWidth) {
+    const enFontSize = Math.round(targetSize * 1.05);
+    octx.font = `${enWeight} ${enFontSize}px "Arial", "Helvetica Neue", "Roboto", sans-serif`;
+    octx.fillText(char, drawWidth / 2, (targetSize / 2) + yOffset + 0.5, drawWidth);
+  } else {
+    const zhFontSize = Math.round(targetSize * 0.96);
+    octx.font = `${zhWeight} ${zhFontSize}px ${fontFamily}`;
+    octx.fillText(char, drawWidth / 2, (targetSize / 2) + yOffset + 0.5);
+  }
+
+  const imgData = octx.getImageData(0, 0, drawWidth, targetSize).data;
+  const matrix = [];
+  for (let y = 0; y < targetSize; y++) {
+    const row = [];
+    for (let x = 0; x < drawWidth; x++) {
+      const alpha = imgData[(y * drawWidth + x) * 4 + 3];
+      row.push(alpha >= threshold ? 1 : 0);
+    }
+    matrix.push(row);
+  }
+
+  if (isHalfWidth && char !== " ") {
+    let minX = drawWidth, maxX = -1;
+    for (let y = 0; y < targetSize; y++) {
+      for (let x = 0; x < drawWidth; x++) {
+        if (matrix[y][x]) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+    if (maxX >= minX) {
+      const trimmed = matrix.map(r => r.slice(minX, maxX + 1));
+      fontCache[cacheKey] = trimmed;
+      return trimmed;
+    }
+  }
+
+  fontCache[cacheKey] = matrix;
+  return matrix;
+}
+
+// ==================== 路線號碼點陣生成器 ====================
+function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, suffixRatio) {
+  const offCanvas = document.getElementById("offscreenCanvas");
+  const enWeight = parseInt(document.getElementById("enWeightSelect").value) || 800;
+
+  let shouldCompress = false;
+  if (rule === "always") shouldCompress = true;
+  else if (rule === "len2" && routeStr.length >= 2) shouldCompress = true;
+  else if (rule === "len3" && routeStr.length >= 3) shouldCompress = true;
+  else if (rule === "len4" && routeStr.length >= 4) shouldCompress = true;
+
+  const ratio = shouldCompress ? (widthPercent / 100) : 1.0;
+  const scaleFactor = maxHeight / 22;
+  const baseCharW = 10 * scaleFactor;
+  const spacing = Math.max(1, Math.round((ratio <= 0.8 ? 1 : 2) * (maxHeight >= 32 ? 1.5 : 1)));
+
+  const hasTrailingLetter = shrinkSuffix && routeStr.length >= 2 && /[A-Za-z]$/.test(routeStr) && /\d/.test(routeStr.slice(0, -1));
+
+  const charMeta = [];
+  let totalW = 0;
+  for (let i = 0; i < routeStr.length; i++) {
+    const isLastSuffix = hasTrailingLetter && (i === routeStr.length - 1);
+    const charH = isLastSuffix ? Math.max(6, Math.round(maxHeight * suffixRatio)) : maxHeight;
+    const wScale = isLastSuffix ? Math.max(0.75, suffixRatio * 1.1) : 1.0;
+    const charW = Math.max(4, Math.round(baseCharW * ratio * wScale));
+    charMeta.push({ ch: routeStr[i], charW, charH, isLastSuffix });
+    totalW += charW + (i < routeStr.length - 1 ? spacing : 0);
+  }
+
+  offCanvas.width = Math.max(1, totalW);
+  offCanvas.height = maxHeight;
+  const octx = offCanvas.getContext("2d", { willReadFrequently: true });
+  octx.clearRect(0, 0, totalW, maxHeight);
+
+  octx.fillStyle = "#FFFFFF";
+  octx.textAlign = "center";
+
+  const routeWeight = enWeight <= 300 ? 400 : (enWeight === 500 ? 600 : 900);
+  const routeAlphaThresh = enWeight <= 300 ? 155 : (enWeight === 500 ? 135 : 115);
+
+  let curX = 0;
+  for (const item of charMeta) {
+    const cx = curX + item.charW / 2;
+    octx.save();
+    if (ratio < 1.0) octx.scale(ratio, 1);
+
+    if (item.isLastSuffix) {
+      octx.textBaseline = "bottom";
+      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.96)}px "Arial", "Helvetica Neue", sans-serif`;
+      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight);
+    } else {
+      octx.textBaseline = "middle";
+      octx.font = `${routeWeight} ${Math.floor(item.charH * 0.92)}px "Arial Narrow", "Impact", "Helvetica Neue", sans-serif`;
+      octx.fillText(item.ch, ratio < 1.0 ? cx / ratio : cx, maxHeight / 2 + 1);
+    }
+    octx.restore();
+    curX += item.charW + spacing;
+  }
+
+  const imgData = octx.getImageData(0, 0, totalW, maxHeight).data;
+  const matrix = [];
+  for (let y = 0; y < maxHeight; y++) {
+    const row = [];
+    for (let x = 0; x < totalW; x++) {
+      row.push(imgData[(y * totalW + x) * 4 + 3] >= routeAlphaThresh ? 1 : 0);
+    }
+    matrix.push(row);
+  }
+  return matrix;
+}
+
+function clearFontCache() {
+  fontCache = {};
+}
+
+// ==================== 生成完整電牌 2D 矩陣 ====================
+function buildSignMatrix(overrideMarqueeStep = null) {
+  const grid = Array.from({ length: signHeight }, () => Array(signWidth).fill(0));
+  const smallMode = isSmallRatioSign();
+  elementBounds = { route: null, routeTop: null, line1: null, line2: null, image: null };
+
+  let route = document.getElementById("routeInput").value.trim();
+  if (smallMode) {
+    route = route.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+
+  const page = signPages[activePageIdx] || signPages[0];
+  const line1 = page.line1 || "";
+  const line2 = page.line2 || "";
+  const routeTopText = (page.routeTopText || "").trim();
+
+  const compressRule = document.getElementById("routeCompressRule").value;
+  const routeWidthPct = parseInt(document.getElementById("routeWidthSlider").value) || 76;
+  const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
+  const suffixRatio = (parseInt(document.getElementById("suffixHeightSlider").value) || 68) / 100;
+  const routePos = document.getElementById("sideRoutePos").value;
+  const marqueeEnabled = document.getElementById("marqueeEnableChk").checked;
+  const activeStep = overrideMarqueeStep !== null ? overrideMarqueeStep : marqueeStep;
+
+  const globalZh = document.getElementById("zhSizeSelect").value;
+  const globalEn = document.getElementById("enSizeSelect").value;
+  const zhSetting = (page.zhSize && page.zhSize !== "global") ? page.zhSize : globalZh;
+  const enSetting = (page.enSize && page.enSize !== "global") ? page.enSize : globalEn;
+
+  const margin = signHeight >= 40 ? 4 : 2;
+  const gap = signHeight >= 40 ? 6 : 3;
+
+  let routeWidth = 0;
+  let destStartX = margin;
+
+  // 1. 路線號碼 + 本頁號碼上方小文字
+  if (route.length > 0 || (!smallMode && routeTopText.length > 0)) {
+    let topTextH = 0;
+    let topGlyphs = [];
+    let topTotalW = 0;
+    const topGap = 1;
+
+    if (!smallMode && routeTopText.length > 0) {
+      topTextH = page.routeTopSize && page.routeTopSize !== "auto"
+        ? parseInt(page.routeTopSize)
+        : Math.max(5, Math.round(signHeight * 0.25));
+      for (let i = 0; i < routeTopText.length; i++) {
+        const g = getCharBitmap(routeTopText[i], topTextH);
+        topGlyphs.push(g);
+        topTotalW += g[0].length + topGap;
+      }
+      topTotalW = Math.max(0, topTotalW - topGap);
+    }
+
+    const numAvailH = topTextH > 0 ? Math.max(8, signHeight - margin - topTextH - 1) : (signHeight - margin);
+    let rMat = null;
+    let numW = 0;
+    let numH = 0;
+
+    if (route.length > 0) {
+      rMat = getRouteBitmap(route, numAvailH, compressRule, routeWidthPct, shrinkSuffix, suffixRatio);
+      numW = rMat[0].length;
+      numH = rMat.length;
+    }
+
+    routeWidth = Math.max(numW, topTotalW);
+
+    let baseBlockX = signWidth - routeWidth - margin;
+    if (smallMode || routePos === "center") {
+      baseBlockX = Math.max(0, Math.floor((signWidth - routeWidth) / 2));
+    } else if (routePos === "left") {
+      baseBlockX = margin;
+    }
+
+    // 繪製號碼上方小文字
+    if (topGlyphs.length > 0) {
+      const topBaseX = baseBlockX + Math.floor((routeWidth - topTotalW) / 2) + elementOffsets.routeTop.x;
+      const topBaseY = Math.max(0, Math.floor(margin / 2)) + elementOffsets.routeTop.y;
+      let curTx = topBaseX;
+      for (const g of topGlyphs) {
+        const gw = g[0].length;
+        const gh = g.length;
+        for (let y = 0; y < gh; y++) {
+          for (let x = 0; x < gw; x++) {
+            const gx = curTx + x;
+            const gy = topBaseY + y;
+            if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight && g[y][x]) {
+              grid[gy][gx] = 1;
+            }
+          }
+        }
+        curTx += gw + topGap;
+      }
+      elementBounds.routeTop = { x1: topBaseX, y1: topBaseY, x2: topBaseX + topTotalW, y2: topBaseY + topTextH };
+    }
+
+    // 繪製路線號碼
+    if (rMat) {
+      const baseRx = baseBlockX + Math.floor((routeWidth - numW) / 2);
+      const baseRy = topTextH > 0
+        ? Math.max(0, Math.floor(margin / 2)) + topTextH + 1
+        : Math.floor(margin / 2);
+
+      const rxStart = baseRx + elementOffsets.route.x;
+      const ryStart = baseRy + elementOffsets.route.y;
+      elementBounds.route = { x1: rxStart, y1: ryStart, x2: rxStart + numW, y2: ryStart + numH };
+
+      for (let y = 0; y < numH; y++) {
+        for (let x = 0; x < numW; x++) {
+          const gx = rxStart + x;
+          const gy = ryStart + y;
+          if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+            if (rMat[y][x]) grid[gy][gx] = 1;
+          }
+        }
+      }
+    }
+
+    if (routePos === "left") {
+      destStartX = margin + routeWidth + gap;
+    }
+  }
+
+  // 2. 本頁導入圖片 (若有)
+  let imgReserveW = 0;
+  if (!smallMode && page.imageBitmap) {
+    const imMat = page.imageBitmap;
+    const imH = imMat.length;
+    const imW = imMat[0].length;
+    const availW = signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2);
+
+    let baseIx = destStartX + Math.max(0, Math.floor((availW - imW) / 2));
+    if (!page.imgHideText && (line1.trim() !== "" || line2.trim() !== "")) {
+      baseIx = destStartX;
+      imgReserveW = imW + 2;
+    }
+    const baseIy = Math.max(0, Math.floor((signHeight - imH) / 2));
+
+    const ixStart = baseIx + elementOffsets.image.x;
+    const iyStart = baseIy + elementOffsets.image.y;
+    elementBounds.image = { x1: ixStart, y1: iyStart, x2: ixStart + imW, y2: iyStart + imH };
+
+    for (let y = 0; y < imH; y++) {
+      for (let x = 0; x < imW; x++) {
+        const gx = ixStart + x;
+        const gy = iyStart + y;
+        if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+          if (imMat[y][x]) grid[gy][gx] = 1;
+        }
+      }
+    }
+  }
+
+  // 3. 目的地文字 (支援側牌走馬燈)
+  if (!smallMode && !page.imgHideText) {
+    const textStartX = destStartX + imgReserveW;
+    const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
+    const clipBounds = marqueeEnabled ? { minX: textStartX, maxX: textStartX + availWidth } : null;
+
+    if (line2.trim() === "") {
+      let charSize = zhSetting !== "auto"
+        ? parseInt(zhSetting)
+        : Math.round(signHeight * 0.78);
+      charSize = Math.min(charSize, signHeight);
+      const yTop = Math.max(0, Math.floor((signHeight - charSize) / 2));
+      elementBounds.line1 = drawTextLine(
+        grid, line1, textStartX, yTop, availWidth, charSize, !marqueeEnabled,
+        elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+      );
+    } else {
+      let topSize = zhSetting !== "auto"
+        ? parseInt(zhSetting)
+        : Math.round(signHeight * 0.60);
+      let botSize = enSetting !== "auto"
+        ? parseInt(enSetting)
+        : Math.round(signHeight * 0.33);
+
+      const totalH = topSize + botSize;
+      let topY = 0;
+      let botY = signHeight - botSize;
+      if (totalH + 2 <= signHeight) {
+        topY = Math.max(1, Math.floor((signHeight - totalH) / 3));
+        botY = signHeight - botSize - Math.max(1, Math.floor((signHeight - totalH) / 3));
+      }
+
+      elementBounds.line1 = drawTextLine(
+        grid, line1, textStartX, topY, availWidth, topSize, !marqueeEnabled,
+        elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+      );
+      elementBounds.line2 = drawTextLine(
+        grid, line2, textStartX, botY, availWidth, botSize, !marqueeEnabled,
+        elementOffsets.line2.x, elementOffsets.line2.y, marqueeEnabled, activeStep, clipBounds
+      );
+    }
+  }
+
+  for (const key in manualDots) {
+    const [mx, my] = key.split(',').map(Number);
+    if (my >= 0 && my < signHeight && mx >= 0 && mx < signWidth) {
+      grid[my][mx] = manualDots[key];
+    }
+  }
+
+  // 反白處理
+  if (document.getElementById("invertDisplayChk").checked) {
+    for (let y = 0; y < signHeight; y++) {
+      for (let x = 0; x < signWidth; x++) {
+        grid[y][x] = grid[y][x] ? 0 : 1;
+      }
+    }
+  }
+
+  return grid;
+}
+
+function measureTextLineWidth(text, charSize) {
+  if (!text) return 0;
+  const charGap = charSize >= 28 ? 2 : 1;
+  let totalW = 0;
+  for (let i = 0; i < text.length; i++) {
+    const g = getCharBitmap(text[i], charSize);
+    totalW += g[0].length + charGap;
+  }
+  return Math.max(0, totalW - charGap);
+}
+
+function drawTextLine(grid, text, startX, startY, maxWidth, charSize, centerAlign, offsetX = 0, offsetY = 0, marquee = false, step = 0, clipBounds = null) {
+  if (!text) return null;
+  const charGap = charSize >= 28 ? 2 : 1;
+  const glyphs = [];
+  let totalW = 0;
+  for (let i = 0; i < text.length; i++) {
+    const g = getCharBitmap(text[i], charSize);
+    glyphs.push(g);
+    totalW += g[0].length + charGap;
+  }
+  totalW = Math.max(0, totalW - charGap);
+
+  let baseX = startX;
+  if (marquee) {
+    const loopSpan = Math.max(maxWidth, totalW) + 18;
+    const shift = step % loopSpan;
+    baseX = startX + maxWidth - shift;
+  } else if (centerAlign && totalW < maxWidth) {
+    baseX = startX + Math.floor((maxWidth - totalW) / 2);
+  }
+
+  const finalStartX = baseX + offsetX;
+  const finalStartY = startY + offsetY;
+  let curX = finalStartX;
+
+  for (const g of glyphs) {
+    const gw = g[0].length;
+    const gh = g.length;
+    for (let y = 0; y < gh; y++) {
+      for (let x = 0; x < gw; x++) {
+        const gx = curX + x;
+        const gy = finalStartY + y;
+        if (clipBounds && (gx < clipBounds.minX || gx >= clipBounds.maxX)) continue;
+        if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+          if (g[y][x]) grid[gy][gx] = 1;
+        }
+      }
+    }
+    curX += gw + charGap;
+  }
+
+  return {
+    x1: finalStartX,
+    y1: finalStartY,
+    x2: finalStartX + totalW,
+    y2: finalStartY + charSize
+  };
+}
+
+// ==================== 渲染入口：LED 瞬間跳變 vs Flip-Dot 機械逐格翻轉 ====================
+function renderSign() {
+  const newGrid = buildSignMatrix();
+  const colorType = document.getElementById("ledColor").value;
+
+  if (colorType === "flipdot") {
+    syncFlipDotTarget(newGrid);
+    drawCurrentCanvasFrame();
+  } else {
+    drawCurrentCanvasFrame(newGrid);
+  }
+}
+
+function drawCurrentCanvasFrame(explicitGrid = null, hideOverlay = false) {
+  const canvas = document.getElementById("ledCanvas");
+  canvas.width = signWidth * dotPitch;
+  canvas.height = signHeight * dotPitch;
+  const ctx = canvas.getContext("2d");
+
+  const colorType = document.getElementById("ledColor").value;
+
+  if (colorType === "flipdot") {
+    ensureFlipDotBuffers(signWidth, signHeight);
+    renderFlipDotBoard(ctx, canvas.width, canvas.height);
+  } else {
+    const grid = explicitGrid || buildSignMatrix();
+    renderLedBoard(ctx, canvas.width, canvas.height, grid, colorType);
+  }
+
+  if (!hideOverlay && getCanvasToolMode() === "drag") {
+    const activeTarget = document.getElementById("moveTargetSelect").value;
+    const b = elementBounds[activeTarget];
+    if (b) {
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(
+        b.x1 * dotPitch,
+        b.y1 * dotPitch,
+        Math.max(dotPitch, (b.x2 - b.x1) * dotPitch),
+        Math.max(dotPitch, (b.y2 - b.y1) * dotPitch)
+      );
+      ctx.restore();
+    }
+  }
+}
+
+function renderLedBoard(ctx, w, h, grid, colorType) {
+  const onColor = colorType === "white" ? "#f8fafc" : (colorType === "green" ? "#22c55e" : "#ff9d00");
+  const glowColor = colorType === "white" ? "rgba(248,250,252,0.45)" : (colorType === "green" ? "rgba(34,197,94,0.45)" : "rgba(255,157,0,0.45)");
+
+  ctx.fillStyle = "#0a0a0a";
+  ctx.fillRect(0, 0, w, h);
+
+  const radius = dotPitch * (signHeight >= 32 ? 0.41 : 0.38);
+  const blur = signHeight >= 32 ? 3 : 6;
+
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      const cx = x * dotPitch + dotPitch / 2;
+      const cy = y * dotPitch + dotPitch / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      if (grid[y][x]) {
+        ctx.fillStyle = onColor;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = blur;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = "#181a1e";
+        ctx.fill();
+      }
+    }
+  }
+}
+
+// ==================== 港式經典 Flip-Dot 磁翻板 ====================
+function renderFlipDotBoard(ctx, w, h) {
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+
+  ctx.fillStyle = nightLight ? "#10120e" : "#070807";
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = nightLight ? "rgba(255, 248, 220, 0.06)" : "rgba(255, 255, 255, 0.03)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= signWidth; x += 8) {
+    ctx.beginPath();
+    ctx.moveTo(x * dotPitch, 0);
+    ctx.lineTo(x * dotPitch, h);
+    ctx.stroke();
+  }
+
+  const r = dotPitch * 0.42;
+
+  const offFill = nightLight ? "#1a1d18" : "#111311";
+  const offRim = nightLight ? "#2a2e26" : "#1b1e1b";
+  const onFill = nightLight ? "#b4cc29" : "#829914";
+  const onRim = nightLight ? "#d9f048" : "#9db81d";
+  const edgeMidColor = nightLight ? "#6b7352" : "#3a3f2d";
+
+  for (let y = 0; y < signHeight; y++) {
+    for (let x = 0; x < signWidth; x++) {
+      const cx = x * dotPitch + dotPitch / 2;
+      const cy = y * dotPitch + dotPitch / 2;
+      const flipVal = currentFlipState[y][x];
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#040504";
+      ctx.fill();
+
+      const angle = flipVal * Math.PI;
+      const thickness = Math.max(0.10, Math.abs(Math.cos(angle)));
+      const isFrontSide = flipVal >= 0.5;
+      const isMidFlip = flipVal > 0.15 && flipVal < 0.85;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-Math.PI / 6);
+      ctx.scale(1, thickness);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = isMidFlip ? edgeMidColor : (isFrontSide ? onFill : offFill);
+      ctx.fill();
+
+      ctx.lineWidth = Math.max(0.7, dotPitch * 0.08);
+      ctx.strokeStyle = isFrontSide ? onRim : offRim;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  if (nightLight) {
+    const topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+    topGrad.addColorStop(0, "rgba(255, 244, 210, 0.24)");
+    topGrad.addColorStop(0.4, "rgba(255, 240, 195, 0.09)");
+    topGrad.addColorStop(1, "rgba(255, 240, 195, 0)");
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const botGrad = ctx.createLinearGradient(0, h, 0, h * 0.55);
+    botGrad.addColorStop(0, "rgba(255, 244, 210, 0.14)");
+    botGrad.addColorStop(1, "rgba(255, 244, 210, 0)");
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+// ==================== 畫布互動：直接拖拉文字/圖片移位 & 畫筆 ====================
+let isDraggingText = false;
+let dragTargetKey = null;
+let dragStartDotX = 0;
+let dragStartDotY = 0;
+let dragOrigOffsetX = 0;
+let dragOrigOffsetY = 0;
+
+function getDotCoordsFromEvent(e) {
+  const canvas = document.getElementById("ledCanvas");
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return {
+    x: Math.floor(((clientX - rect.left) * scaleX) / dotPitch),
+    y: Math.floor(((clientY - rect.top) * scaleY) / dotPitch)
+  };
+}
+
+function hitTestTarget(dotX, dotY) {
+  const order = ["routeTop", "route", "image", "line2", "line1"];
+  for (const key of order) {
+    const b = elementBounds[key];
+    if (b && dotX >= b.x1 - 1 && dotX <= b.x2 + 1 && dotY >= b.y1 - 1 && dotY <= b.y2 + 1) {
+      return key;
+    }
+  }
+  return document.getElementById("moveTargetSelect").value;
+}
+
+const ledCanvasEl = document.getElementById("ledCanvas");
+
+ledCanvasEl.addEventListener("pointerdown", (e) => {
+  const tool = getCanvasToolMode();
+  const pt = getDotCoordsFromEvent(e);
+
+  if (tool === "paint") {
+    const grid = buildSignMatrix();
+    if (pt.y >= 0 && pt.y < signHeight && pt.x >= 0 && pt.x < signWidth) {
+      const key = `${pt.x},${pt.y}`;
+      const rawCurrent = grid[pt.y][pt.x];
+      const inverted = document.getElementById("invertDisplayChk").checked;
+      const logicalCurrent = inverted ? (rawCurrent ? 0 : 1) : rawCurrent;
+      manualDots[key] = logicalCurrent ? 0 : 1;
+      renderSign();
+    }
+    return;
+  }
+
+  if (tool === "drag") {
+    isDraggingText = true;
+    dragTargetKey = hitTestTarget(pt.x, pt.y);
+    document.getElementById("moveTargetSelect").value = dragTargetKey;
+    dragStartDotX = pt.x;
+    dragStartDotY = pt.y;
+    dragOrigOffsetX = elementOffsets[dragTargetKey].x;
+    dragOrigOffsetY = elementOffsets[dragTargetKey].y;
+    ledCanvasEl.style.cursor = "grabbing";
+    ledCanvasEl.setPointerCapture(e.pointerId);
+    syncMoveInputs();
+    renderSign();
+  }
+});
+
+ledCanvasEl.addEventListener("pointermove", (e) => {
+  if (!isDraggingText || !dragTargetKey) return;
+  const pt = getDotCoordsFromEvent(e);
+  const dx = pt.x - dragStartDotX;
+  const dy = pt.y - dragStartDotY;
+  elementOffsets[dragTargetKey].x = dragOrigOffsetX + dx;
+  elementOffsets[dragTargetKey].y = dragOrigOffsetY + dy;
+  syncMoveInputs();
+  renderSign();
+});
+
+ledCanvasEl.addEventListener("pointerup", (e) => {
+  if (isDraggingText) {
+    isDraggingText = false;
+    dragTargetKey = null;
+    ledCanvasEl.style.cursor = "grab";
+    try { ledCanvasEl.releasePointerCapture(e.pointerId); } catch(err) {}
+    renderSign();
+  }
+});
+
+function clearManualPaint() {
+  manualDots = {};
+  renderSign();
+}
+
+// ==================== 走馬燈定時器與無限分頁定時自動切換 ====================
+function updateMarqueeTimer() {
+  if (marqueeTimer) {
+    clearInterval(marqueeTimer);
+    marqueeTimer = null;
+  }
+  const enabled = document.getElementById("marqueeEnableChk").checked;
+  if (enabled) {
+    const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
+    const intervalMs = Math.max(25, Math.round(240 / speed));
+    marqueeTimer = setInterval(() => {
+      marqueeStep++;
+      renderSign();
+    }, intervalMs);
+  } else {
+    marqueeStep = 0;
+    renderSign();
+  }
+}
+
+function updatePageTimer() {
+  if (pageTimer) clearInterval(pageTimer);
+  const mode = document.getElementById("pageMode").value;
+  if (mode === "flip") {
+    const sec = Math.max(0.2, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
+    pageTimer = setInterval(() => {
+      if (signPages.length > 1) {
+        activePageIdx = (activePageIdx + 1) % signPages.length;
+        marqueeStep = 0;
+        loadPageFieldsToUI();
+        renderSign();
+      }
+    }, sec * 1000);
+  }
+  renderSign();
+}
+
+function toggleFullscreen() {
+  document.body.classList.toggle("fullscreen-mode");
+  if (document.documentElement.requestFullscreen && document.body.classList.contains("fullscreen-mode")) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else if (document.exitFullscreen && document.fullscreenElement) {
+    document.exitFullscreen().catch(()=>{});
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("fullscreen-mode")) {
+    document.body.classList.remove("fullscreen-mode");
+  }
+});
+
+// ==================== 路線號碼鍵盤與熱門路線預設 ====================
+const presetRoutes = {
+  "101": { l1: "堅尼地城", l2: "KENNEDY TOWN", p2: "經：紅磡海底隧道", p2en: "VIA CROSS HARBOUR TUNNEL" },
+  "111P": { l1: "坪石", l2: "PING SHEK", p2: "經：彩虹道", p2en: "VIA CHOI HUNG ROAD" },
+  "680A": { l1: "利安", l2: "LEE ON", p2: "經：東區海底隧道", p2en: "VIA EASTERN HARBOUR CROSSING" },
+  "968": { l1: "元朗(西)", l2: "YUEN LONG (WEST)", p2: "經：大欖隧道", p2en: "VIA TAI LAM TUNNEL" }
+};
+
+function pressKey(k) {
+  if (k === "C") ctrlBuffer = "";
+  else if (ctrlBuffer.length < 4) ctrlBuffer += k;
+  document.getElementById("ctrlCode").innerText = "ROUTE: " + (ctrlBuffer || "----");
+}
+
+function applyControllerCode() {
+  if (!ctrlBuffer) return;
+  document.getElementById("routeInput").value = ctrlBuffer;
+  if (presetRoutes[ctrlBuffer]) {
+    loadPresetRoute(ctrlBuffer);
+  } else {
+    document.getElementById("ctrlStatus").innerText = "DEST: 自訂路線";
+    renderSign();
+  }
+}
+
+function loadPresetRoute(code) {
+  const data = presetRoutes[code];
+  if (!data) return;
+  ctrlBuffer = code;
+  document.getElementById("ctrlCode").innerText = "ROUTE: " + code;
+  document.getElementById("ctrlStatus").innerText = "DEST: " + data.l1;
+  document.getElementById("routeInput").value = code;
+
+  signPages[0].line1 = data.l1;
+  signPages[0].line2 = data.l2;
+  if (!signPages[1]) {
+    signPages.push({ routeTopText: "", routeTopSize: "auto", line1: data.p2, line2: data.p2en, zhSize: "global", enSize: "global", imageObj: null, imageBitmap: null, imgDataUrl: null, imgHeight: 16, imgThresh: 128, imgInvert: false, imgHideText: false });
+  } else {
+    signPages[1].line1 = data.p2;
+    signPages[1].line2 = data.p2en;
+  }
+  activePageIdx = 0;
+  loadPageFieldsToUI();
+  renderSign();
+}
+
+// ==================== 單字點陣編輯器 ====================
+let editorMatrix = Array.from({ length: 16 }, () => Array(16).fill(0));
+
+function loadCharToEditor() {
+  const ch = document.getElementById("editCharInput").value || "邨";
+  const sz = parseInt(document.getElementById("editCharSize").value);
+  const bm = getCharBitmap(ch, sz);
+  editorMatrix = Array.from({ length: sz }, (_, y) =>
+    Array.from({ length: sz }, (_, x) => (bm[y] && bm[y][x]) ? 1 : 0)
+  );
+  drawEditorCanvas();
+}
+
+function extractSystemCharToEditor() {
+  const ch = document.getElementById("editCharInput").value || "邨";
+  const sz = parseInt(document.getElementById("editCharSize").value);
+  const origPref = document.getElementById("preferCustomFont").checked;
+  document.getElementById("preferCustomFont").checked = false;
+  clearFontCache();
+  const bm = getCharBitmap(ch, sz);
+  document.getElementById("preferCustomFont").checked = origPref;
+  editorMatrix = Array.from({ length: sz }, (_, y) =>
+    Array.from({ length: sz }, (_, x) => (bm[y] && bm[y][x]) ? 1 : 0)
+  );
+  drawEditorCanvas();
+}
+
+function drawEditorCanvas() {
+  const canvas = document.getElementById("charEditorCanvas");
+  const sz = editorMatrix.length;
+  const cell = Math.max(4, Math.floor(168 / sz));
+  canvas.width = cell * sz;
+  canvas.height = cell * sz;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      ctx.fillStyle = editorMatrix[y][x] ? "#ff9d00" : "#181a1f";
+      ctx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+    }
+  }
+}
+
+document.getElementById("charEditorCanvas").addEventListener("click", (e) => {
+  const canvas = e.target;
+  const rect = canvas.getBoundingClientRect();
+  const sz = editorMatrix.length;
+  const cell = canvas.width / sz;
+  const x = Math.floor((e.clientX - rect.left) / cell);
+  const y = Math.floor((e.clientY - rect.top) / cell);
+  if (y >= 0 && y < sz && x >= 0 && x < sz) {
+    editorMatrix[y][x] = editorMatrix[y][x] ? 0 : 1;
+    drawEditorCanvas();
+  }
+});
+
+function saveEditedChar() {
+  const ch = document.getElementById("editCharInput").value;
+  const sz = editorMatrix.length;
+  if (!ch) return;
+  builtInGlyphs[`${ch}_${sz}`] = editorMatrix.map(r => r.join(''));
+  try {
+    localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs));
+  } catch(e) {}
+  clearFontCache();
+  renderSign();
+  alert(`已儲存「${ch}」(${sz}x${sz}) 到自訂點陣字庫！`);
+}
+
+// ==================== 匯出高清 PNG (原大不壓縮燈珠渲染圖) ====================
+function exportPNG() {
+  const exportPitch = signHeight >= 48 ? 10 : (signHeight >= 32 ? 12 : 16);
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = signWidth * exportPitch;
+  outCanvas.height = signHeight * exportPitch;
+  const outCtx = outCanvas.getContext("2d");
+
+  const colorType = document.getElementById("ledColor").value;
+  const origPitch = dotPitch;
+  dotPitch = exportPitch;
+
+  try {
+    if (colorType === "flipdot") {
+      ensureFlipDotBuffers(signWidth, signHeight);
+      renderFlipDotBoard(outCtx, outCanvas.width, outCanvas.height);
+    } else {
+      const grid = buildSignMatrix();
+      renderLedBoard(outCtx, outCanvas.width, outCanvas.height, grid, colorType);
+    }
+  } finally {
+    dotPitch = origPitch;
+  }
+
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  const filename = `${route}_p${activePageIdx + 1}_${displayMode}_HD_${outCanvas.width}x${outCanvas.height}.png`;
+
+  if (outCanvas.toBlob) {
+    outCanvas.toBlob((blob) => {
+      if (blob) triggerBlobDownload(blob, filename);
+    }, "image/png");
+  } else {
+    const dataUrl = outCanvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+}
+
+// ==================== 1:1 標準 BMP 匯出 ====================
+function exportBMP() {
+  const grid = buildSignMatrix();
+  const w = signWidth;
+  const h = signHeight;
+  const rowBytes = Math.ceil((w * 3) / 4) * 4;
+  const pixelArraySize = rowBytes * h;
+  const fileSize = 54 + pixelArraySize;
+
+  const buffer = new ArrayBuffer(fileSize);
+  const view = new DataView(buffer);
+
+  view.setUint16(0, 0x4D42, true);
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+
+  view.setUint32(14, 40, true);
+  view.setInt32(18, w, true);
+  view.setInt32(22, h, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixelArraySize, true);
+
+  const colorType = document.getElementById("ledColor").value;
+  const bVal = colorType === "white" ? 255 : (colorType === "green" ? 94 : (colorType === "flipdot" ? 20 : 0));
+  const gVal = colorType === "white" ? 255 : (colorType === "green" ? 197 : (colorType === "flipdot" ? 153 : 180));
+  const rVal = colorType === "white" ? 255 : (colorType === "green" ? 34 : (colorType === "flipdot" ? 130 : 255));
+
+  let offset = 54;
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      const on = grid[y][x];
+      view.setUint8(offset + x * 3 + 0, on ? bVal : 0);
+      view.setUint8(offset + x * 3 + 1, on ? gVal : 0);
+      view.setUint8(offset + x * 3 + 2, on ? rVal : 0);
+    }
+    offset += rowBytes;
+  }
+
+  const blob = new Blob([buffer], { type: "image/bmp" });
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(blob, `${route}_p${activePageIdx + 1}_${displayMode}_${w}x${h}.bmp`);
+}
+
+// ==================== 純前端走馬燈動態 GIF 匯出 (GIF89a) ====================
+function exportMarqueeGIF() {
+  const scale = signHeight >= 32 ? 3 : 4;
+  const w = signWidth * scale;
+  const h = signHeight * scale;
+
+  const page = signPages[activePageIdx] || signPages[0];
+  const globalZh = document.getElementById("zhSizeSelect").value;
+  const globalEn = document.getElementById("enSizeSelect").value;
+  const zhSetting = (page.zhSize && page.zhSize !== "global") ? page.zhSize : globalZh;
+  const enSetting = (page.enSize && page.enSize !== "global") ? page.enSize : globalEn;
+
+  const zhSize = page.line2.trim() === ""
+    ? (zhSetting !== "auto" ? parseInt(zhSetting) : Math.round(signHeight * 0.78))
+    : (zhSetting !== "auto" ? parseInt(zhSetting) : Math.round(signHeight * 0.60));
+  const enSize = enSetting !== "auto" ? parseInt(enSetting) : Math.round(signHeight * 0.33);
+
+  const w1 = measureTextLineWidth(page.line1, zhSize);
+  const w2 = measureTextLineWidth(page.line2, enSize);
+  const loopSpan = Math.min(260, Math.max(signWidth, w1, w2) + 18);
+
+  const colorType = document.getElementById("ledColor").value;
+  const onRGB = colorType === "white" ? [248, 250, 252]
+    : (colorType === "green" ? [34, 197, 94]
+    : (colorType === "flipdot" ? [157, 184, 29] : [255, 157, 0]));
+  const offRGB = colorType === "flipdot" ? [17, 19, 17] : [24, 26, 30];
+  const bgRGB = [10, 10, 10];
+
+  const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
+  const delayCentisec = Math.max(3, Math.round(24 / speed));
+
+  const bytes = [];
+  const pushStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const pushU16 = (v) => { bytes.push(v & 0xFF, (v >> 8) & 0xFF); };
+
+  pushStr("GIF89a");
+  pushU16(w);
+  pushU16(h);
+  bytes.push(0x91, 0x00, 0x00);
+  bytes.push(...bgRGB, ...offRGB, ...onRGB, 0, 0, 0);
+
+  bytes.push(0x21, 0xFF, 0x0B);
+  pushStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(indices, minCodeSize) {
+    const out = [];
+    let bitBuf = 0, bitLen = 0;
+    const writeCode = (code, size) => {
+      bitBuf |= (code << bitLen);
+      bitLen += size;
+      while (bitLen >= 8) {
+        out.push(bitBuf & 0xFF);
+        bitBuf >>= 8;
+        bitLen -= 8;
+      }
+    };
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+
+    writeCode(clearCode, codeSize);
+    let prefix = indices[0];
+    for (let i = 1; i < indices.length; i++) {
+      const k = indices[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) {
+        prefix = dict.get(key);
+      } else {
+        writeCode(prefix, codeSize);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          writeCode(clearCode, codeSize);
+          dict.clear();
+          codeSize = minCodeSize + 1;
+          nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    writeCode(prefix, codeSize);
+    writeCode(eoiCode, codeSize);
+    if (bitLen > 0) out.push(bitBuf & 0xFF);
+    return out;
+  }
+
+  const stepStride = loopSpan > 140 ? 2 : 1;
+  for (let s = 0; s < loopSpan; s += stepStride) {
+    const grid = buildSignMatrix(s);
+    const framePixels = new Uint8Array(w * h);
+
+    for (let gy = 0; gy < signHeight; gy++) {
+      for (let gx = 0; gx < signWidth; gx++) {
+        const dotColorIdx = grid[gy][gx] ? 2 : 1;
+        for (let py = 0; py < scale; py++) {
+          for (let px = 0; px < scale; px++) {
+            const isBorder = (px === scale - 1 || py === scale - 1);
+            framePixels[(gy * scale + py) * w + (gx * scale + px)] = isBorder ? 0 : dotColorIdx;
+          }
+        }
+      }
+    }
+
+    bytes.push(0x21, 0xF9, 0x04, 0x00);
+    pushU16(delayCentisec * stepStride);
+    bytes.push(0x00, 0x00);
+
+    bytes.push(0x2C);
+    pushU16(0); pushU16(0); pushU16(w); pushU16(h);
+    bytes.push(0x00);
+
+    const minCodeSize = 2;
+    bytes.push(minCodeSize);
+    const compressed = lzwEncode(framePixels, minCodeSize);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  }
+
+  bytes.push(0x3B);
+
+  const blob = new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(blob, `${route}_marquee_${signWidth}x${signHeight}.gif`);
+}
+
+function exportCustomFontJSON() {
+  const blob = new Blob([JSON.stringify(builtInGlyphs, null, 2)], { type: "application/json" });
+  triggerBlobDownload(blob, "hk_bus_custom_fonts.json");
+}
+
+function importBinFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  if (file.name.endsWith(".json")) {
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.signPages) {
+          applyLoadedProjectData(parsed);
+          return;
+        }
+        Object.assign(builtInGlyphs, parsed);
+        clearFontCache();
+        renderSign();
+        alert("已成功匯入自訂點陣字庫！");
+      } catch (err) {
+        alert("JSON 檔案格式錯誤！");
+      }
+    };
+    reader.readAsText(file);
+  } else {
+    reader.onload = () => {
+      const bytes = new Uint8Array(reader.result);
+      manualDots = {};
+      let bitIdx = 0;
+      for (let y = 0; y < signHeight; y++) {
+        for (let x = 0; x < signWidth; x++) {
+          const bytePos = Math.floor(bitIdx / 8);
+          const bitPos = 7 - (bitIdx % 8);
+          if (bytePos < bytes.length) {
+            manualDots[`${x},${y}`] = (bytes[bytePos] >> bitPos) & 1;
+          }
+          bitIdx++;
+        }
+      }
+      renderSign();
+      alert(`已讀取 .bin 檔案 (${bytes.length} bytes) 並映射到電牌畫布！`);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  e.target.value = "";
+}
+
+// 初始化載入
+loadPageFieldsToUI();
+loadCharToEditor();
+renderSign();
+</script>
+</body>
+</html>
+
+  body.fullscreen-mode .container { max-width: 100%; height: 100%; justify-content: center; }
+  body.fullscreen-mode .display-wrapper { border: none; border-radius: 0; width: 100%; height: 100%; justify-content: center; background: #000; }
+  body.fullscreen-mode canvas#ledCanvas { width: 98vw; max-height: 85vh; object-fit: contain; }
+
+  /* 控制面板網格 */
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px;
+  }
+  .card {
+    background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px;
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-title { font-size: 0.95rem; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--border-color); padding-bottom: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  label { font-size: 0.8rem; color: var(--text-muted); }
+  input[type="text"], input[type="number"], select {
+    background: #121417; border: 1px solid var(--border-color); color: var(--text-main);
+    padding: 6px 8px; border-radius: 4px; font-size: 0.9rem; width: 100%;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  button {
+    background: #2b303a; color: var(--text-main); border: 1px solid #3e4451;
+    padding: 6px 10px; border-radius: 4px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    transition: 0.15s;
+  }
+  button:hover { background: #383e4b; }
+  button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { background: #451a1a; border-color: #7f1d1d; color: #fca5a5; }
+  button.danger:hover { background: #5c2222; }
+
+  /* 路線快速切換按鈕區 */
+  .controller-box {
+    background: #11161d; border: 2px solid #334155; border-radius: 6px; padding: 10px;
+    font-family: "Courier New", monospace;
+  }
+  .lcd-screen {
+    background: #84a98c; color: #1b261d; padding: 8px; border-radius: 4px;
+    font-weight: bold; font-size: 0.9rem; margin-bottom: 8px; border: 2px inset #52796f;
+    display: flex; justify-content: space-between;
+  }
+  .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .keypad button { padding: 8px 4px; font-size: 0.85rem; background: #1e293b; border-color: #475569; }
+
+  /* 單字編輯器 */
+  .char-grid-wrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  canvas#charEditorCanvas {
+    background: #0d0d0d; border: 1px solid var(--accent); cursor: pointer; image-rendering: pixelated;
+  }
+  .badge {
+    background: #2b303a; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; color: var(--accent);
+  }
+  .notice-pill {
+    background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fbbf24; padding: 4px 8px; border-radius: 4px; font-size: 0.78rem;
+  }
+
+  /* 自由移位控制盒 */
+  .move-box {
+    background: #15181e; border: 1px solid #333a48; border-radius: 6px; padding: 8px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; justify-content: center;
+  }
+  .dpad button {
+    padding: 4px 0; font-size: 0.85rem; text-align: center;
+  }
+
+  /* 無限分頁標籤列 */
+  .page-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: #14171c; padding: 6px; border-radius: 6px; border: 1px solid #2d323c;
+  }
+  .page-tab-btn {
+    padding: 4px 10px; font-size: 0.8rem; border-radius: 4px;
+    background: #252a34; border: 1px solid #3a4150; color: #cbd5e1;
+  }
+  .page-tab-btn.active {
+    background: var(--accent); color: #000; border-color: var(--accent); font-weight: 800;
+  }
+  .sub-panel {
+    background: #16191f; border: 1px solid #2d333d; border-radius: 6px; padding: 8px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🚌 香港巴士電牌模擬器 <span class="badge">無限分頁 / 獨立字高 / 圖片導入 / Flip-Dot 磁翻板</span></h1>
+
+  <!-- 頂部快速切換列 -->
+  <div class="mode-bar">
+    <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">電牌模式：</span>
+    <button id="btnFrontMode" class="mode-btn active" onclick="switchDisplayMode('front')">🚌 標準頭牌模式</button>
+    <button id="btnHdMode" class="mode-btn" onclick="switchDisplayMode('hd')">✨ 高清牌模式</button>
+    <button id="btnSideMode" class="mode-btn" onclick="switchDisplayMode('side')">🚏 長側牌模式</button>
+    <button id="btnShortSideMode" class="mode-btn" onclick="switchDisplayMode('shortside')">🔢 短側牌 / 尾牌 (僅限數字+英文)</button>
+    <button id="btnFlipDotMode" class="mode-btn" onclick="switchDisplayMode('flipdot')">🟡 磁翻板 Flip-Dot 模式</button>
+
+    <!-- 右上角儲存與讀取電牌 -->
+    <div class="save-slot-group">
+      <button class="mode-btn" style="background:#14532d; border-color:#22c55e; color:#dcfce7;" onclick="saveProjectJSON()">💾 儲存電牌</button>
+      <label class="mode-btn" style="background:#1e3a8a; border-color:#3b82f6; color:#dbeafe; margin:0;">
+        📂 讀取電牌
+        <input type="file" id="loadProjectInput" accept=".json" style="display:none;" onchange="loadProjectJSON(event)">
+      </label>
+    </div>
+  </div>
+
+  <!-- 主電牌顯示區 -->
+  <div class="display-wrapper">
+    <canvas id="ledCanvas" width="1440" height="240"></canvas>
+    <div class="display-toolbar">
+      <div class="row">
+        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 144 x 24</span>
+        <span>|</span>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="radio" name="canvasTool" id="toolViewRadio" value="view" checked onchange="updateCanvasCursor()"> 瀏覽模式
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#38bdf8; font-weight:600;">
+          <input type="radio" name="canvasTool" id="toolDragRadio" value="drag" onchange="updateCanvasCursor()"> ✋ 拖曳移位模式 (直接拖拉電牌上嘅字/圖)
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="radio" name="canvasTool" id="toolPaintRadio" value="paint" onchange="updateCanvasCursor()"> ✏️ 畫筆模式
+        </label>
+        <button onclick="clearManualPaint()" class="fs-hide">清除手繪</button>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="toggleFullscreen()">⛶ 全螢幕橫屏模式 (按ESC退出)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-grid">
+    <!-- 1. 路線與無限分頁目的地設定 -->
+    <div class="card">
+      <div class="card-title">1. 路線與無限分頁內容 (第1、2、3、4...無限頁)</div>
+      <div class="row">
+        <div class="col" style="max-width: 115px;">
+          <label>路線號碼</label>
+          <input type="text" id="routeInput" value="111P" oninput="handleRouteInput(this)">
+        </div>
+        <div class="col">
+          <label>顯示 / 轉頁模式</label>
+          <select id="pageMode" onchange="updatePageTimer()">
+            <option value="static">靜態顯示 (鎖定目前編輯頁)</option>
+            <option value="flip">自動循環轉頁 (輪流播放所有分頁)</option>
+          </select>
+        </div>
+        <div class="col" style="max-width: 110px;">
+          <label>轉頁間隔 (秒)</label>
+          <input type="number" id="pageIntervalInput" value="2.5" min="0.2" max="60" step="0.1" oninput="updatePageTimer()">
+        </div>
+      </div>
+
+      <!-- 無限分頁管理列 -->
+      <div class="page-tabs" id="pageTabsContainer"></div>
+
+      <!-- 當前選中分頁嘅內容與獨立字體大小 -->
+      <div class="sub-panel">
+        <div class="row" style="justify-content: space-between;">
+          <span style="font-size:0.85rem; font-weight:700; color:#fbbf24;" id="editingPageBadge">正在編輯：第 1 頁</span>
+          <div class="row">
+            <button onclick="addNewPage()" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">➕ 新增下一頁</button>
+            <button onclick="deleteCurrentPage()" class="danger" id="btnDeletePage" style="padding:3px 8px; font-size:0.78rem;">🗑️ 刪除此頁</button>
+          </div>
+        </div>
+
+        <!-- 每頁號碼上方小文字 -->
+        <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px dashed #334155;">
+          <div class="col">
+            <label style="color:#38bdf8;">本頁號碼上方小文字 (轉頁可不同，留空則號碼滿高)</label>
+            <input type="text" id="pageRouteTopInput" placeholder="例如: EXPRESS / 特快 / 特別班次" value="" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>小文字字高</label>
+            <select id="pageRouteTopSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="auto" selected>自動 (約7格)</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格</option>
+              <option value="8">8 格</option>
+              <option value="9">9 格</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <label>本頁主行 (目的地 / 途經中文)</label>
+            <input type="text" id="pageLine1Input" value="坪石" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>本頁主行字高</label>
+            <select id="pageZhSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="global" selected>跟隨全域</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="15">15 格</option>
+              <option value="16">16 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="22">22 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <div class="row" style="justify-content:space-between;">
+              <label>本頁副行 (英文 — 留空則本頁單行置中)</label>
+              <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">🔠 轉全部大楷</button>
+            </div>
+            <input type="text" id="pageLine2Input" value="PING SHEK" oninput="saveCurrentPageFields()">
+          </div>
+          <div class="col" style="max-width: 115px;">
+            <label>本頁副行字高</label>
+            <select id="pageEnSizeSelect" onchange="saveCurrentPageFields()">
+              <option value="global" selected>跟隨全域</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格</option>
+              <option value="8">8 格</option>
+              <option value="9">9 格</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="16">16 格</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 側牌 / 目的地走馬燈滾動開關 -->
+        <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px solid #282e38; justify-content:space-between;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fbbf24; font-weight:600;">
+            <input type="checkbox" id="marqueeEnableChk" onchange="updateMarqueeTimer()">
+            📜 側牌 / 目的地走馬燈滾動
+          </label>
+          <div class="row" style="gap:4px;">
+            <span style="font-size:0.75rem; color:var(--text-muted);">速度:</span>
+            <input type="range" id="marqueeSpeedSlider" min="1" max="10" value="4" style="width:75px;" oninput="updateMarqueeTimer()">
+          </div>
+        </div>
+
+        <!-- 本頁圖片導入區 -->
+        <div style="border-top:1px dashed #333a48; padding-top:6px; display:flex; flex-direction:column; gap:6px;">
+          <div class="row" style="justify-content: space-between;">
+            <label class="button" style="background:#263238; padding:4px 8px; border-radius:4px; border:1px solid #455a64; cursor:pointer; color:#e4e7ec; font-weight:600; font-size:0.78rem;">
+              🖼️ 本頁導入圖片 (Logo / 圖案轉點陣)
+              <input type="file" id="pageImageInput" accept="image/*" style="display:none;" onchange="handlePageImageUpload(event)">
+            </label>
+            <button onclick="clearPageImage()" id="btnClearPageImg" style="display:none; padding:4px 8px; font-size:0.78rem;" class="danger">移除本頁圖片</button>
+          </div>
+          <div id="pageImageControls" style="display:none; flex-direction:column; gap:6px; background:#111418; padding:6px; border-radius:4px;">
+            <div class="row">
+              <div class="col">
+                <label>圖片高度: <b id="imgHVal">16</b> 格</label>
+                <input type="range" id="imgHeightSlider" min="4" max="64" value="16" oninput="updatePageImageParams()">
+              </div>
+              <div class="col">
+                <label>圖片黑白臨界值: <b id="imgThreshVal">128</b></label>
+                <input type="range" id="imgThreshSlider" min="10" max="245" value="128" oninput="updatePageImageParams()">
+              </div>
+            </div>
+            <div class="row">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="imgInvertChk" onchange="updatePageImageParams()"> 反轉黑白 (黑底白圖/白底黑圖切換)
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="imgHideTextChk" onchange="updatePageImageParams()"> 只顯示圖片 (隱藏本頁文字)
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="shortSignNotice" class="notice-pill" style="display:none;">
+        ⚠️ 目前為較細比例／短側牌模式：系統已限制「路線號碼」只可輸入數字及英文字母（如 101、111P、N968），並自動隱藏目的地中文以模擬純路線牌。
+      </div>
+
+      <!-- 數字最後英文字母縮細 (整矮啲) -->
+      <div class="row" style="background:#16191e; padding:8px; border-radius:6px; border:1px solid #2c313a;">
+        <div class="col">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
+            <input type="checkbox" id="shrinkSuffixChk" checked onchange="renderSign()">
+            路線尾英文字母縮細 (將最後個英文整矮啲，如 111<span style="font-size:0.7em;">P</span> / 680<span style="font-size:0.7em;">A</span>)
+          </label>
+          <div class="row" style="margin-top:4px;">
+            <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">68%</b></span>
+            <input type="range" id="suffixHeightSlider" min="45" max="90" value="68" style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText=this.value+'%'; renderSign();">
+          </div>
+        </div>
+      </div>
+
+      <!-- 靈活數字壓縮設定 -->
+      <div class="row">
+        <div class="col">
+          <label>路線號碼壓縮規則</label>
+          <select id="routeCompressRule" onchange="renderSign()">
+            <option value="off">永不壓縮 (一律標準闊度)</option>
+            <option value="always">強制壓縮 (1位至4位以上一律收窄)</option>
+            <option value="len2">2位或以上壓縮 (如 1A / 42 / 101)</option>
+            <option value="len3">3位或以上壓縮 (如 101 / 681 / 968)</option>
+            <option value="len4" selected>4位或以上壓縮 (如 111P / 680A)</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>號碼壓縮闊度比例: <span id="routeWidthVal">76%</span></label>
+          <input type="range" id="routeWidthSlider" min="50" max="100" value="76" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; renderSign();">
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 文字自由移位 & Flip-Dot 磁翻板 / 燈珠設定 -->
+    <div class="card">
+      <div class="card-title">2. 文字/圖片自由移位 (逐格微調 X / Y 位置)</div>
+      <div class="move-box">
+        <div class="row">
+          <div class="col">
+            <label>選擇要移動嘅項目 (或用上方「拖曳移位模式」直接拉)</label>
+            <select id="moveTargetSelect" onchange="syncMoveInputs()">
+              <option value="route">路線號碼 (例如 111P)</option>
+              <option value="routeTop">號碼上方小文字</option>
+              <option value="line1" selected>本頁主行 (第1行中文)</option>
+              <option value="line2">本頁副行 (第2行英文)</option>
+              <option value="image">本頁導入圖片</option>
+            </select>
+          </div>
+          <button onclick="resetAllOffsets()">全部位置歸零</button>
+        </div>
+
+        <div class="row" style="justify-content: space-between; align-items: center;">
+          <!-- 方向鍵逐格微調 -->
+          <div class="dpad">
+            <div></div>
+            <button onclick="nudgeOffset(0, -1)" title="向上移 1 格">▲</button>
+            <div></div>
+            <button onclick="nudgeOffset(-1, 0)" title="向左移 1 格">◀</button>
+            <button onclick="resetCurrentOffset()" title="重設此項位置" style="font-size:0.75rem;">歸零</button>
+            <button onclick="nudgeOffset(1, 0)" title="向右移 1 格">▶</button>
+            <div></div>
+            <button onclick="nudgeOffset(0, 1)" title="向下移 1 格">▼</button>
+            <div></div>
+          </div>
+
+          <!-- 精準數字輸入 -->
+          <div class="col" style="gap: 6px;">
+            <div class="row">
+              <label style="width: 72px;">水平 (X 格):</label>
+              <input type="number" id="offsetXInput" value="0" min="-250" max="250" onchange="updateOffsetFromInput()">
+            </div>
+            <div class="row">
+              <label style="width: 72px;">垂直 (Y 格):</label>
+              <input type="number" id="offsetYInput" value="0" min="-80" max="80" onchange="updateOffsetFromInput()">
+            </div>
+          </div>
+        </div>
+        <div id="offsetSummary" style="font-size: 0.76rem; color: var(--text-muted);">
+          目前偏移 — 號碼:(0,0) | 小字:(0,0) | 主行:(0,0) | 副行:(0,0) | 圖片:(0,0)
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:4px;">顯示技術 (LED / Flip-Dot 磁翻板) & 規格設定</div>
+      <div class="row">
+        <div class="col">
+          <label>電牌點陣比例 (寬 x 高)</label>
+          <select id="sizePreset" onchange="changeSignSize()">
+            <optgroup label="標準頭牌 / 長側牌 / 磁翻板">
+              <option value="128x24">128 x 24 (標準頭牌 16:3)</option>
+              <option value="144x24" selected>144 x 24 (加長頭牌 6:1)</option>
+              <option value="160x24">160 x 24 (超長頭牌 20:3)</option>
+              <option value="96x16">96 x 16 (長側牌 / 經典磁翻側牌 6:1)</option>
+              <option value="112x16">112 x 16 (加長側牌 7:1)</option>
+            </optgroup>
+            <optgroup label="較細比例：短側牌 / 尾牌 (僅限數字+英文)">
+              <option value="48x16">48 x 16 (短側牌 / 尾牌 3:1 — 僅數字+英文)</option>
+              <option value="40x16">40 x 16 (超短尾牌 2.5:1 — 僅數字+英文)</option>
+              <option value="32x16">32 x 16 (方型路線牌 2:1 — 僅數字+英文)</option>
+              <option value="64x16">64 x 16 (迷你側牌/尾牌 4:1 — 僅數字+英文)</option>
+            </optgroup>
+            <optgroup label="高清高密度規格 (HD 高清牌)">
+              <option value="128x32">128 x 32 (中密度頭牌 4:1 — 支援號碼上方小字)</option>
+              <option value="192x32">192 x 32 (高清頭牌 6:1)</option>
+              <option value="224x32">224 x 32 (加長高清頭牌 7:1)</option>
+              <option value="256x48">256 x 48 (超高清大牌 16:3)</option>
+              <option value="288x48">288 x 48 (加長超高清大牌 6:1)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="col">
+          <label>顯示技術 / 燈珠類型</label>
+          <select id="ledColor" onchange="onDisplayTechChange()">
+            <option value="amber" selected>LED 經典橙黃色</option>
+            <option value="white">LED 新款純白色</option>
+            <option value="green">LED 復古綠色</option>
+            <option value="flipdot">🟡 Flip-Dot 磁翻板 (深色機械逐格翻轉)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 反白顯示開關 -->
+      <div class="row" style="background:#16191e; padding:6px 8px; border-radius:6px; border:1px solid #2c313a;">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
+          <input type="checkbox" id="invertDisplayChk" onchange="renderSign()">
+          🌗 反白顯示 (亮底暗字，模擬特快/特別線反白電牌)
+        </label>
+      </div>
+
+      <!-- Flip-Dot 磁翻板專用夜間細燈與機械翻動控制 -->
+      <div id="flipDotPanel" style="display:none; background:#141a10; border:1px solid #3f5228; padding:8px; border-radius:6px;">
+        <div class="row" style="justify-content: space-between;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#d9f99d; font-weight:700;">
+            <input type="checkbox" id="flipDotNightLightChk" onchange="renderSign()">
+            💡 開啟牌箱細燈 (夜間暖白背光照明燈)
+          </label>
+          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 重播機械翻轉</button>
+        </div>
+        <div style="font-size:0.74rem; color:#a3e635; margin-top:4px;">
+          真實磁翻板物理特性：轉頁或改字時唔會瞬間跳變，而係由左至右掃描「刷刷刷」逐列機械翻轉圓片。
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>高清像素倍增 (保持比例不變，提升細膩度)</label>
+          <select id="hdMultiplier" onchange="changeSignSize()">
+            <option value="1" selected>1x 原生點陣 (標準顆粒)</option>
+            <option value="1.5">1.5x 高清加密 (細燈珠高密度)</option>
+            <option value="2">2x 超高清加密 (雙倍解析度)</option>
+          </select>
+        </div>
+        <div class="col" style="max-width: 130px;">
+          <label>號碼位置</label>
+          <select id="sideRoutePos" onchange="renderSign()">
+            <option value="left">左邊 (側牌)</option>
+            <option value="right" selected>右邊 (頭牌)</option>
+            <option value="center">置中 (純路線牌)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>預設中文字高 (全域)</label>
+          <select id="zhSizeSelect" onchange="clearFontCache(); renderSign();">
+            <option value="auto" selected>自動配合牌高 (推薦)</option>
+            <option value="14">14 格</option>
+            <option value="16">16 格</option>
+            <option value="18">18 格</option>
+            <option value="20">20 格</option>
+            <option value="24">24 格 (高清大字)</option>
+            <option value="28">28 格 (超高清大字)</option>
+            <option value="32">32 格 (超高清特大字)</option>
+            <option value="40">40 格 (48高牌單行滿格)</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>預設英文字高 (全域)</label>
+          <select id="enSizeSelect" onchange="clearFontCache(); renderSign();">
+            <option value="auto" selected>自動配合牌高 (推薦)</option>
+            <option value="7">7 格高</option>
+            <option value="8">8 格高</option>
+            <option value="10">10 格高</option>
+            <option value="12">12 格高 (高清大英文)</option>
+            <option value="14">14 格高 (超高清英文)</option>
+            <option value="16">16 格高 (48高牌特大英文)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 中文字 & 英文字獨立粗幼選擇 -->
+      <div class="row">
+        <div class="col">
+          <label>中文字體粗幼 (筆劃)</label>
+          <select id="zhWeightSelect" onchange="clearFontCache(); renderSign();">
+            <option value="900">特粗體</option>
+            <option value="700" selected>標準粗體 (預設)</option>
+            <option value="500">中等偏幼</option>
+            <option value="300">幼體 (1px 單線筆劃)</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>英文字體粗幼 (筆劃)</label>
+          <select id="enWeightSelect" onchange="clearFontCache(); renderSign();">
+            <option value="900">特粗體</option>
+            <option value="800" selected>標準粗體 (預設)</option>
+            <option value="500">中等偏幼</option>
+            <option value="300">幼體 (窄幼字型)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>英文/數字寬度比例: <span id="enWidthVal">68%</span></label>
+          <input type="range" id="enWidthSlider" min="50" max="90" value="68" oninput="document.getElementById('enWidthVal').innerText=this.value+'%'; clearFontCache(); renderSign();">
+        </div>
+        <div class="col">
+          <label>臨界值 (粗幼): <span id="threshVal">120</span></label>
+          <input type="range" id="thresholdSlider" min="40" max="220" value="120" oninput="document.getElementById('threshVal').innerText=this.value; clearFontCache(); renderSign();">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>中文字體</label>
+          <select id="fontFamilySelect" onchange="clearFontCache(); renderSign();">
+            <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif' selected>系統黑體 (蘋方 / 微軟正黑)</option>
+            <option value='"Heiti TC", "SimHei", sans-serif'>粗黑體 (Heiti / SimHei)</option>
+            <option value='"MingLiU", "PMingLiU", serif'>明體 / 宋體</option>
+          </select>
+        </div>
+        <div class="col" style="max-width: 95px;">
+          <label>字模內微調(Y)</label>
+          <input type="number" id="yOffsetInput" value="0" min="-5" max="5" onchange="clearFontCache(); renderSign();">
+        </div>
+      </div>
+      <div class="row">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="preferCustomFont" checked onchange="renderSign()">
+          優先使用自訂/內建港式點陣字庫
+        </label>
+      </div>
+    </div>
+
+    <!-- 3. 路線預設與輸入鍵盤 -->
+    <div class="card">
+      <div class="card-title">3. 路線號碼鍵盤 & 熱門路線預設</div>
+      <div class="controller-box">
+        <div class="lcd-screen">
+          <span id="ctrlCode">ROUTE: 111P</span>
+          <span id="ctrlStatus">DEST: 坪石</span>
+        </div>
+        <div class="keypad">
+          <button onclick="pressKey('1')">1</button>
+          <button onclick="pressKey('2')">2</button>
+          <button onclick="pressKey('3')">3</button>
+          <button onclick="loadPresetRoute('101')">101 堅尼地城</button>
+          <button onclick="pressKey('4')">4</button>
+          <button onclick="pressKey('5')">5</button>
+          <button onclick="pressKey('6')">6</button>
+          <button onclick="loadPresetRoute('111P')">111P 坪石</button>
+          <button onclick="pressKey('7')">7</button>
+          <button onclick="pressKey('8')">8</button>
+          <button onclick="pressKey('9')">9</button>
+          <button onclick="loadPresetRoute('680A')">680A 利安</button>
+          <button onclick="pressKey('C')">CLR</button>
+          <button onclick="pressKey('0')">0</button>
+          <button class="primary" onclick="applyControllerCode()">套用</button>
+          <button onclick="loadPresetRoute('968')">968 元朗(西)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 單字點陣編輯器 & 檔案匯入/匯出 -->
+    <div class="card">
+      <div class="card-title">4. 單字點陣微調編輯器 & PNG / BMP / GIF / BIN 匯出入</div>
+      <div class="char-grid-wrap">
+        <canvas id="charEditorCanvas" width="168" height="168"></canvas>
+        <div class="col">
+          <div class="row">
+            <input type="text" id="editCharInput" maxlength="1" value="邨" style="width:50px; text-align:center; font-weight:bold;">
+            <select id="editCharSize" style="width:95px;" onchange="loadCharToEditor()">
+              <option value="16" selected>16x16</option>
+              <option value="20">20x20</option>
+              <option value="24">24x24</option>
+              <option value="32">32x32</option>
+              <option value="12">12x12</option>
+            </select>
+            <button onclick="loadCharToEditor()">讀取</button>
+          </div>
+          <div class="row">
+            <button onclick="extractSystemCharToEditor()">從系統字體抓取</button>
+            <button class="primary" onclick="saveEditedChar()">儲存至字庫</button>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG (原大不壓縮)</button>
+            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 標準 BMP</button>
+            <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportMarqueeGIF()">🎞️ 下載走馬燈動態 GIF</button>
+          </div>
+          <div class="row">
+            <label class="button" style="background:#2b303a; padding:6px 10px; border-radius:4px; border:1px solid #3e4451; cursor:pointer; color:#e4e7ec; font-weight:600;">
+              📂 匯入 .BIN / .JSON 字庫或電牌檔
+              <input type="file" id="binFileInput" accept=".bin,.json" style="display:none;" onchange="importBinFile(event)">
+            </label>
+            <button onclick="exportCustomFontJSON()">匯出自訂字庫</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 隱藏畫布 -->
+<canvas id="offscreenCanvas" width="64" height="64" style="display:none;"></canvas>
+
+<script>
 // ==================== 核心狀態與無限分頁資料結構 ====================
 let displayMode = "front"; // 'front' | 'hd' | 'side' | 'shortside' | 'flipdot'
 let baseWidth = 144;
