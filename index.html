@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 (144x32 完整無刪減版 / Helen 3.3 .bin / 自選顏色與速度)</title>
+<title>香港巴士電牌模擬器 (144x32 完整無刪減版 / 5x7 港式像素字庫 / Helen 3.3 .bin)</title>
 <style>
   :root {
     --bg-dark: #141619;
@@ -214,7 +214,7 @@
 <body>
 
 <div class="container">
-  <h1>🚌 香港巴士電牌模擬器 <span class="badge">預設 144×32 / Helen 3.3 .bin / 無限分頁 / 全模式自選顏色 / 自由轉牌速度</span></h1>
+  <h1>🚌 香港巴士電牌模擬器 <span class="badge">預設 144×32 / 內建 5×7 港式電牌像素字庫 / Helen 3.3 .bin / 無限分頁</span></h1>
 
   <div class="mode-bar">
     <span style="font-size:0.84rem; color:var(--text-muted); font-weight:600;">電牌模式：</span>
@@ -314,12 +314,12 @@
           <div class="col" style="max-width: 115px;">
             <label>小文字字高</label>
             <select id="pageRouteTopSizeSelect" onchange="saveCurrentPageFields()">
-              <option value="auto" selected>自動 (約7格)</option>
+              <option value="auto" selected>自動 (5×7像素)</option>
               <option value="5">5 格</option>
               <option value="6">6 格</option>
-              <option value="7">7 格</option>
-              <option value="8">8 格</option>
-              <option value="9">9 格</option>
+              <option value="7">7 格 (標準5×7)</option>
+              <option value="8">8 格 (5×7置中)</option>
+              <option value="9">9 格 (5×7置中)</option>
               <option value="10">10 格</option>
               <option value="12">12 格</option>
             </select>
@@ -354,7 +354,7 @@
         <div class="row">
           <div class="col">
             <div class="row" style="justify-content:space-between;">
-              <label>本頁副行 (英文 — 留空則本頁單行置中)</label>
+              <label>本頁副行 (英文 — 10格以下自動啟用 5×7 港式像素字庫)</label>
               <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">🔠 轉全部大楷</button>
             </div>
             <input type="text" id="pageLine2Input" value="PING SHEK" oninput="saveCurrentPageFields()">
@@ -365,10 +365,10 @@
               <option value="global" selected>跟隨全域</option>
               <option value="5">5 格</option>
               <option value="6">6 格</option>
-              <option value="7">7 格</option>
-              <option value="8">8 格</option>
-              <option value="9">9 格</option>
-              <option value="10">10 格</option>
+              <option value="7">7 格 (標準5×7)</option>
+              <option value="8">8 格 (5×7像素)</option>
+              <option value="9">9 格 (5×7像素)</option>
+              <option value="10">10 格 (5×7像素)</option>
               <option value="12">12 格</option>
               <option value="14">14 格</option>
               <option value="16">16 格</option>
@@ -634,12 +634,12 @@
           </select>
         </div>
         <div class="col">
-          <label>預設英文字高 (全域)</label>
+          <label>預設英文字高 (10格以下用5×7像素字庫)</label>
           <select id="enSizeSelect" onchange="clearFontCache(); renderSign();">
             <option value="auto" selected>自動配合牌高 (推薦)</option>
-            <option value="7">7 格高</option>
-            <option value="8">8 格高</option>
-            <option value="10">10 格高</option>
+            <option value="7">7 格高 (標準 5×7)</option>
+            <option value="8">8 格高 (5×7 像素)</option>
+            <option value="10">10 格高 (5×7 像素)</option>
             <option value="12">12 格高 (高清大英文)</option>
             <option value="14">14 格高 (超高清英文)</option>
             <option value="16">16 格高 (48高牌特大英文)</option>
@@ -647,9 +647,8 @@
         </div>
       </div>
 
-      <!-- 中文 / 英文 / 數字 獨立分開粗幼 + 自訂數值 (100-900) -->
       <div class="sub-panel" style="gap:6px;">
-        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (最大池化保筆劃，調幼細筆唔斷線)：</div>
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (10格以下英文用內建5×7像素字庫，100%唔散)：</div>
         <div class="row">
           <div class="col">
             <label>中文字體粗幼 (筆劃)</label>
@@ -698,7 +697,7 @@
 
       <div class="row">
         <div class="col">
-          <label>英文/數字寬度比例: <span id="enWidthVal">68%</span></label>
+          <label>英文/數字寬度比例 (大字有效): <span id="enWidthVal">68%</span></label>
           <input type="range" id="enWidthSlider" min="50" max="90" value="68" oninput="document.getElementById('enWidthVal').innerText=this.value+'%'; clearFontCache(); renderSign();">
         </div>
         <div class="col">
@@ -723,8 +722,8 @@
       </div>
       <div class="row">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="preferCustomFont" checked onchange="renderSign()">
-          優先使用自訂/內建港式點陣字庫
+          <input type="checkbox" id="preferCustomFont" checked onchange="clearFontCache(); renderSign();">
+          優先使用自訂/內建港式點陣字庫 (含 5×7 細英文像素字庫)
         </label>
       </div>
     </div>
@@ -840,6 +839,137 @@
 <canvas id="offscreenCanvas" width="128" height="128" style="display:none;"></canvas>
 
 <script>
+// ==================== 內建港式巴士電牌標準 5x7 像素點陣字庫 (A-Z, a-z, 0-9, 常用符號) ====================
+// 10格或以下細英文自動採用此硬編碼像素矩陣，保證零抗鋸齒模糊、零斷筆
+const PIXEL_FONT_5X7 = {
+  "A": ["01110","10001","10001","11111","10001","10001","10001"],
+  "B": ["11110","10001","10001","11110","10001","10001","11110"],
+  "C": ["01110","10001","10000","10000","10000","10001","01110"],
+  "D": ["11100","10010","10001","10001","10001","10010","11100"],
+  "E": ["11111","10000","10000","11110","10000","10000","11111"],
+  "F": ["11111","10000","10000","11110","10000","10000","10000"],
+  "G": ["01110","10001","10000","10111","10001","10001","01111"],
+  "H": ["10001","10001","10001","11111","10001","10001","10001"],
+  "I": ["111","010","010","010","010","010","111"],
+  "J": ["00111","00010","00010","00010","10010","10010","01100"],
+  "K": ["10001","10010","10100","11000","10100","10010","10001"],
+  "L": ["10000","10000","10000","10000","10000","10000","11111"],
+  "M": ["10001","11011","10101","10101","10001","10001","10001"],
+  "N": ["10001","11001","10101","10011","10001","10001","10001"],
+  "O": ["01110","10001","10001","10001","10001","10001","01110"],
+  "P": ["11110","10001","10001","11110","10000","10000","10000"],
+  "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+  "R": ["11110","10001","10001","11110","10100","10010","10001"],
+  "S": ["01111","10000","10000","01110","00001","00001","11110"],
+  "T": ["11111","00100","00100","00100","00100","00100","00100"],
+  "U": ["10001","10001","10001","10001","10001","10001","01110"],
+  "V": ["10001","10001","10001","10001","10001","01010","00100"],
+  "W": ["10001","10001","10001","10101","10101","11011","10001"],
+  "X": ["10001","10001","01010","00100","01010","10001","10001"],
+  "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+  "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+
+  "a": ["0000","0000","0110","0001","0111","1001","0111"],
+  "b": ["1000","1000","1110","1001","1001","1001","1110"],
+  "c": ["0000","0000","0111","1000","1000","1000","0111"],
+  "d": ["0001","0001","0111","1001","1001","1001","0111"],
+  "e": ["0000","0000","0110","1001","1111","1000","0111"],
+  "f": ["0011","0100","1110","0100","0100","0100","0100"],
+  "g": ["0000","0111","1001","1001","0111","0001","0110"],
+  "h": ["1000","1000","1110","1001","1001","1001","1001"],
+  "i": ["010","000","110","010","010","010","111"],
+  "j": ["001","000","001","001","001","101","010"],
+  "k": ["1000","1000","1001","1010","1100","1010","1001"],
+  "l": ["110","010","010","010","010","010","111"],
+  "m": ["00000","00000","11010","10101","10101","10001","10001"],
+  "n": ["0000","0000","1110","1001","1001","1001","1001"],
+  "o": ["0000","0000","0110","1001","1001","1001","0110"],
+  "p": ["0000","1110","1001","1001","1110","1000","1000"],
+  "q": ["0000","0111","1001","1001","0111","0001","0001"],
+  "r": ["0000","0000","1011","1100","1000","1000","1000"],
+  "s": ["0000","0000","0111","1000","0110","0001","1110"],
+  "t": ["0100","0100","1110","0100","0100","0100","0011"],
+  "u": ["0000","0000","1001","1001","1001","1001","0111"],
+  "v": ["0000","0000","10001","10001","10001","01010","00100"],
+  "w": ["00000","00000","10001","10001","10101","10101","01010"],
+  "x": ["0000","0000","1001","0110","0110","1001","1001"],
+  "y": ["0000","1001","1001","0111","0001","0001","0110"],
+  "z": ["0000","0000","1111","0010","0100","1000","1111"],
+
+  "0": ["01110","10001","10011","10101","11001","10001","01110"],
+  "1": ["00100","01100","00100","00100","00100","00100","01110"],
+  "2": ["01110","10001","00001","00110","01000","10000","11111"],
+  "3": ["11110","00001","00001","01110","00001","00001","11110"],
+  "4": ["00010","00110","01010","10010","11111","00010","00010"],
+  "5": ["11111","10000","11110","00001","00001","10001","01110"],
+  "6": ["01110","10000","10000","11110","10001","10001","01110"],
+  "7": ["11111","00001","00010","00100","01000","01000","01000"],
+  "8": ["01110","10001","10001","01110","10001","10001","01110"],
+  "9": ["01110","10001","10001","01111","00001","00001","01110"],
+
+  "(": ["001","010","100","100","100","010","001"],
+  ")": ["100","010","001","001","001","010","100"],
+  "[": ["111","100","100","100","100","100","111"],
+  "]": ["111","001","001","001","001","001","111"],
+  "-": ["0000","0000","0000","1111","0000","0000","0000"],
+  "/": ["00001","00010","00010","00100","01000","01000","10000"],
+  "&": ["01100","10010","10100","01000","10101","10010","01101"],
+  ".": ["0","0","0","0","0","0","1"],
+  ",": ["00","00","00","00","00","01","10"],
+  ":": ["0","0","1","0","1","0","0"],
+  "!": ["1","1","1","1","1","0","1"],
+  "'": ["1","1","0","0","0","0","0"],
+  "+": ["00000","00100","00100","11111","00100","00100","00000"]
+};
+
+function getPixelFont5x7Bitmap(char, targetSize, boldMode) {
+  if (char === " ") {
+    const spW = Math.max(2, Math.floor(targetSize * 0.42));
+    return Array.from({ length: targetSize }, () => Array(spW).fill(0));
+  }
+  const raw = PIXEL_FONT_5X7[char];
+  if (!raw) return null;
+
+  let rows = raw.map(r => r.split("").map(Number));
+  if (boldMode) {
+    // 水平加粗一格
+    rows = rows.map(r => {
+      const w = r.length;
+      const widened = Array(w + 1).fill(0);
+      for (let x = 0; x < w; x++) {
+        if (r[x]) {
+          widened[x] = 1;
+          widened[x + 1] = 1;
+        }
+      }
+      return widened;
+    });
+  }
+
+  const srcH = rows.length; // 7
+  const srcW = rows[0].length;
+
+  if (targetSize === srcH) return rows;
+
+  if (targetSize < srcH) {
+    // 例如 5 或 6 格高時等比壓縮垂直
+    const out = [];
+    for (let y = 0; y < targetSize; y++) {
+      const sy = Math.min(srcH - 1, Math.floor((y * srcH) / targetSize));
+      out.push([...rows[sy]]);
+    }
+    return out;
+  }
+
+  // targetSize 為 8, 9, 10 時，保持 7 格清晰像素比例並垂直置中補空行，絕不模糊
+  const padTop = Math.floor((targetSize - srcH) / 2);
+  const out = Array.from({ length: targetSize }, () => Array(srcW).fill(0));
+  for (let y = 0; y < srcH; y++) {
+    out[padTop + y] = [...rows[y]];
+  }
+  return out;
+}
+
 function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1512,7 +1642,7 @@ function applyCurrentSizeDirectly() {
 
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v9_2",
+    version: "hk_bus_sign_v9_3",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -1992,7 +2122,7 @@ function onDisplayTechChange() {
   }
 }
 
-// ==================== 系統字體自動轉點陣核心 (Max-Pooling 保細筆，細字唔會散) ====================
+// ==================== 字體轉點陣核心 (10格以下半形英文直接用內建 5x7 像素字庫，100% 清晰唔散) ====================
 function getCharBitmap(char, targetSize) {
   const preferCustom = document.getElementById("preferCustomFont").checked;
   const enRatio = (parseInt(document.getElementById("enWidthSlider").value) || 68) / 100;
@@ -2000,11 +2130,17 @@ function getCharBitmap(char, targetSize) {
   const enWeight = getActiveFontWeight("en");
   const isHalfWidth = char.charCodeAt(0) < 128;
   const weightKey = isHalfWidth ? enWeight : zhWeight;
-  const cacheKey = `${char}_${targetSize}_${isHalfWidth ? enRatio : 1}_w${weightKey}`;
+  const cacheKey = `${char}_${targetSize}_${isHalfWidth ? enRatio : 1}_w${weightKey}_pf${preferCustom ? 1 : 0}`;
 
   const customKey = `${char}_${targetSize}`;
   if (preferCustom && builtInGlyphs[customKey]) {
     return builtInGlyphs[customKey].map(row => row.split('').map(Number));
+  }
+
+  // 細字高 (<= 10 格) 且為英文/數字/符號時，直接啟用內建 5x7 港式電牌像素字庫
+  if (preferCustom && isHalfWidth && targetSize <= 10) {
+    const pxFont = getPixelFont5x7Bitmap(char, targetSize, enWeight >= 850);
+    if (pxFont) return pxFont;
   }
 
   if (fontCache[cacheKey]) return fontCache[cacheKey];
@@ -2042,11 +2178,9 @@ function getCharBitmap(char, targetSize) {
 
   const imgData = octx.getImageData(0, 0, sw, sh).data;
 
-  // Max-Pooling 採樣：取 2x2 內最大 Alpha 值與門檻比較，只要有筆劃中心經過就必定保留，絕不斷裂
   let effectiveThresh = baseThreshold;
   if (weightKey < 700) {
-    const thinRatio = (700 - weightKey) / 600; // 0 ~ 1
-    // 細字或幼體時適度收窄門檻（上限 175），保持 1 格幼筆劃同時唔會將直豎抹走
+    const thinRatio = (700 - weightKey) / 600;
     const maxCap = targetSize <= 12 ? 155 : 185;
     effectiveThresh = Math.min(maxCap, Math.round(baseThreshold + thinRatio * 55));
   } else if (weightKey >= 850) {
@@ -2090,7 +2224,7 @@ function getCharBitmap(char, targetSize) {
   return matrix;
 }
 
-// ==================== 路線號碼點陣生成器 (同步 Max-Pooling 保細筆) ====================
+// ==================== 路線號碼點陣生成器 ====================
 function getRouteBitmap(routeStr, maxHeight, rule, widthPercent, shrinkSuffix, suffixRatio) {
   const offCanvas = document.getElementById("offscreenCanvas");
   const numWeight = getActiveFontWeight("num");
@@ -2240,7 +2374,7 @@ function buildSignMatrix(overrideMarqueeStep = null) {
       if (!smallMode && routeTopText.length > 0) {
         topTextH = page.routeTopSize && page.routeTopSize !== "auto"
           ? parseInt(page.routeTopSize)
-          : Math.max(5, Math.round(signHeight * 0.25));
+          : Math.max(7, Math.round(signHeight * 0.24));
         for (let i = 0; i < routeTopText.length; i++) {
           const g = getCharBitmap(routeTopText[i], topTextH);
           topGlyphs.push(g);
@@ -2364,9 +2498,10 @@ function buildSignMatrix(overrideMarqueeStep = null) {
         let topSize = zhSetting !== "auto"
           ? parseInt(zhSetting)
           : Math.round(signHeight * 0.60);
+        // 32高標準牌預設副行自動為 8 格 (內建 5x7 像素字庫完美置中)
         let botSize = enSetting !== "auto"
           ? parseInt(enSetting)
-          : Math.round(signHeight * 0.33);
+          : (signHeight === 32 ? 8 : Math.round(signHeight * 0.30));
 
         const totalH = topSize + botSize;
         let topY = 0;
@@ -3234,7 +3369,7 @@ function exportMarqueeGIF() {
   const zhSize = page.line2.trim() === ""
     ? (zhSetting !== "auto" ? parseInt(zhSetting) : Math.round(signHeight * 0.78))
     : (zhSetting !== "auto" ? parseInt(zhSetting) : Math.round(signHeight * 0.60));
-  const enSize = enSetting !== "auto" ? parseInt(enSetting) : Math.round(signHeight * 0.33);
+  const enSize = enSetting !== "auto" ? parseInt(enSetting) : (signHeight === 32 ? 8 : Math.round(signHeight * 0.30));
 
   const w1 = measureTextLineWidth(page.line1, zhSize);
   const w2 = measureTextLineWidth(page.line2, enSize);
