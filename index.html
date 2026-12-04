@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 (144x32 完整無刪減版 / 5x7 港式像素字庫 / Helen 3.3 .bin)</title>
+<title>香港巴士電牌模擬器 (城巴布牌+磁翻板混合牌 / 轉牌動畫錄影 / 5x7 像素字庫)</title>
 <style>
   :root {
     --bg-dark: #141619;
@@ -23,7 +23,7 @@
     margin: 0; padding: 10px; background: var(--bg-dark); color: var(--text-main);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
   }
-  h1 { font-size: 1.1rem; margin: 0; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 1.08rem; margin: 0; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .container { width: 100%; max-width: 1120px; display: flex; flex-direction: column; gap: 10px; }
 
   .mode-bar {
@@ -31,7 +31,7 @@
     background: var(--panel-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color);
   }
   .mode-btn {
-    padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 700;
+    padding: 6px 11px; border-radius: 6px; font-size: 0.83rem; font-weight: 700;
     border: 1px solid #3e4451; background: #262b34; color: var(--text-main); cursor: pointer;
     display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
   }
@@ -52,6 +52,10 @@
     background: #365314; color: #ecfccb; border-color: #65a30d;
     box-shadow: 0 0 10px rgba(101, 163, 13, 0.35);
   }
+  .mode-btn.blind-active {
+    background: #15803d; color: #fef08a; border-color: #facc15;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+  }
   .save-slot-group {
     margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
   }
@@ -63,7 +67,7 @@
   }
   canvas#ledCanvas {
     background: #0d0d0d; image-rendering: pixelated;
-    width: 100%; max-width: 820px; max-height: 210px; height: auto;
+    width: 100%; max-width: 820px; max-height: 220px; height: auto;
     object-fit: contain; cursor: crosshair; border: 1px solid #1f2228; touch-action: none;
   }
   .display-toolbar {
@@ -79,8 +83,15 @@
   }
   .ratio-confirm-bar.show { display: flex; }
 
+  .confirm-action-banner {
+    width: 100%; max-width: 820px; margin-top: 8px;
+    background: linear-gradient(90deg, #172554 0%, #1e3a8a 100%);
+    border: 1px solid #38bdf8; border-radius: 6px; padding: 7px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+
   body.fullscreen-mode { padding: 0; background: #000; justify-content: center; height: 100vh; overflow: hidden; }
-  body.fullscreen-mode .controls-grid, body.fullscreen-mode h1, body.fullscreen-mode .mode-bar, body.fullscreen-mode .fs-hide, body.fullscreen-mode .ratio-confirm-bar { display: none !important; }
+  body.fullscreen-mode .controls-grid, body.fullscreen-mode h1, body.fullscreen-mode .mode-bar, body.fullscreen-mode .fs-hide, body.fullscreen-mode .ratio-confirm-bar, body.fullscreen-mode .confirm-action-banner { display: none !important; }
   body.fullscreen-mode .container { max-width: 100%; height: 100%; justify-content: center; }
   body.fullscreen-mode .display-wrapper { border: none; border-radius: 0; width: 100%; height: 100%; justify-content: center; background: #000; }
   body.fullscreen-mode canvas#ledCanvas { width: 96vw; max-width: 96vw; max-height: 80vh; object-fit: contain; }
@@ -113,7 +124,7 @@
   button:hover { background: #383e4b; }
   button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
   button.primary:hover { background: var(--accent-hover); }
-  button.confirm-ok { background: #16a34a; color: #fff; border-color: #22c55e; }
+  button.confirm-ok { background: #16a34a; color: #fff; border-color: #22c55e; font-weight: 800; }
   button.confirm-ok:hover { background: #15803d; }
   button.danger { background: #451a1a; border-color: #7f1d1d; color: #fca5a5; }
   button.danger:hover { background: #5c2222; }
@@ -214,16 +225,17 @@
 <body>
 
 <div class="container">
-  <h1>🚌 香港巴士電牌模擬器 <span class="badge">預設 144×32 / 內建 5×7 港式電牌像素字庫 / Helen 3.3 .bin / 無限分頁</span></h1>
+  <h1>🚌 香港巴士電牌模擬器 <span class="badge">城巴布牌+磁翻板混合牌 / 轉牌動畫錄影 (WebM/GIF) / 5×7 像素字庫</span></h1>
 
   <div class="mode-bar">
     <span style="font-size:0.84rem; color:var(--text-muted); font-weight:600;">電牌模式：</span>
     <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 標準頭牌 (144×32)</button>
     <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">✨ 高清牌</button>
     <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">🚏 長側牌</button>
-    <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">🔢 短側牌 / 尾牌 (僅限數字+英文)</button>
+    <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">🔢 短側牌 / 尾牌</button>
     <button id="btnFlipDotMode" class="mode-btn" onclick="requestModeChange('flipdot')">🟡 磁翻板 Flip-Dot</button>
     <button id="btnGorbaMode" class="mode-btn" onclick="requestModeChange('gorba')">📟 Gorba LCD</button>
+    <button id="btnHybridBlindMode" class="mode-btn" onclick="requestModeChange('hybridblind')">🎨 布牌+磁翻板混合 (單頁)</button>
 
     <div class="save-slot-group">
       <button class="mode-btn" style="background:#14532d; border-color:#22c55e; color:#dcfce7;" onclick="saveProjectJSON()">💾 儲存電牌</button>
@@ -245,9 +257,20 @@
       </div>
     </div>
 
+    <div class="confirm-action-banner">
+      <div style="font-size:0.82rem; color:#bae6fd;">
+        編輯好路線與內容後，按右方按鈕正式<b>確認轉牌</b>（立即播放 Flip-Dot 翻轉 / 布牌捲動過場）：
+      </div>
+      <div class="row">
+        <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="padding:7px 14px; font-size:0.88rem;">✔ 確認套用並轉牌</button>
+        <button onclick="exportTransitionVideo()" id="btnRecordVideo" style="background:#7c3aed; border-color:#a78bfa; color:#fff;">🎬 匯出轉牌動畫影片 (WebM)</button>
+        <button onclick="exportTransitionGIF()" style="background:#0284c7; border-color:#38bdf8; color:#fff;">🎞️ 匯出轉牌動畫 GIF</button>
+      </div>
+    </div>
+
     <div class="display-toolbar">
       <div class="row">
-        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 144 × 32 | 速度: 1.0x</span>
+        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 144 × 32 | 翻轉速度: 1.0x</span>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
           <input type="radio" name="canvasTool" id="toolViewRadio" value="view" checked onchange="updateCanvasCursor()"> 瀏覽模式
@@ -268,31 +291,55 @@
 
   <div class="controls-grid">
     <div class="card">
-      <div class="card-title">1. 路線、無限分頁與轉牌速度設定</div>
+      <div class="card-title">1. 路線、分頁輪播與轉牌物理速度設定</div>
       <div class="row">
         <div class="col" style="max-width: 115px;">
           <label>路線號碼</label>
           <input type="text" id="routeInput" value="111P" oninput="handleRouteInput(this)">
         </div>
         <div class="col">
-          <label>顯示 / 轉頁模式</label>
+          <label>自動多頁輪播 (與轉牌速度獨立)</label>
           <select id="pageMode" onchange="updatePageTimer()">
-            <option value="static">靜態顯示 (鎖定目前編輯頁)</option>
-            <option value="flip">自動循環轉頁 (輪流播放所有分頁)</option>
+            <option value="static" selected>靜態顯示 (不自動轉頁)</option>
+            <option value="flip">自動循環轉頁 (輪流播放各頁)</option>
           </select>
         </div>
         <div class="col" style="max-width: 110px;">
-          <label>轉頁間隔 (秒)</label>
-          <input type="number" id="pageIntervalInput" value="2.5" min="0.2" max="60" step="0.1" oninput="updatePageTimer()">
+          <label>轉頁停留 (秒)</label>
+          <input type="number" id="pageIntervalInput" value="2.5" min="0.4" max="60" step="0.1" oninput="updatePageTimer()">
         </div>
       </div>
 
       <div class="sub-panel" style="gap:4px;">
         <div class="row" style="justify-content:space-between;">
-          <label style="color:#38bdf8; font-weight:700;">⚡ 自由選擇轉牌速度 (翻板 / 液晶 / 換頁同步)</label>
-          <span style="font-size:0.8rem; font-weight:700; color:#fbbf24;" id="flipSpeedVal">1.0x (正常)</span>
+          <label style="color:#38bdf8; font-weight:700;">⚡ 轉牌動畫速度 (Flip-Dot 磁片翻轉 / 布牌捲動快慢)</label>
+          <span style="font-size:0.8rem; font-weight:700; color:#fbbf24;" id="flipSpeedVal">1.0x (真機高速 ~0.35s)</span>
         </div>
-        <input type="range" id="flipSpeedSlider" min="0.2" max="3.0" step="0.1" value="1.0" oninput="updateFlipSpeedLabel()">
+        <input type="range" id="flipSpeedSlider" min="0.2" max="2.5" step="0.1" value="1.0" oninput="updateFlipSpeedLabel()">
+        <div style="font-size:0.72rem; color:var(--text-muted);">
+          註：「轉牌速度」決定更換路線/內容時磁片掃描翻轉或捲布滾動嘅快慢；上方「轉頁停留(秒)」只控制多頁輪播每頁停留幾耐。
+        </div>
+      </div>
+
+      <div id="hybridBlindNotice" class="notice-pill" style="display:none; background:rgba(21,128,61,0.28); border-color:#facc15; color:#fef08a;">
+        🎨 <b>城巴布牌＋磁翻板混合模式（單頁專用）：</b>左邊為綠底黃字/白字印刷捲動布牌（自動轉路線時上下捲布），右邊為磁翻板號碼。<b>此模式不可新增第 2 頁或開啟自動轉頁</b>。
+      </div>
+
+      <div id="hybridBlindCustomBar" style="display:none; background:#132218; border:1px solid #22c55e; padding:7px 8px; border-radius:6px; flex-direction:column; gap:6px;">
+        <div class="row">
+          <div class="col">
+            <label style="color:#fde047;">布牌頂部公司標誌文字 (留空則不顯示)</label>
+            <input type="text" id="blindLogoInput" value="CITYBUS 城巴" oninput="renderSign()">
+          </div>
+          <div class="col" style="max-width:125px;">
+            <label style="color:#fde047;">布牌底色風格</label>
+            <select id="blindThemeSelect" onchange="renderSign()">
+              <option value="ctb_green" selected>城巴經典深綠布</option>
+              <option value="kmb_black">九巴經典黑底白字</option>
+              <option value="express_red">特快紅底白字布</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <div class="page-tabs" id="pageTabsContainer"></div>
@@ -301,7 +348,7 @@
         <div class="row" style="justify-content: space-between;">
           <span style="font-size:0.85rem; font-weight:700; color:#fbbf24;" id="editingPageBadge">正在編輯：第 1 頁</span>
           <div class="row">
-            <button onclick="addNewPage()" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">➕ 新增下一頁</button>
+            <button onclick="addNewPage()" id="btnAddPage" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">➕ 新增下一頁</button>
             <button onclick="deleteCurrentPage()" class="danger" id="btnDeletePage" style="padding:3px 8px; font-size:0.78rem;">🗑️ 刪除此頁</button>
           </div>
         </div>
@@ -376,6 +423,10 @@
           </div>
         </div>
 
+        <div class="row" style="justify-content:flex-end;">
+          <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="width:100%; padding:7px;">✔ 確認此頁內容並觸發轉牌過場</button>
+        </div>
+
         <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px solid #282e38; justify-content:space-between;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fbbf24; font-weight:600;">
             <input type="checkbox" id="marqueeEnableChk" onchange="updateMarqueeTimer()">
@@ -426,7 +477,7 @@
         <div class="col">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
             <input type="checkbox" id="shrinkSuffixChk" checked onchange="renderSign()">
-            路線尾英文字母縮細 (將最後個英文整矮啲，如 111<span style="font-size:0.7em;">P</span> / 680<span style="font-size:0.7em;">A</span>)
+            路線尾英文字母縮細 (將最後個英文整矮啲，如 111<span style="font-size:0.7em;">P</span> / 967<span style="font-size:0.7em;">X</span>)
           </label>
           <div class="row" style="margin-top:4px;">
             <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">68%</b></span>
@@ -443,7 +494,7 @@
             <option value="always">強制壓縮 (1位至4位以上一律收窄)</option>
             <option value="len2">2位或以上壓縮 (如 1A / 42 / 101)</option>
             <option value="len3">3位或以上壓縮 (如 101 / 681 / 968)</option>
-            <option value="len4" selected>4位或以上壓縮 (如 111P / 680A)</option>
+            <option value="len4" selected>4位或以上壓縮 (如 111P / 967X)</option>
           </select>
         </div>
         <div class="col">
@@ -460,7 +511,7 @@
           <div class="col">
             <label>選擇要移動嘅項目 (或用上方「拖曳移位模式」直接拉)</label>
             <select id="moveTargetSelect" onchange="syncMoveInputs()">
-              <option value="route">路線號碼 (例如 111P)</option>
+              <option value="route">路線號碼 (例如 111P / 967X)</option>
               <option value="routeTop">號碼上方小文字</option>
               <option value="line1" selected>本頁主行 (第1行中文)</option>
               <option value="line2">本頁副行 (第2行英文)</option>
@@ -504,7 +555,7 @@
         <div class="col">
           <label>電牌點陣比例 (更改後需按「確定」)</label>
           <select id="sizePreset" onchange="onSizePresetSelectChange()">
-            <optgroup label="標準頭牌 / 長側牌 / 磁翻板 / Gorba">
+            <optgroup label="標準頭牌 / 長側牌 / 磁翻板 / Gorba / 混合牌">
               <option value="144x32" selected>144 × 32 (預設標準頭牌 4.5:1)</option>
               <option value="128x24">128 × 24 (傳統頭牌 16:3)</option>
               <option value="144x24">144 × 24 (加長頭牌 6:1)</option>
@@ -536,6 +587,7 @@
             <option value="green">LED 復古綠色</option>
             <option value="flipdot">🟡 Flip-Dot 磁翻板 (Hanover 7080/7090)</option>
             <option value="gorba">📟 Gorba LCD 液晶牌 (反射式深綠底黑字)</option>
+            <option value="hybridblind">🎨 布牌 + 磁翻板混合牌 (城巴經典單頁)</option>
           </select>
         </div>
       </div>
@@ -577,13 +629,13 @@
       <div id="flipDotPanel" style="display:none; background:#141a10; border:1px solid #3f5228; padding:8px; border-radius:6px;">
         <div class="row" style="justify-content: space-between;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#d9f99d; font-weight:700;">
-            <input type="checkbox" id="flipDotNightLightChk" onchange="flipStaticCanvas=null; renderSign();">
+            <input type="checkbox" id="flipDotNightLightChk" checked onchange="flipStaticCanvas=null; renderSign();">
             💡 開啟牌箱細燈 (Hanover 頂部 LED / 鹵素燈照明)
           </label>
-          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 重播機械掃描翻轉</button>
+          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 重播轉牌過場</button>
         </div>
         <div style="font-size:0.74rem; color:#a3e635; margin-top:4px;">
-          Hanover 7080/7090 驅動板物理特性：電磁線圈陣列由左至右、每列自上而下高速脈衝掃描，僅狀態改變之磁片翻轉並帶剩磁鎖定回彈。
+          高速電磁脈衝逐列掃描翻轉（與真機速度同步，僅當內容或路線改變時觸發翻轉）。
         </div>
       </div>
 
@@ -593,9 +645,6 @@
             <input type="checkbox" id="gorbaBacklightChk" onchange="renderSign()">
             💡 開啟 Gorba 夜間冷綠背光燈 (日間為自然偏光反射)
           </label>
-        </div>
-        <div style="font-size:0.74rem; color:#bef264; margin-top:4px;">
-          真機 Gorba 物理特性：偏光深橄欖綠玻璃底板反光，通電顯示高對比深墨黑液晶方格，切換帶輕微液晶分子殘影。
         </div>
       </div>
 
@@ -648,7 +697,7 @@
       </div>
 
       <div class="sub-panel" style="gap:6px;">
-        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定 (10格以下英文用內建5×7像素字庫，100%唔散)：</div>
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 獨立字體粗幼設定：</div>
         <div class="row">
           <div class="col">
             <label>中文字體粗幼 (筆劃)</label>
@@ -773,14 +822,15 @@
             <button onclick="cycleCtrlAlpha(-1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">▲ 字母</button>
             <button onclick="insertCtrlAlpha()" id="btnInsertAlpha" style="background:#0f766e; border-color:#14b8a6; color:#ccfbf1;">輸入 [A]</button>
             <button onclick="cycleCtrlAlpha(1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">▼ 字母</button>
-            <button class="primary" onclick="applyControllerCode()">✔ 套用/ENTER</button>
+            <button class="confirm-ok" onclick="applyControllerCode()">✔ 確認轉線</button>
           </div>
         </div>
 
         <div style="font-size:0.74rem; color:#94a3b8; margin-top:2px; font-weight:600;">
-          路線預設 (Z=去程 / Y=回程，可直接鍵盤打代碼如 101Z、101Y 或自訂)：
+          路線預設 (按一下即觸發真實轉牌動畫)：
         </div>
         <div class="preset-dir-grid">
+          <button onclick="loadPresetRoute('967X')"><b>967X</b> 天水圍(北) (城巴經典)</button>
           <button onclick="loadPresetRoute('101Z')"><b>101Z</b> 堅尼地城 (去程)</button>
           <button onclick="loadPresetRoute('101Y')"><b>101Y</b> 觀塘(裕民坊) (回程)</button>
           <button onclick="loadPresetRoute('111Z')"><b>111Z</b> 中環(港澳碼頭) (去程)</button>
@@ -788,13 +838,12 @@
           <button onclick="loadPresetRoute('680Z')"><b>680Z</b> 金鐘(東) (去程)</button>
           <button onclick="loadPresetRoute('680Y')"><b>680Y</b> 利安 (回程)</button>
           <button onclick="loadPresetRoute('968Z')"><b>968Z</b> 銅鑼灣(天后) (去程)</button>
-          <button onclick="loadPresetRoute('968Y')"><b>968Y</b> 元朗(西) (回程)</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">4. 單字點陣微調編輯器 & 檔案 / Helen 3.3 舊版 .BIN 匯出入</div>
+      <div class="card-title">4. 單字點陣微調編輯器 & 檔案 / 動畫影片匯出</div>
       <div class="char-grid-wrap">
         <canvas id="charEditorCanvas" width="168" height="168"></canvas>
         <div class="col">
@@ -815,15 +864,18 @@
           </div>
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
-            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 標準 BMP</button>
-            <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportMarqueeGIF()">🎞️ 下載走馬燈動態 GIF</button>
+            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 BMP</button>
           </div>
           <div class="row">
+            <button style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="exportTransitionVideo()">🎬 轉牌動畫影片 (WebM)</button>
+            <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportTransitionGIF()">🎞️ 轉牌動畫 GIF</button>
+          </div>
+          <div class="row">
+            <button style="background:#0e7490; border-color:#22d3ee; color:#fff;" onclick="exportMarqueeGIF()">📜 走馬燈滾動 GIF</button>
             <label class="button" style="background:#1e3a5f; padding:6px 10px; border-radius:4px; border:1px solid #38bdf8; cursor:pointer; color:#e0f2fe; font-weight:700;">
-              📂 匯入 Hanover Helen 3.3 舊版 .BIN / .JSON
+              📂 匯入 Helen 3.3 .BIN
               <input type="file" id="binFileInput" accept=".bin,.lst,.json" style="display:none;" onchange="importBinFile(event)">
             </label>
-            <button onclick="exportCustomFontJSON()">匯出自訂字庫</button>
           </div>
           <div class="warn-box">
             ⚠️ <b>.BIN 讀取限制聲明：</b><br>
@@ -839,8 +891,7 @@
 <canvas id="offscreenCanvas" width="128" height="128" style="display:none;"></canvas>
 
 <script>
-// ==================== 內建港式巴士電牌標準 5x7 像素點陣字庫 (A-Z, a-z, 0-9, 常用符號) ====================
-// 10格或以下細英文自動採用此硬編碼像素矩陣，保證零抗鋸齒模糊、零斷筆
+// ==================== 內建港式巴士電牌標準 5x7 像素點陣字庫 ====================
 const PIXEL_FONT_5X7 = {
   "A": ["01110","10001","10001","11111","10001","10001","10001"],
   "B": ["11110","10001","10001","11110","10001","10001","11110"],
@@ -932,7 +983,6 @@ function getPixelFont5x7Bitmap(char, targetSize, boldMode) {
 
   let rows = raw.map(r => r.split("").map(Number));
   if (boldMode) {
-    // 水平加粗一格
     rows = rows.map(r => {
       const w = r.length;
       const widened = Array(w + 1).fill(0);
@@ -946,13 +996,10 @@ function getPixelFont5x7Bitmap(char, targetSize, boldMode) {
     });
   }
 
-  const srcH = rows.length; // 7
+  const srcH = rows.length;
   const srcW = rows[0].length;
-
   if (targetSize === srcH) return rows;
-
   if (targetSize < srcH) {
-    // 例如 5 或 6 格高時等比壓縮垂直
     const out = [];
     for (let y = 0; y < targetSize; y++) {
       const sy = Math.min(srcH - 1, Math.floor((y * srcH) / targetSize));
@@ -960,8 +1007,6 @@ function getPixelFont5x7Bitmap(char, targetSize, boldMode) {
     }
     return out;
   }
-
-  // targetSize 為 8, 9, 10 時，保持 7 格清晰像素比例並垂直置中補空行，絕不模糊
   const padTop = Math.floor((targetSize - srcH) / 2);
   const out = Array.from({ length: targetSize }, () => Array(srcW).fill(0));
   for (let y = 0; y < srcH; y++) {
@@ -990,12 +1035,11 @@ function getFlipSpeedMultiplier() {
 
 function updateFlipSpeedLabel() {
   const sp = getFlipSpeedMultiplier();
-  let tag = "正常";
-  if (sp < 0.7) tag = "慢速";
-  else if (sp > 1.8) tag = "極速";
+  let tag = "真機高速 ~0.35s";
+  if (sp < 0.6) tag = "慢動作觀察";
+  else if (sp > 1.6) tag = "極速瞬翻";
   else if (sp > 1.1) tag = "偏快";
   document.getElementById("flipSpeedVal").innerText = `${sp.toFixed(1)}x (${tag})`;
-  updatePageTimer();
   updateDimInfo();
 }
 
@@ -1013,7 +1057,7 @@ function onCustomColorToggle() {
     if (tech === "gorba") {
       document.getElementById("customFgColor").value = "#101c0e";
       document.getElementById("customBgColor").value = "#425e35";
-    } else if (tech === "flipdot") {
+    } else if (tech === "flipdot" || tech === "hybridblind") {
       document.getElementById("customFgColor").value = "#c6df2b";
       document.getElementById("customBgColor").value = "#0d100b";
     } else if (tech === "white") {
@@ -1046,7 +1090,7 @@ function getEffectivePalette() {
   }
   if (tech === "white") return { custom: false, fg: "#f8fafc", bg: "#0a0a0a", fgRgb: [248, 250, 252], bgRgb: [10, 10, 10] };
   if (tech === "green") return { custom: false, fg: "#22c55e", bg: "#0a0a0a", fgRgb: [34, 197, 94], bgRgb: [10, 10, 10] };
-  if (tech === "flipdot") return { custom: false, fg: "#c6df2b", bg: "#0d100b", fgRgb: [198, 223, 43], bgRgb: [13, 16, 11] };
+  if (tech === "flipdot" || tech === "hybridblind") return { custom: false, fg: "#c6df2b", bg: "#0d100b", fgRgb: [198, 223, 43], bgRgb: [13, 16, 11] };
   if (tech === "gorba") return { custom: false, fg: "#0e170c", bg: "#425e35", fgRgb: [14, 23, 12], bgRgb: [66, 94, 53] };
   return { custom: false, fg: "#ff9d00", bg: "#0a0a0a", fgRgb: [255, 157, 0], bgRgb: [10, 10, 10] };
 }
@@ -1107,6 +1151,16 @@ const CTRL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 let pendingRatio = null;
 let helenLoadedRoutes = {};
 
+// 紀錄「上一次確認顯示嘅畫面快照」，用於匯出轉牌動畫影片 (舊畫面 -> 翻轉 -> 新畫面)
+let lastCommittedState = {
+  route: "111P",
+  line1: "坪石",
+  line2: "PING SHEK",
+  routeTopText: "",
+  grid: null
+};
+
+// ==================== Flip-Dot 磁翻板物理引擎 (高速真機節奏 ~0.35s) ====================
 let currentFlipState = null;
 let flipRowJitter = null;
 let flipTargetGrid = null;
@@ -1117,6 +1171,17 @@ let flipStaticCanvas = null;
 let flipStaticStateKey = "";
 let flipStaticDrawnState = null;
 
+// ==================== 布牌＋磁翻板混合模式 捲布滾動狀態 ====================
+let blindRollProgress = 1.0; // 0 -> 1 代表從舊布捲動到新布
+let blindPrevText = { l1: "坪石", l2: "PING SHEK", logo: "CITYBUS 城巴" };
+let blindRollRaf = null;
+let lastBlindTimestamp = 0;
+
+function isFlipDotBasedTech() {
+  const tech = document.getElementById("ledColor").value;
+  return tech === "flipdot" || tech === "hybridblind";
+}
+
 function ensureFlipDotBuffers(w, h, nightLight) {
   const pal = getEffectivePalette();
   const stateKey = `${w}x${h}x${dotPitch}_${nightLight ? "on" : "off"}_${pal.custom ? pal.fg + pal.bg : "std"}`;
@@ -1124,7 +1189,7 @@ function ensureFlipDotBuffers(w, h, nightLight) {
   if (!currentFlipState || currentFlipState.length !== h || currentFlipState[0].length !== w) {
     currentFlipState = Array.from({ length: h }, () => Array(w).fill(0));
     flipRowJitter = Array.from({ length: h }, (_, y) =>
-      Array.from({ length: w }, () => (y / h) * 1.15 + (Math.random() - 0.5) * 0.45)
+      Array.from({ length: w }, () => (y / h) * 0.55 + (Math.random() - 0.5) * 0.25)
     );
     flipScanCol = w + 10;
     flipStaticCanvas = null;
@@ -1203,12 +1268,12 @@ function drawSingleFlipDot(ctx, gx, gy, flipVal, nightLight) {
   }
 
   let effVal = flipVal;
-  if (flipVal > 0.78 && flipVal < 1.0) {
-    const t = (flipVal - 0.78) / 0.22;
-    effVal = 1.0 - Math.sin(t * Math.PI) * 0.14;
-  } else if (flipVal < 0.22 && flipVal > 0.0) {
-    const t = (0.22 - flipVal) / 0.22;
-    effVal = Math.sin(t * Math.PI) * 0.14;
+  if (flipVal > 0.80 && flipVal < 1.0) {
+    const t = (flipVal - 0.80) / 0.20;
+    effVal = 1.0 - Math.sin(t * Math.PI) * 0.12;
+  } else if (flipVal < 0.20 && flipVal > 0.0) {
+    const t = (0.20 - flipVal) / 0.20;
+    effVal = Math.sin(t * Math.PI) * 0.12;
   }
 
   const angle = effVal * Math.PI;
@@ -1256,17 +1321,19 @@ function syncFlipDotTarget(newGrid) {
   }
 }
 
-function replayFlipDotAnimation() {
-  if (document.getElementById("ledColor").value !== "flipdot") return;
+function replayFlipDotAnimation(fromGrid = null) {
+  if (!isFlipDotBasedTech()) return;
   const nightLight = document.getElementById("flipDotNightLightChk").checked;
   ensureFlipDotBuffers(signWidth, signHeight, nightLight);
   const sctx = flipStaticCanvas.getContext("2d");
+
   for (let y = 0; y < signHeight; y++) {
     for (let x = 0; x < signWidth; x++) {
-      currentFlipState[y][x] = 0;
-      if (flipStaticDrawnState[y][x] !== 0) {
-        drawSingleFlipDot(sctx, x, y, 0, nightLight);
-        flipStaticDrawnState[y][x] = 0;
+      const startVal = (fromGrid && fromGrid[y] && fromGrid[y][x] !== undefined) ? fromGrid[y][x] : 0;
+      currentFlipState[y][x] = startVal;
+      if (flipStaticDrawnState[y][x] !== startVal) {
+        drawSingleFlipDot(sctx, x, y, startVal, nightLight);
+        flipStaticDrawnState[y][x] = startVal;
       }
     }
   }
@@ -1280,10 +1347,10 @@ function startFlipPhysicsLoop() {
   lastFlipTimestamp = performance.now();
 
   const step = (now) => {
-    const dt = Math.min(0.035, (now - lastFlipTimestamp) / 1000);
+    const dt = Math.min(0.04, (now - lastFlipTimestamp) / 1000);
     lastFlipTimestamp = now;
 
-    if (document.getElementById("ledColor").value !== "flipdot" || !flipTargetGrid) {
+    if (!isFlipDotBasedTech() || !flipTargetGrid) {
       flipPhysicsRaf = null;
       return;
     }
@@ -1293,10 +1360,11 @@ function startFlipPhysicsLoop() {
     ensureFlipDotBuffers(signWidth, signHeight, nightLight);
     const sctx = flipStaticCanvas.getContext("2d");
 
-    const scanSpeed = Math.max(220, signWidth * 3.4) * speedMult;
+    // 真機高速掃描：144 格寬約 0.22 秒掃過，單粒磁片翻轉約 0.032 秒，總過場 ~0.35 秒
+    const scanSpeed = Math.max(620, signWidth * 4.6) * speedMult;
     flipScanCol += scanSpeed * dt;
 
-    const dotFlipSpeed = (dt / 0.048) * speedMult;
+    const dotFlipSpeed = (dt / 0.032) * speedMult;
     let stillMoving = false;
 
     for (let y = 0; y < signHeight; y++) {
@@ -1330,6 +1398,28 @@ function startFlipPhysicsLoop() {
   };
 
   flipPhysicsRaf = requestAnimationFrame(step);
+}
+
+// ==================== 捲布滾動動畫 (布牌＋磁翻板混合模式專用) ====================
+function triggerBlindRollAnimation(prevL1, prevL2, prevLogo) {
+  blindPrevText = { l1: prevL1, l2: prevL2, logo: prevLogo };
+  blindRollProgress = 0.0;
+  if (blindRollRaf) cancelAnimationFrame(blindRollRaf);
+  lastBlindTimestamp = performance.now();
+
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - lastBlindTimestamp) / 1000);
+    lastBlindTimestamp = now;
+    const sp = getFlipSpeedMultiplier();
+    blindRollProgress = Math.min(1.0, blindRollProgress + (dt / 0.42) * sp);
+    drawCurrentCanvasFrame();
+    if (blindRollProgress < 1.0) {
+      blindRollRaf = requestAnimationFrame(tick);
+    } else {
+      blindRollRaf = null;
+    }
+  };
+  blindRollRaf = requestAnimationFrame(tick);
 }
 
 let currentGorbaState = null;
@@ -1375,8 +1465,8 @@ function startGorbaPhysicsLoop() {
     }
 
     const sp = getFlipSpeedMultiplier();
-    const riseSpeed = (dt / 0.10) * sp;
-    const decaySpeed = (dt / 0.16) * sp;
+    const riseSpeed = (dt / 0.08) * sp;
+    const decaySpeed = (dt / 0.13) * sp;
     let stillMoving = false;
 
     for (let y = 0; y < signHeight; y++) {
@@ -1508,6 +1598,49 @@ try {
   }
 } catch(e) {}
 
+// ==================== 確認套用並轉牌（完整觸發舊畫面 -> 新畫面物理轉牌過場） ====================
+function confirmAndTriggerTransition() {
+  const prevGrid = lastCommittedState.grid ? lastCommittedState.grid.map(r => [...r]) : null;
+  const prevL1 = lastCommittedState.line1;
+  const prevL2 = lastCommittedState.line2;
+  const prevLogo = document.getElementById("blindLogoInput").value;
+
+  const tech = document.getElementById("ledColor").value;
+
+  if (tech === "hybridblind") {
+    // 混合模式：左邊布牌捲動過場 + 右邊磁翻板掃描翻轉
+    triggerBlindRollAnimation(prevL1, prevL2, prevLogo);
+    replayFlipDotAnimation(prevGrid);
+  } else if (tech === "flipdot") {
+    replayFlipDotAnimation(prevGrid);
+  } else if (tech === "gorba") {
+    if (prevGrid) {
+      ensureGorbaBuffers(signWidth, signHeight);
+      for (let y = 0; y < signHeight; y++) {
+        for (let x = 0; x < signWidth; x++) {
+          currentGorbaState[y][x] = (prevGrid[y] && prevGrid[y][x]) ? 1 : 0;
+        }
+      }
+    }
+    syncGorbaTarget(buildSignMatrix());
+  } else {
+    renderSign();
+  }
+
+  // 更新「已確認狀態快照」
+  const p = signPages[activePageIdx] || signPages[0];
+  lastCommittedState = {
+    route: document.getElementById("routeInput").value,
+    line1: p.line1,
+    line2: p.line2,
+    routeTopText: p.routeTopText || "",
+    grid: buildSignMatrix()
+  };
+
+  updateControllerLCD("已確認轉牌", "ACTIVE");
+  document.getElementById("ctrlStatus").innerText = "DEST: " + (p.line1 || document.getElementById("routeInput").value);
+}
+
 function showRatioConfirmBar(msg) {
   document.getElementById("ratioConfirmText").innerText = msg;
   document.getElementById("ratioConfirmBar").classList.add("show");
@@ -1541,6 +1674,7 @@ function requestModeChange(mode) {
   else if (mode === "shortside") { w = 48; h = 16; tech = "amber"; routePos = "center"; }
   else if (mode === "flipdot") { w = 144; h = 32; tech = "flipdot"; routePos = "right"; }
   else if (mode === "gorba") { w = 144; h = 32; tech = "gorba"; routePos = "right"; }
+  else if (mode === "hybridblind") { w = 144; h = 32; tech = "hybridblind"; routePos = "right"; }
 
   if (w !== baseWidth || h !== baseHeight) {
     pendingRatio = { w, h, mode, tech, routePos };
@@ -1602,6 +1736,7 @@ function syncModeButtonsUI(mode) {
   document.getElementById("btnShortSideMode").className = "mode-btn" + (mode === "shortside" ? " active" : "");
   document.getElementById("btnFlipDotMode").className = "mode-btn" + (mode === "flipdot" ? " flipdot-active" : "");
   document.getElementById("btnGorbaMode").className = "mode-btn" + (mode === "gorba" ? " gorba-active" : "");
+  document.getElementById("btnHybridBlindMode").className = "mode-btn" + (mode === "hybridblind" ? " blind-active" : "");
 }
 
 function updateDimInfo() {
@@ -1611,10 +1746,11 @@ function updateDimInfo() {
     side: "長側牌",
     shortside: "短側牌/尾牌",
     flipdot: "Flip-Dot 磁翻板",
-    gorba: "Gorba LCD"
+    gorba: "Gorba LCD",
+    hybridblind: "布牌+磁翻板混合(單頁)"
   };
   const sp = getFlipSpeedMultiplier().toFixed(1);
-  document.getElementById("dimInfo").innerText = `模式: ${modeLabels[displayMode] || "自訂"} | 點陣: ${signWidth} × ${signHeight} | 速度: ${sp}x`;
+  document.getElementById("dimInfo").innerText = `模式: ${modeLabels[displayMode] || "自訂"} | 點陣: ${signWidth} × ${signHeight} | 轉牌速度: ${sp}x`;
 }
 
 function applyCurrentSizeDirectly() {
@@ -1638,17 +1774,20 @@ function applyCurrentSizeDirectly() {
   flipStaticCanvas = null;
   currentGorbaState = null;
   renderSign();
+  lastCommittedState.grid = buildSignMatrix();
 }
 
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v9_3",
+    version: "hk_bus_sign_v9_4",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
     customH: baseHeight,
     hdMultiplier: document.getElementById("hdMultiplier").value,
     ledColor: document.getElementById("ledColor").value,
+    blindLogo: document.getElementById("blindLogoInput").value,
+    blindTheme: document.getElementById("blindThemeSelect").value,
     customColorEnable: document.getElementById("customColorEnableChk").checked,
     customFgColor: document.getElementById("customFgColor").value,
     customBgColor: document.getElementById("customBgColor").value,
@@ -1715,6 +1854,8 @@ function applyLoadedProjectData(data) {
   if (data.sizePreset) document.getElementById("sizePreset").value = data.sizePreset;
   if (data.hdMultiplier) document.getElementById("hdMultiplier").value = data.hdMultiplier;
   if (data.ledColor) document.getElementById("ledColor").value = data.ledColor;
+  if (data.blindLogo !== undefined) document.getElementById("blindLogoInput").value = data.blindLogo;
+  if (data.blindTheme) document.getElementById("blindThemeSelect").value = data.blindTheme;
 
   document.getElementById("customColorEnableChk").checked = !!data.customColorEnable;
   document.getElementById("customColorControls").style.display = data.customColorEnable ? "flex" : "none";
@@ -1726,7 +1867,7 @@ function applyLoadedProjectData(data) {
   }
 
   document.getElementById("invertDisplayChk").checked = !!data.invertDisplay;
-  document.getElementById("flipDotNightLightChk").checked = !!data.flipDotNightLight;
+  document.getElementById("flipDotNightLightChk").checked = data.flipDotNightLight !== undefined ? !!data.flipDotNightLight : true;
   document.getElementById("gorbaBacklightChk").checked = !!data.gorbaBacklight;
   if (data.sideRoutePos) document.getElementById("sideRoutePos").value = data.sideRoutePos;
   if (data.route !== undefined) document.getElementById("routeInput").value = data.route;
@@ -1833,9 +1974,30 @@ function loadProjectJSON(e) {
   e.target.value = "";
 }
 
+function isHybridBlindMode() {
+  return document.getElementById("ledColor").value === "hybridblind" || displayMode === "hybridblind";
+}
+
 function renderPageTabs() {
   const container = document.getElementById("pageTabsContainer");
   container.innerHTML = "";
+  const isBlind = isHybridBlindMode();
+
+  if (isBlind) {
+    // 混合布牌模式強制單頁，不可新增第 2 頁
+    activePageIdx = 0;
+    const btn = document.createElement("button");
+    btn.className = "page-tab-btn active";
+    btn.innerText = "🎨 布牌單頁 (固定不可加第2頁)";
+    container.appendChild(btn);
+
+    document.getElementById("editingPageBadge").innerText = "布牌＋磁翻板混合模式：單頁鎖定";
+    document.getElementById("btnAddPage").style.display = "none";
+    document.getElementById("btnDeletePage").style.display = "none";
+    return;
+  }
+
+  document.getElementById("btnAddPage").style.display = "inline-block";
   signPages.forEach((p, idx) => {
     const btn = document.createElement("button");
     btn.className = "page-tab-btn" + (idx === activePageIdx ? " active" : "");
@@ -1881,6 +2043,7 @@ function loadPageFieldsToUI() {
 }
 
 function selectPage(idx) {
+  if (isHybridBlindMode()) return;
   if (idx < 0 || idx >= signPages.length) return;
   activePageIdx = idx;
   marqueeStep = 0;
@@ -1912,6 +2075,10 @@ function convertCurrentEnglishToUpper() {
 }
 
 function addNewPage() {
+  if (isHybridBlindMode()) {
+    alert("布牌＋磁翻板混合模式為單頁印刷布牌設計，不可新增第 2 頁！");
+    return;
+  }
   const newNum = signPages.length + 1;
   signPages.push({
     routeTopText: "",
@@ -2102,10 +2269,32 @@ function handleRouteInput(el) {
 
 function onDisplayTechChange() {
   const tech = document.getElementById("ledColor").value;
-  document.getElementById("flipDotPanel").style.display = tech === "flipdot" ? "block" : "none";
-  document.getElementById("gorbaLcdPanel").style.display = tech === "gorba" ? "block" : "none";
+  const isBlind = tech === "hybridblind";
 
-  if (tech === "flipdot") {
+  if (isBlind) {
+    displayMode = "hybridblind";
+    syncModeButtonsUI("hybridblind");
+    activePageIdx = 0;
+    document.getElementById("pageMode").value = "static";
+    document.getElementById("pageMode").disabled = true;
+    document.getElementById("sideRoutePos").value = "right";
+  } else {
+    if (displayMode === "hybridblind") {
+      displayMode = "front";
+      syncModeButtonsUI("front");
+    }
+    document.getElementById("pageMode").disabled = false;
+  }
+
+  document.getElementById("flipDotPanel").style.display = (tech === "flipdot" || isBlind) ? "block" : "none";
+  document.getElementById("gorbaLcdPanel").style.display = tech === "gorba" ? "block" : "none";
+  document.getElementById("hybridBlindNotice").style.display = isBlind ? "block" : "none";
+  document.getElementById("hybridBlindCustomBar").style.display = isBlind ? "flex" : "none";
+
+  renderPageTabs();
+  updatePageTimer();
+
+  if (tech === "flipdot" || isBlind) {
     currentFlipState = null;
     flipStaticCanvas = null;
     const nightLight = document.getElementById("flipDotNightLightChk").checked;
@@ -2122,7 +2311,7 @@ function onDisplayTechChange() {
   }
 }
 
-// ==================== 字體轉點陣核心 (10格以下半形英文直接用內建 5x7 像素字庫，100% 清晰唔散) ====================
+// ==================== 字體轉點陣核心 ====================
 function getCharBitmap(char, targetSize) {
   const preferCustom = document.getElementById("preferCustomFont").checked;
   const enRatio = (parseInt(document.getElementById("enWidthSlider").value) || 68) / 100;
@@ -2137,7 +2326,6 @@ function getCharBitmap(char, targetSize) {
     return builtInGlyphs[customKey].map(row => row.split('').map(Number));
   }
 
-  // 細字高 (<= 10 格) 且為英文/數字/符號時，直接啟用內建 5x7 港式電牌像素字庫
   if (preferCustom && isHalfWidth && targetSize <= 10) {
     const pxFont = getPixelFont5x7Bitmap(char, targetSize, enWeight >= 850);
     if (pxFont) return pxFont;
@@ -2314,9 +2502,15 @@ function clearFontCache() {
   fontCache = {};
 }
 
+function getHybridSplitCol() {
+  // 布牌＋磁翻板混合模式中，左邊約 66% 為布牌區，右邊約 34% 為磁翻板號碼區
+  return Math.round(signWidth * 0.66);
+}
+
 function buildSignMatrix(overrideMarqueeStep = null) {
   const grid = Array.from({ length: signHeight }, () => Array(signWidth).fill(0));
   const smallMode = isSmallRatioSign();
+  const isBlind = isHybridBlindMode();
   elementBounds = { route: null, routeTop: null, line1: null, line2: null, image: null };
 
   const page = signPages[activePageIdx] || signPages[0];
@@ -2350,8 +2544,8 @@ function buildSignMatrix(overrideMarqueeStep = null) {
     const routeWidthPct = parseInt(document.getElementById("routeWidthSlider").value) || 76;
     const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
     const suffixRatio = (parseInt(document.getElementById("suffixHeightSlider").value) || 68) / 100;
-    const routePos = document.getElementById("sideRoutePos").value;
-    const marqueeEnabled = document.getElementById("marqueeEnableChk").checked;
+    const routePos = isBlind ? "right" : document.getElementById("sideRoutePos").value;
+    const marqueeEnabled = !isBlind && document.getElementById("marqueeEnableChk").checked;
     const activeStep = overrideMarqueeStep !== null ? overrideMarqueeStep : marqueeStep;
 
     const globalZh = document.getElementById("zhSizeSelect").value;
@@ -2397,7 +2591,11 @@ function buildSignMatrix(overrideMarqueeStep = null) {
       routeWidth = Math.max(numW, topTotalW);
 
       let baseBlockX = signWidth - routeWidth - margin;
-      if (smallMode || routePos === "center") {
+      if (isBlind) {
+        const splitX = getHybridSplitCol();
+        const rightZoneW = signWidth - splitX;
+        baseBlockX = splitX + Math.max(1, Math.floor((rightZoneW - routeWidth) / 2));
+      } else if (smallMode || routePos === "center") {
         baseBlockX = Math.max(0, Math.floor((signWidth - routeWidth) / 2));
       } else if (routePos === "left") {
         baseBlockX = margin;
@@ -2450,75 +2648,77 @@ function buildSignMatrix(overrideMarqueeStep = null) {
       }
     }
 
-    let imgReserveW = 0;
-    if (!smallMode && page.imageBitmap) {
-      const imMat = page.imageBitmap;
-      const imH = imMat.length;
-      const imW = imMat[0].length;
-      const availW = signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2);
+    // 若為混合布牌模式，左邊布牌區係獨立連續印刷布面，唔寫入磁翻板點陣（留畀布牌繪製器處理）
+    if (!isBlind) {
+      let imgReserveW = 0;
+      if (!smallMode && page.imageBitmap) {
+        const imMat = page.imageBitmap;
+        const imH = imMat.length;
+        const imW = imMat[0].length;
+        const availW = signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2);
 
-      let baseIx = destStartX + Math.max(0, Math.floor((availW - imW) / 2));
-      if (!page.imgHideText && (line1.trim() !== "" || line2.trim() !== "")) {
-        baseIx = destStartX;
-        imgReserveW = imW + 2;
-      }
-      const baseIy = Math.max(0, Math.floor((signHeight - imH) / 2));
+        let baseIx = destStartX + Math.max(0, Math.floor((availW - imW) / 2));
+        if (!page.imgHideText && (line1.trim() !== "" || line2.trim() !== "")) {
+          baseIx = destStartX;
+          imgReserveW = imW + 2;
+        }
+        const baseIy = Math.max(0, Math.floor((signHeight - imH) / 2));
 
-      const ixStart = baseIx + elementOffsets.image.x;
-      const iyStart = baseIy + elementOffsets.image.y;
-      elementBounds.image = { x1: ixStart, y1: iyStart, x2: ixStart + imW, y2: iyStart + imH };
+        const ixStart = baseIx + elementOffsets.image.x;
+        const iyStart = baseIy + elementOffsets.image.y;
+        elementBounds.image = { x1: ixStart, y1: iyStart, x2: ixStart + imW, y2: iyStart + imH };
 
-      for (let y = 0; y < imH; y++) {
-        for (let x = 0; x < imW; x++) {
-          const gx = ixStart + x;
-          const gy = iyStart + y;
-          if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
-            if (imMat[y][x]) grid[gy][gx] = 1;
+        for (let y = 0; y < imH; y++) {
+          for (let x = 0; x < imW; x++) {
+            const gx = ixStart + x;
+            const gy = iyStart + y;
+            if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+              if (imMat[y][x]) grid[gy][gx] = 1;
+            }
           }
         }
       }
-    }
 
-    if (!smallMode && !page.imgHideText) {
-      const textStartX = destStartX + imgReserveW;
-      const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
-      const clipBounds = marqueeEnabled ? { minX: textStartX, maxX: textStartX + availWidth } : null;
+      if (!smallMode && !page.imgHideText) {
+        const textStartX = destStartX + imgReserveW;
+        const availWidth = Math.max(8, signWidth - (routeWidth > 0 ? routeWidth + margin * 2 + gap : margin * 2) - imgReserveW);
+        const clipBounds = marqueeEnabled ? { minX: textStartX, maxX: textStartX + availWidth } : null;
 
-      if (line2.trim() === "") {
-        let charSize = zhSetting !== "auto"
-          ? parseInt(zhSetting)
-          : Math.round(signHeight * 0.78);
-        charSize = Math.min(charSize, signHeight);
-        const yTop = Math.max(0, Math.floor((signHeight - charSize) / 2));
-        elementBounds.line1 = drawTextLine(
-          grid, line1, textStartX, yTop, availWidth, charSize, !marqueeEnabled,
-          elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
-        );
-      } else {
-        let topSize = zhSetting !== "auto"
-          ? parseInt(zhSetting)
-          : Math.round(signHeight * 0.60);
-        // 32高標準牌預設副行自動為 8 格 (內建 5x7 像素字庫完美置中)
-        let botSize = enSetting !== "auto"
-          ? parseInt(enSetting)
-          : (signHeight === 32 ? 8 : Math.round(signHeight * 0.30));
+        if (line2.trim() === "") {
+          let charSize = zhSetting !== "auto"
+            ? parseInt(zhSetting)
+            : Math.round(signHeight * 0.78);
+          charSize = Math.min(charSize, signHeight);
+          const yTop = Math.max(0, Math.floor((signHeight - charSize) / 2));
+          elementBounds.line1 = drawTextLine(
+            grid, line1, textStartX, yTop, availWidth, charSize, !marqueeEnabled,
+            elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+          );
+        } else {
+          let topSize = zhSetting !== "auto"
+            ? parseInt(zhSetting)
+            : Math.round(signHeight * 0.60);
+          let botSize = enSetting !== "auto"
+            ? parseInt(enSetting)
+            : (signHeight === 32 ? 8 : Math.round(signHeight * 0.30));
 
-        const totalH = topSize + botSize;
-        let topY = 0;
-        let botY = signHeight - botSize;
-        if (totalH + 2 <= signHeight) {
-          topY = Math.max(1, Math.floor((signHeight - totalH) / 3));
-          botY = signHeight - botSize - Math.max(1, Math.floor((signHeight - totalH) / 3));
+          const totalH = topSize + botSize;
+          let topY = 0;
+          let botY = signHeight - botSize;
+          if (totalH + 2 <= signHeight) {
+            topY = Math.max(1, Math.floor((signHeight - totalH) / 3));
+            botY = signHeight - botSize - Math.max(1, Math.floor((signHeight - totalH) / 3));
+          }
+
+          elementBounds.line1 = drawTextLine(
+            grid, line1, textStartX, topY, availWidth, topSize, !marqueeEnabled,
+            elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
+          );
+          elementBounds.line2 = drawTextLine(
+            grid, line2, textStartX, botY, availWidth, botSize, !marqueeEnabled,
+            elementOffsets.line2.x, elementOffsets.line2.y, marqueeEnabled, activeStep, clipBounds
+          );
         }
-
-        elementBounds.line1 = drawTextLine(
-          grid, line1, textStartX, topY, availWidth, topSize, !marqueeEnabled,
-          elementOffsets.line1.x, elementOffsets.line1.y, marqueeEnabled, activeStep, clipBounds
-        );
-        elementBounds.line2 = drawTextLine(
-          grid, line2, textStartX, botY, availWidth, botSize, !marqueeEnabled,
-          elementOffsets.line2.x, elementOffsets.line2.y, marqueeEnabled, activeStep, clipBounds
-        );
       }
     }
   }
@@ -2605,7 +2805,7 @@ function renderSign() {
   const newGrid = buildSignMatrix();
   const colorType = document.getElementById("ledColor").value;
 
-  if (colorType === "flipdot") {
+  if (colorType === "flipdot" || colorType === "hybridblind") {
     syncFlipDotTarget(newGrid);
     drawCurrentCanvasFrame();
   } else if (colorType === "gorba") {
@@ -2626,7 +2826,11 @@ function drawCurrentCanvasFrame(explicitGrid = null, hideOverlay = false) {
 
   const colorType = document.getElementById("ledColor").value;
 
-  if (colorType === "flipdot") {
+  if (colorType === "hybridblind") {
+    const nightLight = document.getElementById("flipDotNightLightChk").checked;
+    ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+    renderHybridBlindBoard(ctx, targetW, targetH, nightLight);
+  } else if (colorType === "flipdot") {
     const nightLight = document.getElementById("flipDotNightLightChk").checked;
     ensureFlipDotBuffers(signWidth, signHeight, nightLight);
     renderFlipDotBoard(ctx, targetW, targetH, nightLight);
@@ -2655,6 +2859,134 @@ function drawCurrentCanvasFrame(explicitGrid = null, hideOverlay = false) {
       ctx.restore();
     }
   }
+}
+
+// ==================== 城巴經典「布牌＋磁翻板混合牌」繪製器 ====================
+function renderHybridBlindBoard(ctx, w, h, nightLight) {
+  const splitCol = getHybridSplitCol();
+  const splitPx = splitCol * dotPitch;
+
+  // 1. 右側及底層先畫 Flip-Dot 磁翻板號碼區
+  renderFlipDotBoard(ctx, w, h, nightLight);
+
+  // 2. 左側覆蓋「捲動布牌箱」(經典城巴綠底 / 九巴黑底 / 特快紅底)
+  const theme = document.getElementById("blindThemeSelect").value;
+  let clothTop = "#1b4328", clothMid = "#225433", clothBot = "#14331e";
+  let textMainColor = "#f8fafc";
+  let logoBg = "#14291b", logoTextColor = "#facc15";
+
+  if (theme === "kmb_black") {
+    clothTop = "#141618"; clothMid = "#1d2024"; clothBot = "#0f1113";
+    textMainColor = "#ffffff";
+    logoBg = "#991b1b"; logoTextColor = "#fef08a";
+  } else if (theme === "express_red") {
+    clothTop = "#7f1d1d"; clothMid = "#991b1b"; clothBot = "#651515";
+    textMainColor = "#ffffff";
+    logoBg = "#450a0a"; logoTextColor = "#fde047";
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, splitPx, h);
+  ctx.clip();
+
+  // 布料底色漸變（模擬捲軸弧度光影）
+  const clothGrad = ctx.createLinearGradient(0, 0, 0, h);
+  clothGrad.addColorStop(0, clothBot);
+  clothGrad.addColorStop(0.18, clothTop);
+  clothGrad.addColorStop(0.55, clothMid);
+  clothGrad.addColorStop(0.88, clothTop);
+  clothGrad.addColorStop(1, clothBot);
+  ctx.fillStyle = clothGrad;
+  ctx.fillRect(0, 0, splitPx, h);
+
+  // 細微織布橫紋質感
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  for (let py = 0; py < h; py += 3) {
+    ctx.fillRect(0, py, splitPx, 1);
+  }
+
+  const page = signPages[0];
+  const logoText = (document.getElementById("blindLogoInput").value || "").trim();
+  const ox = elementOffsets.line1.x * dotPitch;
+  const oy = elementOffsets.line1.y * dotPitch;
+
+  // 繪製單格布牌內容函數（支援上下捲布過場）
+  function drawBlindFace(l1, l2, logo, offsetY) {
+    ctx.save();
+    ctx.translate(0, offsetY);
+
+    let contentTopY = 0;
+    if (logo.length > 0) {
+      const logoH = Math.round(h * 0.25);
+      ctx.fillStyle = logoBg;
+      ctx.fillRect(0, 0, splitPx, logoH);
+      ctx.fillStyle = logoTextColor;
+      ctx.font = `900 ${Math.max(10, Math.round(logoH * 0.72))}px "Arial", "PingFang HK", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(logo, splitPx * 0.5, logoH * 0.52, splitPx - 12);
+      contentTopY = logoH;
+    }
+
+    const availH = h - contentTopY;
+    const zhWeight = getActiveFontWeight("zh");
+    const enWeight = getActiveFontWeight("en");
+    const fontFamily = document.getElementById("fontFamilySelect").value;
+
+    ctx.fillStyle = textMainColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    if (!l2 || l2.trim() === "") {
+      const zhPx = Math.round(availH * 0.62);
+      ctx.font = `${zhWeight} ${zhPx}px ${fontFamily}`;
+      ctx.fillText(l1, splitPx * 0.5 + ox, contentTopY + availH * 0.52 + oy, splitPx - 14);
+    } else {
+      const zhPx = Math.round(availH * 0.48);
+      const enPx = Math.round(availH * 0.25);
+      ctx.font = `${zhWeight} ${zhPx}px ${fontFamily}`;
+      ctx.fillText(l1, splitPx * 0.5 + ox, contentTopY + availH * 0.36 + oy, splitPx - 12);
+
+      const ox2 = elementOffsets.line2.x * dotPitch;
+      const oy2 = elementOffsets.line2.y * dotPitch;
+      ctx.font = `${enWeight} ${enPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(l2, splitPx * 0.5 + ox2, contentTopY + availH * 0.78 + oy2, splitPx - 12);
+    }
+    ctx.restore();
+  }
+
+  if (blindRollProgress < 1.0) {
+    // 捲動布牌過場：舊目的地向上捲走，新目的地從下方捲入
+    const ease = 1 - Math.pow(1 - blindRollProgress, 2.2);
+    const shiftY = ease * h;
+    drawBlindFace(blindPrevText.l1, blindPrevText.l2, blindPrevText.logo, -shiftY);
+    drawBlindFace(page.line1, page.line2, logoText, h - shiftY);
+  } else {
+    drawBlindFace(page.line1, page.line2, logoText, 0);
+  }
+
+  elementBounds.line1 = { x1: 2, y1: 6, x2: splitCol - 2, y2: Math.round(signHeight * 0.65) };
+  elementBounds.line2 = { x1: 2, y1: Math.round(signHeight * 0.65), x2: splitCol - 2, y2: signHeight - 2 };
+
+  // 布牌箱頂部細燈照明光暈
+  if (nightLight) {
+    const lampGrad = ctx.createLinearGradient(0, 0, 0, h * 0.8);
+    lampGrad.addColorStop(0, "rgba(255, 248, 210, 0.26)");
+    lampGrad.addColorStop(0.5, "rgba(255, 248, 210, 0.08)");
+    lampGrad.addColorStop(1, "rgba(0, 0, 0, 0.14)");
+    ctx.fillStyle = lampGrad;
+    ctx.fillRect(0, 0, splitPx, h);
+  }
+
+  ctx.restore();
+
+  // 中間金屬分隔柱（分隔左布牌箱與右磁翻板號碼箱）
+  ctx.fillStyle = "#181b20";
+  ctx.fillRect(splitPx - 2, 0, 4, h);
+  ctx.strokeStyle = "#3f4654";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(splitPx - 2, 0, 4, h);
 }
 
 function renderLedBoard(ctx, w, h, grid, colorType) {
@@ -2891,7 +3223,7 @@ function updateMarqueeTimer() {
     clearInterval(marqueeTimer);
     marqueeTimer = null;
   }
-  const enabled = document.getElementById("marqueeEnableChk").checked;
+  const enabled = !isHybridBlindMode() && document.getElementById("marqueeEnableChk").checked;
   if (enabled) {
     const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
     const intervalMs = Math.max(25, Math.round(240 / speed));
@@ -2907,10 +3239,13 @@ function updateMarqueeTimer() {
 
 function updatePageTimer() {
   if (pageTimer) clearInterval(pageTimer);
+  if (isHybridBlindMode()) {
+    document.getElementById("pageMode").value = "static";
+    return;
+  }
   const mode = document.getElementById("pageMode").value;
   if (mode === "flip") {
-    const baseSec = Math.max(0.2, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
-    const ms = Math.max(150, (baseSec / getFlipSpeedMultiplier()) * 1000);
+    const staySec = Math.max(0.4, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
     pageTimer = setInterval(() => {
       if (signPages.length > 1) {
         activePageIdx = (activePageIdx + 1) % signPages.length;
@@ -2918,7 +3253,7 @@ function updatePageTimer() {
         loadPageFieldsToUI();
         renderSign();
       }
-    }, ms);
+    }, staySec * 1000);
   }
   renderSign();
 }
@@ -2938,6 +3273,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 const presetRoutes = {
+  "967X": { route: "967X", dir: "城巴經典", l1: "天水圍（北）", l2: "Tin Shui Wai (North)" },
   "101Z": { route: "101", dir: "去程 (Z)", l1: "堅尼地城", l2: "KENNEDY TOWN" },
   "101Y": { route: "101", dir: "回程 (Y)", l1: "觀塘(裕民坊)", l2: "KWUN TONG (YUE MAN SQUARE)" },
   "101":  { route: "101", dir: "去程", l1: "堅尼地城", l2: "KENNEDY TOWN" },
@@ -3007,15 +3343,20 @@ function applyControllerCode() {
     loadPresetRoute(code);
   } else {
     document.getElementById("routeInput").value = code;
-    document.getElementById("ctrlStatus").innerText = "DEST: " + (signPages[0]?.line1 || "自訂目的地");
-    updateControllerLCD("自訂路線", "CUSTOM");
-    renderSign();
+    confirmAndTriggerTransition();
   }
 }
 
 function loadPresetRoute(code) {
   const data = presetRoutes[code];
   if (!data) return;
+
+  // 先保存舊畫面作為轉牌動畫起點
+  const prevGrid = lastCommittedState.grid ? lastCommittedState.grid.map(r => [...r]) : buildSignMatrix();
+  const prevL1 = signPages[activePageIdx]?.line1 || "";
+  const prevL2 = signPages[activePageIdx]?.line2 || "";
+  const prevLogo = document.getElementById("blindLogoInput").value;
+
   ctrlBuffer = code;
   document.getElementById("ctrlStatus").innerText = "DEST: " + data.l1;
   document.getElementById("routeInput").value = data.route;
@@ -3040,7 +3381,186 @@ function loadPresetRoute(code) {
   activePageIdx = 0;
   marqueeStep = 0;
   loadPageFieldsToUI();
-  renderSign();
+
+  lastCommittedState.grid = prevGrid;
+  lastCommittedState.line1 = prevL1;
+  lastCommittedState.line2 = prevL2;
+  confirmAndTriggerTransition();
+}
+
+// ==================== 匯出轉牌過程動畫影片 (WebM 格式) ====================
+function exportTransitionVideo() {
+  if (typeof MediaRecorder === "undefined") {
+    alert("你目前嘅瀏覽器不支援 WebM 錄影，請改用右旁「🎞️ 轉牌動畫 GIF」匯出！");
+    return;
+  }
+
+  const btn = document.getElementById("btnRecordVideo");
+  const origLabel = btn.innerText;
+  btn.disabled = true;
+  btn.innerText = "🔴 錄製轉牌影片中...";
+
+  const canvas = document.getElementById("ledCanvas");
+  const stream = canvas.captureStream(30);
+  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4000000 });
+  const chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+    triggerBlobDownload(blob, `${route}_transition_${displayMode}_${signWidth}x${signHeight}.webm`);
+    btn.disabled = false;
+    btn.innerText = origLabel;
+  };
+
+  recorder.start();
+  // 先播放舊畫面定格 0.35 秒 -> 觸發完整轉牌過場 -> 結尾定格 0.7 秒
+  setTimeout(() => {
+    confirmAndTriggerTransition();
+    const durationMs = Math.max(1100, Math.round(1300 / getFlipSpeedMultiplier()));
+    setTimeout(() => {
+      recorder.stop();
+    }, durationMs);
+  }, 350);
+}
+
+// ==================== 匯出轉牌過程動態 GIF (支援所有模式包括布牌混合與 Flip-Dot) ====================
+function exportTransitionGIF() {
+  const scale = signHeight >= 32 ? 3 : 4;
+  const w = signWidth * scale;
+  const h = signHeight * scale;
+
+  const tech = document.getElementById("ledColor").value;
+  const targetGrid = buildSignMatrix();
+  const prevGrid = lastCommittedState.grid && lastCommittedState.grid.length === signHeight && lastCommittedState.grid[0].length === signWidth
+    ? lastCommittedState.grid
+    : Array.from({ length: signHeight }, () => Array(signWidth).fill(0));
+
+  const pal = getEffectivePalette();
+  const onRGB = pal.fgRgb;
+  const offRGB = pal.custom ? pal.bgRgb : (tech === "gorba" ? [66, 94, 53] : (tech === "flipdot" || tech === "hybridblind" ? [20, 23, 19] : [24, 26, 30]));
+  const bgRGB = pal.custom ? pal.bgRgb : (tech === "gorba" ? [55, 79, 44] : (tech === "hybridblind" ? [27, 67, 40] : [10, 10, 10]));
+
+  const bytes = [];
+  const pushStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const pushU16 = (v) => { bytes.push(v & 0xFF, (v >> 8) & 0xFF); };
+
+  pushStr("GIF89a");
+  pushU16(w);
+  pushU16(h);
+  bytes.push(0x91, 0x00, 0x00);
+  bytes.push(...bgRGB, ...offRGB, ...onRGB, 250, 204, 21);
+
+  bytes.push(0x21, 0xFF, 0x0B);
+  pushStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  function lzwEncode(indices, minCodeSize) {
+    const out = [];
+    let bitBuf = 0, bitLen = 0;
+    const writeCode = (code, size) => {
+      bitBuf |= (code << bitLen);
+      bitLen += size;
+      while (bitLen >= 8) {
+        out.push(bitBuf & 0xFF);
+        bitBuf >>= 8;
+        bitLen -= 8;
+      }
+    };
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+
+    writeCode(clearCode, codeSize);
+    let prefix = indices[0];
+    for (let i = 1; i < indices.length; i++) {
+      const k = indices[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) {
+        prefix = dict.get(key);
+      } else {
+        writeCode(prefix, codeSize);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          writeCode(clearCode, codeSize);
+          dict.clear();
+          codeSize = minCodeSize + 1;
+          nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+    writeCode(prefix, codeSize);
+    writeCode(eoiCode, codeSize);
+    if (bitLen > 0) out.push(bitBuf & 0xFF);
+    return out;
+  }
+
+  // 生成 18 幀完整轉牌過程：第 0-1 幀舊畫面 -> 第 2-14 幀掃描翻轉 -> 第 15-17 幀新畫面定格
+  const totalFrames = 18;
+  const speedMult = getFlipSpeedMultiplier();
+  const baseDelay = Math.max(3, Math.round(5 / speedMult));
+
+  for (let f = 0; f < totalFrames; f++) {
+    const progress = f <= 1 ? 0 : (f >= 14 ? 1 : (f - 1) / 13);
+    const scanFront = progress * (signWidth + 8);
+    const framePixels = new Uint8Array(w * h);
+
+    for (let gy = 0; gy < signHeight; gy++) {
+      for (let gx = 0; gx < signWidth; gx++) {
+        let stateVal = 0;
+        if (progress <= 0) stateVal = prevGrid[gy][gx];
+        else if (progress >= 1) stateVal = targetGrid[gy][gx];
+        else {
+          const thresholdCol = gx + (gy / signHeight) * 2.5;
+          if (scanFront >= thresholdCol + 3) stateVal = targetGrid[gy][gx];
+          else if (scanFront >= thresholdCol) stateVal = prevGrid[gy][gx] !== targetGrid[gy][gx] ? 2 : targetGrid[gy][gx];
+          else stateVal = prevGrid[gy][gx];
+        }
+
+        const colorIdx = stateVal === 2 ? 3 : (stateVal ? 2 : 1);
+        for (let py = 0; py < scale; py++) {
+          for (let px = 0; px < scale; px++) {
+            const isBorder = (px === scale - 1 || py === scale - 1);
+            framePixels[(gy * scale + py) * w + (gx * scale + px)] = isBorder ? 0 : colorIdx;
+          }
+        }
+      }
+    }
+
+    const frameDelay = (f === 0 || f === totalFrames - 1) ? 45 : baseDelay;
+    bytes.push(0x21, 0xF9, 0x04, 0x00);
+    pushU16(frameDelay);
+    bytes.push(0x00, 0x00);
+
+    bytes.push(0x2C);
+    pushU16(0); pushU16(0); pushU16(w); pushU16(h);
+    bytes.push(0x00);
+
+    const minCodeSize = 2;
+    bytes.push(minCodeSize);
+    const compressed = lzwEncode(framePixels, minCodeSize);
+    for (let i = 0; i < compressed.length; i += 255) {
+      const chunk = compressed.slice(i, i + 255);
+      bytes.push(chunk.length, ...chunk);
+    }
+    bytes.push(0x00);
+  }
+
+  bytes.push(0x3B);
+
+  const blob = new Blob([new Uint8Array(bytes)], { type: "image/gif" });
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(blob, `${route}_transition_${signWidth}x${signHeight}.gif`);
+  lastCommittedState.grid = targetGrid;
 }
 
 function parseHelen33Binary(arrayBuffer) {
@@ -3185,7 +3705,7 @@ function selectHelenDbRoute(code) {
   activePageIdx = 0;
   marqueeStep = 0;
   loadPageFieldsToUI();
-  renderSign();
+  confirmAndTriggerTransition();
 }
 
 function unloadHelenDatabase() {
@@ -3278,7 +3798,12 @@ function exportPNG() {
   dotPitch = exportPitch;
 
   try {
-    if (colorType === "flipdot") {
+    if (colorType === "hybridblind") {
+      const nightLight = document.getElementById("flipDotNightLightChk").checked;
+      flipStaticCanvas = null;
+      ensureFlipDotBuffers(signWidth, signHeight, nightLight);
+      renderHybridBlindBoard(outCtx, outCanvas.width, outCanvas.height, nightLight);
+    } else if (colorType === "flipdot") {
       const nightLight = document.getElementById("flipDotNightLightChk").checked;
       flipStaticCanvas = null;
       ensureFlipDotBuffers(signWidth, signHeight, nightLight);
@@ -3485,11 +4010,6 @@ function exportMarqueeGIF() {
   triggerBlobDownload(blob, `${route}_marquee_${signWidth}x${signHeight}.gif`);
 }
 
-function exportCustomFontJSON() {
-  const blob = new Blob([JSON.stringify(builtInGlyphs, null, 2)], { type: "application/json" });
-  triggerBlobDownload(blob, "hk_bus_custom_fonts.json");
-}
-
 function importBinFile(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -3533,7 +4053,6 @@ function importBinFile(e) {
         document.getElementById("helenDbPanel").style.display = "flex";
         document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 舊版路線庫 (共 ${codes.length} 條路線)`;
         selectHelenDbRoute(codes[0]);
-        alert(`✅ 已嘗試以舊版 Helen 3.3 格式載入 ${codes.length} 條路線！\n（提醒：僅支援舊版 Helen 3.3，若出現錯位請先調整第 2 區對應之電牌點陣比例再重新匯入。）`);
       } else if (res.mode === "raw_frames") {
         signPages = res.pages.map((mat, idx) => ({
           routeTopText: "",
@@ -3554,8 +4073,7 @@ function importBinFile(e) {
         activePageIdx = 0;
         marqueeStep = 0;
         loadPageFieldsToUI();
-        renderSign();
-        alert(`✅ 已以舊版 Helen 3.3 原始點陣序列載入 ${res.pages.length} 頁畫面！\n（提醒：僅支援舊版格式，若出現錯位請先核對第 2 區之電牌點陣比例。）`);
+        confirmAndTriggerTransition();
       }
     };
     reader.readAsArrayBuffer(file);
