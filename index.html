@@ -3,590 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 (Flip-dot 動態音效版)</title>
+<title>香港巴士電牌模擬器 Pro (三牌聯動 / 真車布牌 / Hanover EG3控制機 / 路線記憶體)</title>
 <style>
   :root {
-    --bg-dark: #121417;
-    --panel-bg: #1e2229;
-    --border-color: #323842;
-    --text-main: #f0f2f5;
-    --text-sub: #9aa4b2;
+    --bg-dark: #111317;
+    --panel-bg: #1b1f25;
+    --border-color: #2f3540;
+    --text-main: #e4e7ec;
+    --text-muted: #98a2b3;
     --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --blue-accent: #38bdf8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
-  body { background: var(--bg-dark); color: var(--text-main); padding: 12px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-  
-  .header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .header h1 { font-size: 1.1rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
-  .sound-badge { background: #262b33; border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
-  .sound-badge.active { border-color: #10b981; color: #10b981; background: rgba(16, 185, 129, 0.1); }
-
-  /* 電牌顯示框 */
-  .display-housing {
-    width: 100%; max-width: 900px; background: #0a0b0d; border: 4px solid #2b303a; border-radius: 10px;
-    padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.7), inset 0 0 15px rgba(0,0,0,0.9);
-    display: flex; flex-direction: column; align-items: center; margin-bottom: 14px;
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body {
+    margin: 0; padding: 10px; background: var(--bg-dark); color: var(--text-main);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
   }
-  canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; background: #08090a; }
-  .status-bar { width: 100%; display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.78rem; color: var(--text-sub); }
+  h1 { font-size: 1.05rem; margin: 0; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .container { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
-  /* 控制面板 */
-  .controls { width: 100%; max-width: 900px; display: grid; grid-template-columns: 1fr; gap: 12px; }
-  @media (min-width: 700px) { .controls { grid-template-columns: 1fr 1fr; } }
-
-  .card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; }
-  .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-
-  .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
-  .row:last-child { margin-bottom: 0; }
-  label { font-size: 0.82rem; color: var(--text-sub); min-width: 65px; }
-  
-  input[type="text"], input[type="number"], select {
-    background: #14171c; border: 1px solid var(--border-color); color: var(--text-main);
-    padding: 7px 10px; border-radius: 6px; font-size: 0.9rem; flex: 1; min-width: 0;
+  .mode-bar {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    background: var(--panel-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+    width: 100%;
   }
-  input:focus, select:focus { outline: none; border-color: var(--accent); }
-
-  button {
-    background: #2c333f; color: var(--text-main); border: 1px solid var(--border-color);
-    padding: 7px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; font-weight: 500; transition: 0.15s;
+  .mode-btn {
+    padding: 6px 10px; border-radius: 6px; font-size: 0.81rem; font-weight: 700;
+    border: 1px solid #3e4451; background: #262b34; color: var(--text-main); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
   }
-  button:active { transform: scale(0.97); }
-  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
-  button.danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
-
-  .page-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-  .page-tab { padding: 5px 12px; border-radius: 6px; background: #14171c; border: 1px solid var(--border-color); font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
-  .page-tab.active { background: var(--accent); color: #111; font-weight: 700; border-color: var(--accent); }
-
-  .slider-wrap { display: flex; align-items: center; gap: 8px; flex: 1; }
-  input[type="range"] { flex: 1; accent-color: var(--accent); }
-</style>
-</head>
-<body>
-
-<div class="header">
-  <h1>🚌 巴士電牌模擬器 (Flip-dot 動態聲效)</h1>
-  <div id="soundToggle" class="sound-badge active" onclick="toggleSound()">
-    <span id="soundIcon">🔊</span> <span id="soundText">機械聲：開</span>
-  </div>
-</div>
-
-<div class="display-housing">
-  <canvas id="ledCanvas"></canvas>
-  <div class="status-bar">
-    <span id="pageIndicator">第 1 / 2 頁 (自動轉頁中)</span>
-    <span id="flipCounter">上一次變動點數: 0 粒</span>
-  </div>
-</div>
-
-<div class="controls">
-  <!-- 頁面與內容設定 -->
-  <div class="card">
-    <div class="card-title">
-      <span>📄 頁面內容與輪播設定</span>
-      <div style="display:flex; gap:6px;">
-        <button onclick="addPage()">+ 加頁</button>
-        <button class="danger" onclick="deletePage()">刪除本頁</button>
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="page-tabs" id="pageTabs"></div>
-    </div>
-
-    <div class="row">
-      <label>路線編號</label>
-      <input type="text" id="routeInput" value="968" placeholder="例如: 101 / 968 / A21" oninput="updateCurrentPage()">
-      <label style="min-width:45px;">字重</label>
-      <select id="routeWeight" onchange="updateCurrentPage()">
-        <option value="bold" selected>粗體</option>
-        <option value="normal">標準</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <label>第一行</label>
-      <input type="text" id="line1Input" value="元朗（西）" placeholder="主目的地 (留空則單行置中)" oninput="updateCurrentPage()">
-    </div>
-
-    <div class="row">
-      <label>第二行</label>
-      <input type="text" id="line2Input" value="YUEN LONG (WEST)" placeholder="副行 / 英文 / 經由" oninput="updateCurrentPage()">
-    </div>
-
-    <div class="row">
-      <label>顯示模式</label>
-      <select id="modeSelect" onchange="updateCurrentPage()">
-        <option value="static" selected>靜態分頁</option>
-        <option value="scroll">走馬燈橫向捲動 (每格觸發微聲)</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- 硬體與音效規格 -->
-  <div class="card">
-    <div class="card-title">
-      <span>⚙️ 顯示器規格與 Flip-dot 機械音效</span>
-      <button onclick="forceManualFlip()">手動重刷測試</button>
-    </div>
-
-    <div class="row">
-      <label>牌面類型</label>
-      <select id="panelType" onchange="renderFrame(true)">
-        <option value="flipdot" selected>Hanover 螢光黃綠 Flip-dot (翻牌)</option>
-        <option value="amber">橙黃色 LED 電牌</option>
-        <option value="white">高亮度白光 LED</option>
-        <option value="gorba">Gorba 深綠反光 LCD</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <label>點陣尺寸</label>
-      <select id="resSelect" onchange="changeResolution()">
-        <option value="144x32" selected>144 × 32 (標準頭牌)</option>
-        <option value="128x32">128 × 32 (短身頭牌)</option>
-        <option value="160x32">160 × 32 (加長頭牌)</option>
-        <option value="96x32">96 × 32 (側牌)</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <label>轉頁間隔</label>
-      <div class="slider-wrap">
-        <input type="range" id="intervalRange" min="1.5" max="8" step="0.5" value="3" oninput="updateTimer()">
-        <span id="intervalVal" style="font-size:0.82rem; width:38px;">3.0s</span>
-      </div>
-    </div>
-
-    <div class="row">
-      <label>主音量</label>
-      <div class="slider-wrap">
-        <input type="range" id="masterVol" min="0" max="1" step="0.05" value="0.75">
-        <span style="font-size:0.78rem; color:var(--text-sub);">隨翻轉點數自動增減</span>
-      </div>
-    </div>
-
-    <div class="row" style="margin-top:6px;">
-      <button class="primary" style="flex:1;" onclick="loadPreset('kmb')">九巴多頁範例</button>
-      <button class="primary" style="flex:1;" onclick="loadPreset('ctb')">城巴多頁範例</button>
-    </div>
-  </div>
-</div>
-
-<script>
-// ================= 狀態與預設資料 =================
-let cols = 144, rows = 32;
-let soundEnabled = true;
-let audioCtx = null;
-
-let pages = [
-  { route: "968", routeWeight: "bold", line1: "元朗（西）", line2: "YUEN LONG (WEST)", mode: "static" },
-  { route: "968", routeWeight: "bold", line1: "經：大欖隧道、銅鑼灣", line2: "VIA TAI LAM TUNNEL", mode: "static" }
-];
-let currentPageIdx = 0;
-let scrollOffset = 0;
-let pageTimer = null;
-let scrollTimer = null;
-
-// 記錄上一幀嘅點陣狀態 (0 或 1)，用嚟精準計算每次有幾多粒 Flip-dot 轉動
-let prevGrid = new Uint8Array(cols * rows);
-
-// 離屏 Canvas 用於點陣字型取樣
-const offCanvas = document.createElement('canvas');
-const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-
-const canvas = document.getElementById('ledCanvas');
-const ctx = canvas.getContext('2d');
-
-// ================= Web Audio API 物理 Flip-dot 聲音合成器 =================
-function initAudio() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContext();
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-}
-
-/**
- * 根據實際翻轉嘅點數 (changedDots) 產生比例聲音
- * 少點數 -> 細聲、單薄清脆（似幾粒塑膠片拍打）
- * 多點數 -> 大聲、厚實連鎖「刷啦」聲（似成塊牌一齊翻轉）
- */
-function playFlipDotSound(changedDots) {
-  if (!soundEnabled || changedDots <= 0) return;
-  initAudio();
-
-  const master = parseFloat(document.getElementById('masterVol').value);
-  if (master <= 0.01) return;
-
-  const totalDots = cols * rows;
-  // 計算變動比例 (0 ~ 1)，用開方曲線令細微變動聽得清楚，大變動又唔會爆音
-  const ratio = Math.min(1, changedDots / (totalDots * 0.35));
-  const intensity = Math.pow(ratio, 0.55); 
-
-  // 最小音量 0.03（極少點數變動），最大音量 0.85（整頁大面積翻牌）
-  const gainLevel = (0.03 + intensity * 0.82) * master;
-
-  // 翻轉數量越多，機械連鎖反應時間越長 (由 18ms 到 95ms)
-  const duration = 0.018 + intensity * 0.077;
-  // 粒子密集度：少點數時有明顯顆粒感，多點數時變成密集刷聲
-  const clicksCount = Math.max(2, Math.min(45, Math.floor(changedDots / 12)));
-
-  const now = audioCtx.currentTime;
-  const sampleRate = audioCtx.sampleRate;
-  const bufferSize = Math.floor(sampleRate * duration);
-  const buffer = audioCtx.createBuffer(1, bufferSize, sampleRate);
-  const data = buffer.getChannelData(0);
-
-  // 生成隨機微脈衝序列，模擬一粒粒 Flip-dot 磁石翻轉撞擊金屬框嘅聲音
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = 0;
-  }
-
-  for (let c = 0; c < clicksCount; c++) {
-    // 隨時間分佈脈衝（模擬電流掃描逐列翻牌嘅物理延遲）
-    const pos = Math.floor((c / clicksCount) * (bufferSize * 0.75) + Math.random() * (bufferSize * 0.2));
-    if (pos < bufferSize) {
-      const amp = (0.5 + Math.random() * 0.5) * (1 - (pos / bufferSize) * 0.4);
-      // 每一粒翻牌都有一個極短嘅正負雙向機械撞擊波
-      data[pos] += amp;
-      if (pos + 1 < bufferSize) data[pos + 1] -= amp * 0.8;
-      if (pos + 2 < bufferSize) data[pos + 2] += amp * 0.4;
-    }
-  }
-
-  const noiseSource = audioCtx.createBufferSource();
-  noiseSource.buffer = buffer;
-
-  // 帶通濾波器：模擬塑膠翻牌片與鋁合金外框嘅共鳴頻率 (約 1800Hz - 3200Hz)
-  const bandpass = audioCtx.createBiquadFilter();
-  bandpass.type = 'bandpass';
-  bandpass.frequency.setValueAtTime(1900 + intensity * 900, now);
-  bandpass.Q.setValueAtTime(1.4 - intensity * 0.5, now);
-
-  // 高通濾波器：濾走低頻悶聲，保留清脆機械「嗒/刷」質感
-  const highpass = audioCtx.createBiquadFilter();
-  highpass.type = 'highpass';
-  highpass.frequency.setValueAtTime(750, now);
-
-  const gainNode = audioCtx.createGain();
-  gainNode.gain.setValueAtTime(gainLevel, now);
-  gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  noiseSource.connect(bandpass);
-  bandpass.connect(highpass);
-  highpass.connect(gainNode);
-  gainNode.connect(audioCtx.destination);
-
-  noiseSource.start(now);
-}
-
-// 點擊頁面任何地方自動解鎖瀏覽器音效限制
-document.body.addEventListener('pointerdown', () => {
-  if (soundEnabled) initAudio();
-}, { once: true });
-
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  const badge = document.getElementById('soundToggle');
-  const icon = document.getElementById('soundIcon');
-  const text = document.getElementById('soundText');
-  if (soundEnabled) {
-    initAudio();
-    badge.classList.add('active');
-    icon.textContent = '🔊';
-    text.textContent = '機械聲：開';
-    playFlipDotSound(120); // 試響一聲
-  } else {
-    badge.classList.remove('active');
-    icon.textContent = '🔇';
-    text.textContent = '機械聲：關';
-  }
-}
-
-// ================= 點陣字型渲染與像素比對 =================
-function computeGrid() {
-  offCanvas.width = cols;
-  offCanvas.height = rows;
-  offCtx.fillStyle = '#000';
-  offCtx.fillRect(0, 0, cols, rows);
-
-  const page = pages[currentPageIdx];
-  offCtx.fillStyle = '#fff';
-  offCtx.textBaseline = 'middle';
-
-  let routeWidth = 0;
-  const routeStr = page.route.trim();
-
-  // 1. 繪製右側/左側路線編號（採用香港標準右側或左側佈局，此處設於右側或左側皆可，預設右側仿九巴/城巴）
-  if (routeStr) {
-    const weight = page.routeWeight === 'bold' ? '900' : '600';
-    // 根據字數自動微調字體大細
-    const fontSize = routeStr.length <= 3 ? 26 : (routeStr.length === 4 ? 21 : 17);
-    offCtx.font = `${weight} ${fontSize}px "Arial Narrow", "Impact", sans-serif`;
-    offCtx.textAlign = 'right';
-    const measured = offCtx.measureText(routeStr).width;
-    routeWidth = Math.min(Math.ceil(measured) + 6, Math.floor(cols * 0.42));
-    offCtx.fillText(routeStr, cols - 2, rows / 2 + 1);
-  }
-
-  // 2. 繪製目的地文字區域
-  const textAreaWidth = cols - routeWidth - (routeStr ? 2 : 0);
-  if (textAreaWidth > 10) {
-    offCtx.save();
-    offCtx.beginPath();
-    offCtx.rect(0, 0, textAreaWidth, rows);
-    offCtx.clip();
-
-    const l1 = page.line1.trim();
-    const l2 = page.line2.trim();
-
-    if (l1 && l2) {
-      // 雙行模式：上行中文(15px)，下行英文/副行(11px)
-      drawTextLine(l1, 15, 9, textAreaWidth, page.mode === 'scroll', true);
-      drawTextLine(l2, 10, 24, textAreaWidth, page.mode === 'scroll', false);
-    } else if (l1 || l2) {
-      // 單行置中大字模式
-      const single = l1 || l2;
-      drawTextLine(single, 22, rows / 2 + 1, textAreaWidth, page.mode === 'scroll', true);
-    }
-    offCtx.restore();
-  }
-
-  // 讀取灰階並二值化為 0 / 1 點陣
-  const imgData = offCtx.getImageData(0, 0, cols, rows).data;
-  const newGrid = new Uint8Array(cols * rows);
-  let changedCount = 0;
-
-  for (let i = 0; i < cols * rows; i++) {
-    const brightness = imgData[i * 4]; // R 通道
-    const bit = brightness > 115 ? 1 : 0;
-    newGrid[i] = bit;
-    if (bit !== prevGrid[i]) {
-      changedCount++;
-    }
-  }
-
-  return { newGrid, changedCount };
-}
-
-function drawTextLine(text, fontSize, yCenter, areaWidth, isScroll, isBold) {
-  const weight = isBold ? 'bold' : 'normal';
-  offCtx.font = `${weight} ${fontSize}px "PingFang HK", "Microsoft JhengHei", "Arial", sans-serif`;
-  const textW = offCtx.measureText(text).width;
-
-  if (isScroll && textW > areaWidth - 2) {
-    offCtx.textAlign = 'left';
-    const loopW = textW + 24;
-    const x = areaWidth - (scrollOffset % loopW);
-    offCtx.fillText(text, x, yCenter);
-    offCtx.fillText(text, x + loopW, yCenter);
-  } else {
-    offCtx.textAlign = 'center';
-    // 若靜態文字過長，自動水平壓縮適應闊度
-    const maxW = areaWidth - 4;
-    if (textW > maxW) {
-      offCtx.fillText(text, areaWidth / 2, yCenter, maxW);
-    } else {
-      offCtx.fillText(text, areaWidth / 2, yCenter);
-    }
-  }
-}
-
-// ================= 畫面繪製與觸發聲音 =================
-function renderFrame(forceSound = false) {
-  const { newGrid, changedCount } = computeGrid();
-
-  // 只要有任意一粒點狀態改變，立即按變動數量播放 Flip-dot 機械聲！
-  if (changedCount > 0 || forceSound) {
-    const effectiveDots = changedCount > 0 ? changedCount : Math.floor(cols * rows * 0.25);
-    playFlipDotSound(effectiveDots);
-    document.getElementById('flipCounter').textContent = `上一次變動點數: ${changedCount} 粒`;
-  }
-
-  prevGrid = newGrid;
-
-  // 繪製真實物理點陣外觀
-  const dotPitch = 10;
-  const dotRadius = 3.9;
-  canvas.width = cols * dotPitch;
-  canvas.height = rows * dotPitch;
-
-  const panelType = document.getElementById('panelType').value;
-  let onColor, offColor, bgColor, glowColor;
-
-  switch (panelType) {
-    case 'amber':
-      bgColor = '#09090b'; offColor = '#1c1917'; onColor = '#fbbf24'; glowColor = 'rgba(251, 191, 36, 0.45)';
-      break;
-    case 'white':
-      bgColor = '#090a0d'; offColor = '#1b1e24'; onColor = '#f8fafc'; glowColor = 'rgba(248, 250, 252, 0.4)';
-      break;
-    case 'gorba':
-      bgColor = '#1a2e22'; offColor = '#233b2c'; onColor = '#a3e635'; glowColor = 'rgba(163, 230, 53, 0.2)';
-      break;
-    case 'flipdot':
-    default:
-      bgColor = '#0c0d0e'; offColor = '#1d201d'; onColor = '#d9f938'; glowColor = 'rgba(217, 249, 56, 0.25)';
-      break;
-  }
-
-  ctx.fillStyle = bgColor;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const isOn = newGrid[y * cols + x] === 1;
-      const cx = x * dotPitch + dotPitch / 2;
-      const cy = y * dotPitch + dotPitch / 2;
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
-      ctx.fillStyle = isOn ? onColor : offColor;
-      ctx.fill();
-
-      // Flip-dot 圓盤立體高光反光邊緣
-      if (panelType === 'flipdot' && isOn) {
-        ctx.beginPath();
-        ctx.arc(cx - 0.8, cy - 0.8, dotRadius * 0.55, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        ctx.fill();
-      }
-    }
-  }
-}
-
-// ================= 分頁與定時器控制 =================
-function renderTabs() {
-  const container = document.getElementById('pageTabs');
-  container.innerHTML = '';
-  pages.forEach((p, idx) => {
-    const btn = document.createElement('div');
-    btn.className = 'page-tab' + (idx === currentPageIdx ? ' active' : '');
-    btn.textContent = `第 ${idx + 1} 頁 (${p.route || '無編號'})`;
-    btn.onclick = () => switchPage(idx);
-    container.appendChild(btn);
-  });
-
-  const cur = pages[currentPageIdx];
-  document.getElementById('routeInput').value = cur.route;
-  document.getElementById('routeWeight').value = cur.routeWeight;
-  document.getElementById('line1Input').value = cur.line1;
-  document.getElementById('line2Input').value = cur.line2;
-  document.getElementById('modeSelect').value = cur.mode;
-
-  const statusText = pages.length > 1
-    ? `第 ${currentPageIdx + 1} / ${pages.length} 頁 (自動轉頁中)`
-    : `第 1 / 1 頁 (單頁顯示)`;
-  document.getElementById('pageIndicator').textContent = statusText;
-}
-
-function switchPage(idx) {
-  currentPageIdx = idx;
-  scrollOffset = 0;
-  renderTabs();
-  renderFrame(false); // 轉頁時會自動偵測像素變化並按變化量發聲！
-}
-
-function updateCurrentPage() {
-  const cur = pages[currentPageIdx];
-  cur.route = document.getElementById('routeInput').value;
-  cur.routeWeight = document.getElementById('routeWeight').value;
-  cur.line1 = document.getElementById('line1Input').value;
-  cur.line2 = document.getElementById('line2Input').value;
-  cur.mode = document.getElementById('modeSelect').value;
-  renderTabs();
-  renderFrame(false);
-}
-
-function addPage() {
-  const cur = pages[currentPageIdx];
-  pages.push({
-    route: cur.route,
-    routeWeight: cur.routeWeight,
-    line1: "經：中環、金鐘、灣仔",
-    line2: "VIA CENTRAL & WAN CHAI",
-    mode: "static"
-  });
-  switchPage(pages.length - 1);
-  updateTimer();
-}
-
-function deletePage() {
-  if (pages.length <= 1) return;
-  pages.splice(currentPageIdx, 1);
-  currentPageIdx = Math.max(0, currentPageIdx - 1);
-  switchPage(currentPageIdx);
-  updateTimer();
-}
-
-function changeResolution() {
-  const val = document.getElementById('resSelect').value.split('x');
-  cols = parseInt(val[0], 10);
-  rows = parseInt(val[1], 10);
-  prevGrid = new Uint8Array(cols * rows);
-  renderFrame(true);
-}
-
-function forceManualFlip() {
-  // 模擬整塊牌清零再重新翻轉一次
-  prevGrid.fill(0);
-  renderFrame(true);
-}
-
-function updateTimer() {
-  const sec = parseFloat(document.getElementById('intervalRange').value);
-  document.getElementById('intervalVal').textContent = sec.toFixed(1) + 's';
-
-  if (pageTimer) clearInterval(pageTimer);
-  pageTimer = setInterval(() => {
-    if (pages.length > 1) {
-      const nextIdx = (currentPageIdx + 1) % pages.length;
-      switchPage(nextIdx);
-    }
-  }, sec * 1000);
-}
-
-// 走馬燈定時器（每次捲動 2 像素，觸發細微連貫機械翻轉聲）
-setInterval(() => {
-  const cur = pages[currentPageIdx];
-  if (cur && cur.mode === 'scroll') {
-    scrollOffset += 2;
-    renderFrame(false);
-  }
-}, 90);
-
-function loadPreset(type) {
-  if (type === 'kmb') {
-    pages = [
-      { route: "101", routeWeight: "bold", line1: "堅尼地城", line2: "KENNEDY TOWN", mode: "static" },
-      { route: "101", routeWeight: "bold", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", mode: "static" },
-      { route: "101", routeWeight: "bold", line1: "八達通及電子支付適用", line2: "OCTOPUS & E-PAYMENT", mode: "static" }
-    ];
-  } else if (type === 'ctb') {
-    pages = [
-      { route: "681", routeWeight: "bold", line1: "中環（香港站）", line2: "CENTRAL (HONG KONG STATION)", mode: "static" },
-      { route: "681", routeWeight: "bold", line1: "經：東區海底隧道、灣仔", line2: "VIA EASTERN HARBOUR CROSSING", mode: "static" }
-    ];
-  }
-  currentPageIdx = 0;
-  scrollOffset = 0;
-  renderTabs();
-  renderFrame(false);
-  updateTimer();
-}
-
-// 初始化啟動
-renderTabs();
-renderFrame(false);
-updateTimer();
-</script>
-</body>
-</html>
-
   .mode-btn:hover { background: #333a46; }
   .mode-btn.active { background: var(--accent); color: #000; border-color: var(--accent); box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); }
   .mode-btn.hd-active { background: var(--blue-accent); color: #000; border-color: var(--blue-accent); box-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }
@@ -1721,53 +1168,94 @@ function playControlKeyBeep(freq = 1650, dur = 0.045) {
   osc.stop(now + dur);
 }
 
-function playTransitionSound(tech, speedMult = 1.0) {
+let lastSoundGridSnapshot = null;
+
+function countGridChangedDots(newGrid) {
+  if (!newGrid || !newGrid.length) return 0;
+  const h = newGrid.length;
+  const w = newGrid[0].length;
+  if (!lastSoundGridSnapshot || lastSoundGridSnapshot.length !== h || lastSoundGridSnapshot[0].length !== w) {
+    lastSoundGridSnapshot = newGrid.map(r => [...r]);
+    let initOn = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (newGrid[y][x]) initOn++;
+    return initOn;
+  }
+  let diff = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (lastSoundGridSnapshot[y][x] !== newGrid[y][x]) diff++;
+      lastSoundGridSnapshot[y][x] = newGrid[y][x];
+    }
+  }
+  return diff;
+}
+
+function playDynamicFlipDotSound(changedDots, totalDots, speedMult = 1.0) {
+  if (!document.getElementById("soundEnableChk")?.checked) return;
+  if (changedDots <= 0) return;
+  unlockAudioContext();
+  if (!audioCtx) return;
+
+  const ratio = Math.min(1.0, changedDots / Math.max(40, totalDots * 0.30));
+  const intensity = Math.pow(ratio, 0.52);
+  const gainLevel = 0.025 + intensity * 0.32;
+  const totalDur = Math.min(1.1, Math.max(0.022, (0.045 + intensity * 0.36) / Math.max(0.5, speedMult)));
+  const clicks = Math.max(2, Math.min(50, Math.floor(changedDots / 10)));
+
+  const now = audioCtx.currentTime;
+  const bufferSize = Math.max(64, Math.floor(audioCtx.sampleRate * totalDur));
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  for (let c = 0; c < clicks; c++) {
+    const pos = Math.floor((c / clicks) * (bufferSize * 0.78) + Math.random() * (bufferSize * 0.18));
+    if (pos < bufferSize) {
+      const amp = (0.55 + Math.random() * 0.45) * (1 - (pos / bufferSize) * 0.35);
+      data[pos] += amp;
+      if (pos + 1 < bufferSize) data[pos + 1] -= amp * 0.85;
+      if (pos + 2 < bufferSize) data[pos + 2] += amp * 0.45;
+    }
+  }
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(1950 + intensity * 850, now);
+  filter.Q.setValueAtTime(1.5 - intensity * 0.4, now);
+
+  const highpass = audioCtx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.setValueAtTime(750, now);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(gainLevel, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + totalDur);
+
+  noise.connect(filter);
+  filter.connect(highpass);
+  highpass.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(now);
+}
+
+function playTransitionSound(tech, speedMult = 1.0, forcedChangedDots = null) {
   if (!document.getElementById("soundEnableChk")?.checked) return;
   unlockAudioContext();
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
 
   if (tech === "flipdot" || tech === "hybridblind") {
-    // Flip-Dot 磁翻板「沙沙沙/啪啪啪」機械掃描翻片聲
-    const totalDur = Math.min(1.4, Math.max(0.22, 0.42 / speedMult));
-    const bufferSize = Math.floor(audioCtx.sampleRate * totalDur);
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    // 模擬一排排磁片依次翻轉的脈衝噪聲
-    const clickRate = 110 * speedMult;
-    for (let i = 0; i < bufferSize; i++) {
-      const t = i / audioCtx.sampleRate;
-      const env = Math.sin((t / totalDur) * Math.PI);
-      const pulse = Math.sin(2 * Math.PI * clickRate * t) > 0.35 ? 1.0 : 0.25;
-      data[i] = (Math.random() * 2 - 1) * env * pulse;
-    }
-
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(2400, now);
-    filter.Q.setValueAtTime(1.8, now);
-
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + totalDur);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(audioCtx.destination);
-    noise.start(now);
-
+    const totalDots = signWidth * signHeight;
+    const dots = forcedChangedDots !== null ? forcedChangedDots : Math.floor(totalDots * 0.25);
+    playDynamicFlipDotSound(dots, totalDots, speedMult);
     if (tech === "hybridblind") {
       playRollerMotorSound(now, Math.min(1.5, 0.55 / speedMult));
     }
   } else if (tech === "fullblind") {
-    // 全捲動布牌電動捲軸摩打聲
     playRollerMotorSound(now, Math.min(1.5, 0.55 / speedMult));
   } else {
-    // LED / Gorba LCD 控制機確認雙響「嗶-嗶」聲
     playControlKeyBeep(1480, 0.055);
     setTimeout(() => playControlKeyBeep(1960, 0.075), 65);
   }
@@ -4487,8 +3975,12 @@ function buildSignMatrix(overrideMarqueeStep = null, customDims = null) {
 function renderSign() {
   const grid = buildSignMatrix();
   const tech = document.getElementById("ledColor").value;
+  const changedDots = countGridChangedDots(grid);
 
   if (tech === "flipdot" || tech === "hybridblind") {
+    if (changedDots > 0) {
+      playDynamicFlipDotSound(changedDots, signWidth * signHeight, getFlipSpeedMultiplier());
+    }
     syncFlipDotTarget(grid);
   } else if (tech === "gorba") {
     syncGorbaTarget(grid);
@@ -4810,38 +4302,129 @@ function drawCurrentCanvasFrame(overrideGrid = null) {
   applyWindshieldOverlay(ctx, canvasW, canvasH);
 }
 
-// ==================== 更真實嘅「城巴 666 混合布牌」左半邊膠布纖維＋捲軸光影渲染 ====================
+// ==================== 完全重整：真車布牌箱實體外觀（雙金屬捲軸、膠布垂墜波浪褶痕、燈管漫射光、防水膠框） ====================
 function getBlindClothPalette(theme) {
-  if (theme === "ctb_green") return { base: "#122b20", rollerDark: "#06100b", rollerLight: "rgba(255,255,255,0.11)", text: "#f8fafc" };
-  if (theme === "express_red") return { base: "#6e1116", rollerDark: "#2b0507", rollerLight: "rgba(255,255,255,0.13)", text: "#ffffff" };
-  // 城巴 666 真車深炭黑厚膠布
-  return { base: "#181a1f", rollerDark: "#07080a", rollerLight: "rgba(255,255,255,0.09)", text: "#f4f6f8" };
+  if (theme === "ctb_green") {
+    return {
+      base: "#0f291e",
+      midTone: "#163829",
+      rollerDark: "#030a07",
+      tubeGlow: "rgba(235, 255, 242, 0.16)",
+      text: "#f8fafc",
+      inkBleed: "rgba(248, 250, 252, 0.22)"
+    };
+  }
+  if (theme === "express_red") {
+    return {
+      base: "#691015",
+      midTone: "#80151b",
+      rollerDark: "#240305",
+      tubeGlow: "rgba(255, 238, 225, 0.18)",
+      text: "#ffffff",
+      inkBleed: "rgba(255, 255, 255, 0.25)"
+    };
+  }
+  // 城巴 666 富豪奧林比克真車深啞黑膠布
+  return {
+    base: "#14161a",
+    midTone: "#1c1f25",
+    rollerDark: "#040507",
+    tubeGlow: "rgba(255, 250, 232, 0.14)",
+    text: "#f3f5f8",
+    inkBleed: "rgba(243, 245, 248, 0.20)"
+  };
 }
 
-function drawClothRollerAndWeave(ctx, x, y, w, h, clothPal) {
-  // 1. 膠布底色
-  ctx.fillStyle = clothPal.base;
+function drawRealisticRollerBox(ctx, x, y, w, h, clothPal) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+
+  // 1. 膠布底色漸變（模擬布牌箱內置光管從中央向外擴散的實物亮度）
+  const baseGrad = ctx.createRadialGradient(
+    x + w * 0.5, y + h * 0.5, Math.min(w, h) * 0.08,
+    x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.72
+  );
+  baseGrad.addColorStop(0, clothPal.midTone);
+  baseGrad.addColorStop(1, clothPal.base);
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(x, y, w, h);
 
-  // 2. 細緻帆布經緯織紋 (模擬真實巴士塑膠帆布質感)
-  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
-  for (let py = y; py < y + h; py += 4) {
+  // 2. 細密塗層塑膠帆布經緯織紋
+  ctx.fillStyle = "rgba(255, 255, 255, 0.022)";
+  for (let py = y; py < y + h; py += 3) {
     ctx.fillRect(x, py, w, 1);
   }
-  ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
-  for (let px = x; px < x + w; px += 4) {
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  for (let px = x; px < x + w; px += 3) {
     ctx.fillRect(px, y, 1, h);
   }
 
-  // 3. 上下捲軸圓弧壓影與中央玻璃燈管漫射光
-  const rollerGrad = ctx.createLinearGradient(0, y, 0, y + h);
-  rollerGrad.addColorStop(0.0, clothPal.rollerDark);
-  rollerGrad.addColorStop(0.11, "rgba(0,0,0,0)");
-  rollerGrad.addColorStop(0.45, clothPal.rollerLight);
-  rollerGrad.addColorStop(0.89, "rgba(0,0,0,0)");
-  rollerGrad.addColorStop(1.0, clothPal.rollerDark);
-  ctx.fillStyle = rollerGrad;
-  ctx.fillRect(x, y, w, h);
+  // 3. 真車布捲常見的垂直張力微波浪褶痕（布料上下拉緊時的自然凹凸反光）
+  const waveCount = Math.max(3, Math.floor(w / 95));
+  for (let i = 0; i < waveCount; i++) {
+    const wx = x + (w / waveCount) * (i + 0.35);
+    const ww = Math.max(18, w / (waveCount * 2.2));
+    const crease = ctx.createLinearGradient(wx - ww, 0, wx + ww, 0);
+    crease.addColorStop(0, "rgba(0,0,0,0)");
+    crease.addColorStop(0.45, "rgba(255,255,255,0.032)");
+    crease.addColorStop(0.55, "rgba(0,0,0,0.09)");
+    crease.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = crease;
+    ctx.fillRect(wx - ww, y, ww * 2, h);
+  }
+
+  // 4. 上下兩條真實圓柱形金屬捲布軸心（Roller Bars）與捲入陰影
+  const rollerH = Math.max(9, Math.round(h * 0.085));
+  const topShadow = ctx.createLinearGradient(0, y, 0, y + rollerH * 2.4);
+  topShadow.addColorStop(0, "#020304");
+  topShadow.addColorStop(0.38, clothPal.rollerDark);
+  topShadow.addColorStop(0.45, "rgba(180, 190, 205, 0.22)"); // 捲軸金屬邊緣反光線
+  topShadow.addColorStop(0.55, "rgba(0, 0, 0, 0.65)");
+  topShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(x, y, w, rollerH * 2.4);
+
+  const botShadow = ctx.createLinearGradient(0, y + h - rollerH * 2.4, 0, y + h);
+  botShadow.addColorStop(0, "rgba(0, 0, 0, 0)");
+  botShadow.addColorStop(0.45, "rgba(0, 0, 0, 0.65)");
+  botShadow.addColorStop(0.55, "rgba(180, 190, 205, 0.20)");
+  botShadow.addColorStop(0.62, clothPal.rollerDark);
+  botShadow.addColorStop(1, "#020304");
+  ctx.fillStyle = botShadow;
+  ctx.fillRect(x, y + h - rollerH * 2.4, w, rollerH * 2.4);
+
+  // 5. 箱內光管中央水平暖白漫射光帶
+  const tubeBand = ctx.createLinearGradient(0, y + h * 0.22, 0, y + h * 0.78);
+  tubeBand.addColorStop(0, "rgba(255,255,255,0)");
+  tubeBand.addColorStop(0.5, clothPal.tubeGlow);
+  tubeBand.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = tubeBand;
+  ctx.fillRect(x, y + h * 0.22, w, h * 0.56);
+
+  // 6. 布牌視窗內凹黑色橡膠防水膠邊框（Rubber Gasket Bezel）
+  ctx.strokeStyle = "#060709";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+
+  ctx.restore();
+}
+
+function drawScreenPrintedClothText(ctx, text, x, y, maxW, fontSpec, fillStyle, bleedStyle) {
+  ctx.save();
+  ctx.font = fontSpec;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // 絲網印刷白漆在黑膠布上的微滲光底層
+  ctx.fillStyle = bleedStyle || "rgba(255,255,255,0.18)";
+  ctx.fillText(text, x + 0.7, y + 0.7, maxW);
+  ctx.fillStyle = fillStyle;
+  ctx.fillText(text, x, y, maxW);
+  ctx.restore();
 }
 
 function renderHybridBlindLeftCloth(ctx, canvasH) {
@@ -4851,89 +4434,76 @@ function renderHybridBlindLeftCloth(ctx, canvasH) {
   const logoText = document.getElementById("blindLogoInput").value.trim();
   const clothPal = getBlindClothPalette(document.getElementById("blindThemeSelect").value);
 
-  drawClothRollerAndWeave(ctx, 0, 0, leftW, canvasH, clothPal);
+  drawRealisticRollerBox(ctx, 0, 0, leftW, canvasH, clothPal);
 
+  const innerMarginX = Math.max(10, Math.round(leftW * 0.045));
+  const innerMarginY = Math.max(8, Math.round(canvasH * 0.065));
   let topBandH = 0;
+
   if (logoText.length > 0) {
-    topBandH = Math.round(canvasH * 0.25);
-    const barMarginX = Math.max(8, Math.round(leftW * 0.04));
-    const barMarginY = Math.max(4, Math.round(canvasH * 0.03));
-    const barW = leftW - barMarginX * 2;
-    const barH = topBandH - barMarginY;
-    const rad = Math.max(5, Math.round(barH * 0.28));
+    topBandH = Math.round(canvasH * 0.23);
+    const barW = leftW - innerMarginX * 2;
+    const barH = Math.max(14, topBandH - innerMarginY * 0.6);
+    const barY = innerMarginY;
+    const rad = Math.max(3, Math.round(barH * 0.18));
 
-    ctx.fillStyle = "#facc15";
+    // 真實城巴 666 絲印黃色長條底徽章（非卡通漸變）
+    ctx.fillStyle = "#eab308";
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(barMarginX, barMarginY, barW, barH, rad);
-    else ctx.rect(barMarginX, barMarginY, barW, barH);
+    if (ctx.roundRect) ctx.roundRect(innerMarginX, barY, barW, barH, rad);
+    else ctx.rect(innerMarginX, barY, barW, barH);
     ctx.fill();
 
-    // 黃牌塑膠微反光
-    const badgeGlare = ctx.createLinearGradient(0, barMarginY, 0, barMarginY + barH);
-    badgeGlare.addColorStop(0, "rgba(255,255,255,0.35)");
-    badgeGlare.addColorStop(0.5, "rgba(255,255,255,0)");
-    ctx.fillStyle = badgeGlare;
-    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    ctx.fillStyle = "#b91c1c";
+    ctx.fillStyle = "#991b1b";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const logoFontSize = Math.max(11, Math.round(barH * 0.72));
+    const logoFontSize = Math.max(10, Math.round(barH * 0.70));
     ctx.font = `900 ${logoFontSize}px "Arial Black", "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    ctx.fillText(logoText, leftW / 2, barMarginY + barH * 0.54, barW * 0.92);
+    ctx.fillText(logoText, leftW / 2, barY + barH * 0.53, barW * 0.90);
   }
 
-  const destTop = topBandH + Math.round(canvasH * 0.02);
-  const destH = canvasH - destTop - Math.round(canvasH * 0.03);
-  const padX = Math.max(10, Math.round(leftW * 0.05));
-  const maxTextW = leftW - padX * 2;
+  const destTop = (logoText.length > 0 ? (innerMarginY + topBandH) : innerMarginY) + 2;
+  const destH = canvasH - destTop - innerMarginY;
+  const maxTextW = leftW - innerMarginX * 2.2;
 
   const drawClothContent = (l1, l2, l3, offsetY) => {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, destTop, leftW, destH);
+    ctx.rect(innerMarginX, destTop, leftW - innerMarginX * 2, destH);
     ctx.clip();
 
     const hasL1 = (l1 || "").trim().length > 0;
     const hasL2 = (l2 || "").trim().length > 0;
     const hasL3 = (l3 || "").trim().length > 0;
 
-    ctx.fillStyle = clothPal.text;
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 2;
-    ctx.shadowOffsetY = 1;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    // 城巴 666 真車布牌特徵：厚實港式楷書／黑體中文配窄身全大楷英文
     const zhFam = getEffectiveZhFontFamily('"DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", serif');
-    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Helvetica Neue", Arial, sans-serif');
+    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif');
     const zhW = getEffectivePageWeight("zh", page);
     const enW = getEffectivePageWeight("en", page);
 
     if (hasL1 && hasL2 && hasL3) {
-      const zhFontPx = Math.max(14, Math.round(destH * 0.42));
+      const zhFontPx = Math.max(14, Math.round(destH * 0.43));
       const en1FontPx = Math.max(9, Math.round(destH * 0.19));
       const en2FontPx = Math.max(9, Math.round(destH * 0.19));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.30 + offsetY, maxTextW);
-      ctx.font = `${enW} ${en1FontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.65 + offsetY, maxTextW);
-      ctx.font = `${enW} ${en2FontPx}px ${enFam}`;
-      ctx.fillText(l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.29 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.64 + offsetY, maxTextW, `${enW} ${en1FontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
+      drawScreenPrintedClothText(ctx, l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW, `${enW} ${en2FontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
     } else if (hasL1 && hasL2) {
-      const zhFontPx = Math.max(16, Math.round(destH * 0.54));
+      const zhFontPx = Math.max(16, Math.round(destH * 0.56));
       const enFontPx = Math.max(10, Math.round(destH * 0.24));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.38 + offsetY, maxTextW);
-      ctx.font = `${enW} ${enFontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.37 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
     } else if (hasL1) {
-      const zhFontPx = Math.max(20, Math.round(destH * 0.72));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.52 + offsetY, maxTextW);
+      const zhFontPx = Math.max(20, Math.round(destH * 0.74));
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
     } else if (hasL2) {
       const enFontPx = Math.max(14, Math.round(destH * 0.42));
-      ctx.font = `${enW} ${enFontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.52 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
     }
     ctx.restore();
   };
@@ -4947,61 +4517,64 @@ function renderHybridBlindLeftCloth(ctx, canvasH) {
   }
 }
 
-// ==================== 更真實嘅「新巴 VA23 / 城巴 / 中巴全捲動布牌」渲染 ====================
+// ==================== 完全重整：新巴 VA23 / 城巴 / 中巴「全捲動布牌」真車雙布捲箱結構 ====================
 function getFullBlindThemeColors(theme) {
   if (theme === "ctb_full") {
     return {
       brandType: "ctb",
-      destBg: "#132c21",
-      destText: "#ffffff",
-      numBoxBg: "#0d1f17",
-      numText: "#facc15",
-      dividerColor: "#334155"
+      destBg: "#0f291e",
+      destMid: "#163829",
+      destText: "#f8fafc",
+      numBoxBg: "#0b1e16",
+      numBoxMid: "#112b20",
+      numText: "#facc15"
     };
   }
   if (theme === "cmb_classic") {
     return {
       brandType: "none",
-      destBg: "#141518",
+      destBg: "#111215",
+      destMid: "#191b20",
       destText: "#f8fafc",
-      numBoxBg: "#0f1013",
-      numText: "#f8fafc",
-      dividerColor: "#2e323b"
+      numBoxBg: "#0d0e11",
+      numBoxMid: "#14161a",
+      numText: "#f8fafc"
     };
   }
   if (theme === "red_express") {
     return {
       brandType: "nwfb",
-      destBg: "#7f1d1d",
+      destBg: "#691015",
+      destMid: "#82151b",
       destText: "#ffffff",
       numBoxBg: "#450a0a",
-      numText: "#fde047",
-      dividerColor: "#991b1b"
+      numBoxMid: "#5c0e0e",
+      numText: "#fde047"
     };
   }
-  // 預設：新巴 VA23 利蘭奧林比克全布牌（真實炭灰膠布＋新巴橙綠波浪標誌）
+  // 預設：新巴 VA23 利蘭奧林比克全布牌（真實炭黑啞光膠布＋新巴標誌布頭＋右側獨立白字數字捲軸）
   return {
     brandType: "nwfb",
-    destBg: "#22252b",
+    destBg: "#181a1f",
+    destMid: "#22252c",
     destText: "#f8fafc",
-    numBoxBg: "#17191e",
-    numText: "#f8fafc",
-    dividerColor: "#3b404a"
+    numBoxBg: "#121418",
+    numBoxMid: "#1a1d23",
+    numText: "#f8fafc"
   };
 }
 
 function drawNwfbWaveLogo(ctx, x, y, w, h) {
   ctx.save();
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#f8fafc";
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(4, h * 0.16));
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(3, h * 0.14));
   else ctx.rect(x, y, w, h);
   ctx.fill();
   ctx.clip();
 
-  // 左側新巴橙色斜切波浪＋綠色波浪
-  const leftMarkW = Math.min(h * 1.35, w * 0.34);
-  ctx.fillStyle = "#f97316";
+  const leftMarkW = Math.min(h * 1.32, w * 0.33);
+  ctx.fillStyle = "#ea580c";
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + leftMarkW * 0.85, y);
@@ -5010,7 +4583,7 @@ function drawNwfbWaveLogo(ctx, x, y, w, h) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = "#16a34a";
+  ctx.fillStyle = "#15803d";
   ctx.beginPath();
   ctx.moveTo(x + leftMarkW * 0.65, y + h);
   ctx.quadraticCurveTo(x + leftMarkW * 0.85, y + h * 0.45, x + leftMarkW * 1.15, y + h * 0.35);
@@ -5018,15 +4591,14 @@ function drawNwfbWaveLogo(ctx, x, y, w, h) {
   ctx.closePath();
   ctx.fill();
 
-  // 右側「新巴 FIRST BUS」字樣
   const textCenterX = x + leftMarkW + (w - leftMarkW) * 0.5;
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = "#0f172a";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `900 ${Math.max(10, Math.round(h * 0.48))}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
   ctx.fillText("新巴", textCenterX, y + h * 0.36, (w - leftMarkW) * 0.9);
-  ctx.fillStyle = "#ea580c";
-  ctx.font = `900 ${Math.max(7, Math.round(h * 0.28))}px "Arial Black", sans-serif`;
+  ctx.fillStyle = "#c2410c";
+  ctx.font = `900 ${Math.max(7, Math.round(h * 0.27))}px "Arial Black", sans-serif`;
   ctx.fillText("FIRST BUS", textCenterX, y + h * 0.76, (w - leftMarkW) * 0.92);
 
   ctx.restore();
@@ -5034,8 +4606,9 @@ function drawNwfbWaveLogo(ctx, x, y, w, h) {
 
 function renderFullBlindDisplay(ctx, canvasW, canvasH) {
   const splitCol = getFullBlindSplitCol();
-  const leftW = splitCol * dotPitch;
-  const rightX = leftW;
+  const dividerW = 10;
+  const leftW = splitCol * dotPitch - Math.floor(dividerW / 2);
+  const rightX = leftW + dividerW;
   const rightW = canvasW - rightX;
 
   const page = signPages[activePageIdx] || signPages[0];
@@ -5044,89 +4617,76 @@ function renderFullBlindDisplay(ctx, canvasW, canvasH) {
   const digitSlots = parseInt(document.getElementById("fullBlindDigitsSelect").value) || 3;
   const routeStr = (document.getElementById("routeInput").value || "").trim().toUpperCase();
 
-  // 左半邊膠布
-  drawClothRollerAndWeave(ctx, 0, 0, leftW, canvasH, {
+  // 1. 左側獨立地點布牌箱
+  drawRealisticRollerBox(ctx, 0, 0, leftW, canvasH, {
     base: colors.destBg,
-    rollerDark: "rgba(0,0,0,0.75)",
-    rollerLight: "rgba(255,255,255,0.08)",
+    midTone: colors.destMid,
+    rollerDark: "#030405",
+    tubeGlow: "rgba(255, 250, 235, 0.13)",
     text: colors.destText
   });
 
+  const innerMarginX = Math.max(10, Math.round(leftW * 0.045));
+  const innerMarginY = Math.max(8, Math.round(canvasH * 0.065));
   let topBandH = 0;
+
   if (colors.brandType === "nwfb") {
-    topBandH = Math.round(canvasH * 0.25);
-    const bx = Math.max(8, Math.round(leftW * 0.04));
-    const by = Math.max(4, Math.round(canvasH * 0.03));
-    drawNwfbWaveLogo(ctx, bx, by, leftW - bx * 2, topBandH - by);
+    topBandH = Math.round(canvasH * 0.23);
+    drawNwfbWaveLogo(ctx, innerMarginX, innerMarginY, leftW - innerMarginX * 2, Math.max(14, topBandH - innerMarginY * 0.6));
   } else if (colors.brandType === "ctb") {
-    topBandH = Math.round(canvasH * 0.25);
-    const bx = Math.max(8, Math.round(leftW * 0.04));
-    const by = Math.max(4, Math.round(canvasH * 0.03));
-    const bw = leftW - bx * 2;
-    const bh = topBandH - by;
-    ctx.fillStyle = "#facc15";
+    topBandH = Math.round(canvasH * 0.23);
+    const bw = leftW - innerMarginX * 2;
+    const bh = Math.max(14, topBandH - innerMarginY * 0.6);
+    ctx.fillStyle = "#eab308";
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, Math.max(5, bh * 0.25));
-    else ctx.rect(bx, by, bw, bh);
+    if (ctx.roundRect) ctx.roundRect(innerMarginX, innerMarginY, bw, bh, Math.max(3, bh * 0.18));
+    else ctx.rect(innerMarginX, innerMarginY, bw, bh);
     ctx.fill();
-    ctx.fillStyle = "#b91c1c";
+    ctx.fillStyle = "#991b1b";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `900 ${Math.max(11, Math.round(bh * 0.72))}px "Arial Black", "PingFang HK", sans-serif`;
-    ctx.fillText("CITYBUS 城巴", leftW / 2, by + bh * 0.54, bw * 0.92);
+    ctx.font = `900 ${Math.max(10, Math.round(bh * 0.70))}px "Arial Black", "PingFang HK", sans-serif`;
+    ctx.fillText("CITYBUS 城巴", leftW / 2, innerMarginY + bh * 0.53, bw * 0.90);
   }
 
-  const destTop = topBandH + Math.round(canvasH * 0.02);
-  const destH = canvasH - destTop - Math.round(canvasH * 0.03);
-  const padX = Math.max(10, Math.round(leftW * 0.05));
-  const maxTextW = leftW - padX * 2;
+  const destTop = (colors.brandType !== "none" ? (innerMarginY + topBandH) : innerMarginY) + 2;
+  const destH = canvasH - destTop - innerMarginY;
+  const maxTextW = leftW - innerMarginX * 2.2;
 
   const drawLeftDestText = (l1, l2, l3, offsetY) => {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, destTop, leftW, destH);
+    ctx.rect(innerMarginX, destTop, leftW - innerMarginX * 2, destH);
     ctx.clip();
 
     const hasL1 = (l1 || "").trim().length > 0;
     const hasL2 = (l2 || "").trim().length > 0;
     const hasL3 = (l3 || "").trim().length > 0;
 
-    ctx.fillStyle = colors.destText;
-    ctx.shadowColor = "rgba(0,0,0,0.75)";
-    ctx.shadowBlur = 2;
-    ctx.shadowOffsetY = 1;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
     const zhFam = getEffectiveZhFontFamily('"PingFang HK", "Microsoft JhengHei", "Heiti TC", sans-serif');
-    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Helvetica Neue", Arial, sans-serif');
+    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif');
     const zhW = getEffectivePageWeight("zh", page);
     const enW = getEffectivePageWeight("en", page);
+    const bleed = "rgba(255,255,255,0.18)";
 
     if (hasL1 && hasL2 && hasL3) {
-      const zhFontPx = Math.max(14, Math.round(destH * 0.42));
+      const zhFontPx = Math.max(14, Math.round(destH * 0.43));
       const en1FontPx = Math.max(9, Math.round(destH * 0.19));
       const en2FontPx = Math.max(9, Math.round(destH * 0.19));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.30 + offsetY, maxTextW);
-      ctx.font = `${enW} ${en1FontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.65 + offsetY, maxTextW);
-      ctx.font = `${enW} ${en2FontPx}px ${enFam}`;
-      ctx.fillText(l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.29 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.64 + offsetY, maxTextW, `${enW} ${en1FontPx}px ${enFam}`, colors.destText, bleed);
+      drawScreenPrintedClothText(ctx, l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW, `${enW} ${en2FontPx}px ${enFam}`, colors.destText, bleed);
     } else if (hasL1 && hasL2) {
-      const zhFontPx = Math.max(16, Math.round(destH * 0.54));
+      const zhFontPx = Math.max(16, Math.round(destH * 0.56));
       const enFontPx = Math.max(10, Math.round(destH * 0.24));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.38 + offsetY, maxTextW);
-      ctx.font = `${enW} ${enFontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.37 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, colors.destText, bleed);
     } else if (hasL1) {
-      const zhFontPx = Math.max(20, Math.round(destH * 0.72));
-      ctx.font = `${zhW} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1, leftW / 2, destTop + destH * 0.52 + offsetY, maxTextW);
+      const zhFontPx = Math.max(20, Math.round(destH * 0.74));
+      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
     } else if (hasL2) {
       const enFontPx = Math.max(14, Math.round(destH * 0.42));
-      ctx.font = `${enW} ${enFontPx}px ${enFam}`;
-      ctx.fillText(l2, leftW / 2, destTop + destH * 0.52 + offsetY, maxTextW);
+      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, colors.destText, bleed);
     }
     ctx.restore();
   };
@@ -5139,19 +4699,30 @@ function renderFullBlindDisplay(ctx, canvasW, canvasH) {
     drawLeftDestText(page.line1, page.line2, page.line3 || "", 0);
   }
 
-  // 右半邊獨立數字布捲
-  drawClothRollerAndWeave(ctx, rightX, 0, rightW, canvasH, {
+  // 2. 中央車身金屬隔柱（分隔地點布箱與路線號碼布箱）
+  const pillarGrad = ctx.createLinearGradient(leftW, 0, rightX, 0);
+  pillarGrad.addColorStop(0, "#090a0d");
+  pillarGrad.addColorStop(0.35, "#262b34");
+  pillarGrad.addColorStop(0.65, "#1a1e24");
+  pillarGrad.addColorStop(1, "#07080a");
+  ctx.fillStyle = pillarGrad;
+  ctx.fillRect(leftW, 0, dividerW, canvasH);
+
+  // 3. 右側獨立路線號碼布牌箱
+  drawRealisticRollerBox(ctx, rightX, 0, rightW, canvasH, {
     base: colors.numBoxBg,
-    rollerDark: "rgba(0,0,0,0.8)",
-    rollerLight: "rgba(255,255,255,0.08)",
+    midTone: colors.numBoxMid,
+    rollerDark: "#020304",
+    tubeGlow: "rgba(255, 250, 235, 0.14)",
     text: colors.numText
   });
 
-  const framePad = Math.max(5, Math.round(canvasH * 0.04));
-  const innerX = rightX + framePad;
-  const innerY = framePad;
-  const innerW = rightW - framePad * 2;
-  const innerH = canvasH - framePad * 2;
+  const framePadX = Math.max(8, Math.round(rightW * 0.05));
+  const framePadY = Math.max(10, Math.round(canvasH * 0.08));
+  const innerX = rightX + framePadX;
+  const innerY = framePadY;
+  const innerW = rightW - framePadX * 2;
+  const innerH = canvasH - framePadY * 2;
   const cellW = innerW / digitSlots;
 
   const drawDigitReel = (str, offsetY) => {
@@ -5161,20 +4732,23 @@ function renderFullBlindDisplay(ctx, canvasW, canvasH) {
     ctx.clip();
 
     const chars = str.slice(0, digitSlots).split("");
-    const numFontPx = Math.max(22, Math.round(innerH * 0.84));
-    ctx.font = `900 ${numFontPx}px "Arial Narrow", "Arial Black", "Helvetica Neue", sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = colors.numText;
-    ctx.shadowColor = "rgba(0,0,0,0.75)";
-    ctx.shadowBlur = 2;
-    ctx.shadowOffsetY = 1;
+    const numFontPx = Math.max(22, Math.round(innerH * 0.88));
+    const fontSpec = `900 ${numFontPx}px "Arial Narrow", "Impact", "Helvetica Neue", sans-serif`;
 
     for (let i = 0; i < digitSlots; i++) {
       const ch = chars[i] || "";
       if (ch) {
         const cx = innerX + (i + 0.5) * cellW;
-        ctx.fillText(ch, cx, innerY + innerH * 0.53 + offsetY, cellW * 0.90);
+        drawScreenPrintedClothText(
+          ctx,
+          ch,
+          cx,
+          innerY + innerH * 0.52 + offsetY,
+          cellW * 0.88,
+          fontSpec,
+          colors.numText,
+          "rgba(255,255,255,0.20)"
+        );
       }
     }
     ctx.restore();
@@ -5188,23 +4762,14 @@ function renderFullBlindDisplay(ctx, canvasW, canvasH) {
     drawDigitReel(routeStr, 0);
   }
 
-  // 獨立布捲之間的幼邊分隔槽
-  ctx.strokeStyle = "rgba(255,255,255,0.12)";
-  ctx.lineWidth = 1;
+  // 獨立布捲之間的細微布邊重疊縫隙線
   for (let i = 1; i < digitSlots; i++) {
     const sx = Math.round(innerX + i * cellW);
-    ctx.beginPath();
-    ctx.moveTo(sx, innerY + 2);
-    ctx.lineTo(sx, innerY + innerH - 2);
-    ctx.stroke();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.fillRect(sx - 1, 5, 2, canvasH - 10);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+    ctx.fillRect(sx + 1, 5, 1, canvasH - 10);
   }
-
-  // 左右金屬隔板立體陰影
-  ctx.fillStyle = "#090a0d";
-  ctx.fillRect(rightX - 3, 0, 6, canvasH);
-  ctx.strokeStyle = "#4b5563";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(rightX + 2, 1, rightW - 3, canvasH - 2);
 }
 
 // ==================== 畫布互動 ====================
@@ -5305,6 +4870,13 @@ function updatePageTimer() {
 
       const tech = document.getElementById("ledColor").value;
       if (tech === "flipdot") {
+        let diffDots = 0;
+        for (let y = 0; y < signHeight; y++) {
+          for (let x = 0; x < signWidth; x++) {
+            if (prevGrid[y] && prevGrid[y][x] !== undefined && prevGrid[y][x] !== lastCommittedState.grid?.[y]?.[x]) diffDots++;
+          }
+        }
+        playDynamicFlipDotSound(Math.max(45, diffDots), signWidth * signHeight, getFlipSpeedMultiplier());
         replayFlipDotAnimation(prevGrid);
       } else if (tech === "gorba") {
         for (let y = 0; y < signHeight; y++) {
