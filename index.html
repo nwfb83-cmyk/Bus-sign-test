@@ -710,11 +710,13 @@
         </label>
         <div id="customColorControls" style="display:none; gap:10px; flex-wrap:wrap; align-items:center;">
           <div class="row" style="gap:6px;">
-            <input type="color" id="customFgColor" value="#c8f014" onchange="onCustomColorChange()">
+            <input type="color" id="customFgColor" value="#c8f014" onchange="onCustomColorChange('fg')">
+            <input type="text" id="customFgHex" value="#c8f014" maxlength="7" placeholder="#xxxxxx" style="width:82px; font-family:'Courier New',monospace; font-weight:700; text-transform:lowercase;" oninput="onCustomHexInput('fg')" onchange="normalizeHexField('fg')">
             <label style="margin:0;">亮點 / 磁片 / 字體色</label>
           </div>
           <div class="row" style="gap:6px;">
-            <input type="color" id="customBgColor" value="#0c2a0d" onchange="onCustomColorChange()">
+            <input type="color" id="customBgColor" value="#0c2a0d" onchange="onCustomColorChange('bg')">
+            <input type="text" id="customBgHex" value="#0c2a0d" maxlength="7" placeholder="#xxxxxx" style="width:82px; font-family:'Courier New',monospace; font-weight:700; text-transform:lowercase;" oninput="onCustomHexInput('bg')" onchange="normalizeHexField('bg')">
             <label style="margin:0;">底板 / 暗點色</label>
           </div>
         </div>
@@ -981,7 +983,7 @@
           </div>
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
-            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 BMP</button>
+            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
           </div>
           <div class="row">
             <button style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="exportTransitionVideo()">🎬 轉牌影片 (WebM)</button>
@@ -1019,7 +1021,7 @@ const PIXEL_FONT_5X7 = {
   "G": ["01110","10001","10000","10111","10001","10001","01111"],
   "H": ["10001","10001","10001","11111","10001","10001","10001"],
   "I": ["111","010","010","010","010","010","111"],
-  "J": ["00111","00010","00010","00010","10010","10010","01100"],
+  "J": ["00111","00010","00010","00010","0010","0010","01100"],
   "K": ["10001","10010","10100","11000","10100","10010","10001"],
   "L": ["10000","10000","10000","10000","10000","10000","11111"],
   "M": ["10001","11011","10101","10101","10001","10001","10001"],
@@ -1224,38 +1226,73 @@ function hexToRgbArray(hex) {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
+function setCustomColorPair(fgHex, bgHex) {
+  document.getElementById("customFgColor").value = fgHex;
+  document.getElementById("customBgColor").value = bgHex;
+  const fgHexEl = document.getElementById("customFgHex");
+  const bgHexEl = document.getElementById("customBgHex");
+  if (fgHexEl) fgHexEl.value = fgHex;
+  if (bgHexEl) bgHexEl.value = bgHex;
+}
+
 function onCustomColorToggle() {
   const enabled = document.getElementById("customColorEnableChk").checked;
   document.getElementById("customColorControls").style.display = enabled ? "flex" : "none";
   if (enabled) {
     const tech = document.getElementById("ledColor").value;
     if (tech === "gorba") {
-      document.getElementById("customFgColor").value = "#c8f014";
-      document.getElementById("customBgColor").value = "#0c2a0d";
+      setCustomColorPair("#c8f014", "#0c2a0d");
     } else if (tech === "gorbaled") {
-      document.getElementById("customFgColor").value = "#ff9400";
-      document.getElementById("customBgColor").value = "#0c0b0a";
+      setCustomColorPair("#ff9400", "#0c0b0a");
     } else if (tech === "flipdot" || tech === "hybridblind") {
-      document.getElementById("customFgColor").value = "#c6df2b";
-      document.getElementById("customBgColor").value = "#0d100b";
+      setCustomColorPair("#c6df2b", "#0d100b");
     } else if (tech === "white") {
-      document.getElementById("customFgColor").value = "#f8fafc";
-      document.getElementById("customBgColor").value = "#0a0a0a";
+      setCustomColorPair("#f8fafc", "#0a0a0a");
     } else if (tech === "green") {
-      document.getElementById("customFgColor").value = "#22c55e";
-      document.getElementById("customBgColor").value = "#0a0a0a";
+      setCustomColorPair("#22c55e", "#0a0a0a");
     } else {
-      document.getElementById("customFgColor").value = "#ff9d00";
-      document.getElementById("customBgColor").value = "#0a0a0a";
+      setCustomColorPair("#ff9d00", "#0a0a0a");
     }
   }
   flipStaticCanvas = null;
   renderSign();
 }
 
-function onCustomColorChange() {
+function onCustomColorChange(which) {
+  if (which === "fg") {
+    document.getElementById("customFgHex").value = document.getElementById("customFgColor").value.toLowerCase();
+  } else if (which === "bg") {
+    document.getElementById("customBgHex").value = document.getElementById("customBgColor").value.toLowerCase();
+  }
   flipStaticCanvas = null;
   renderSign();
+}
+
+function onCustomHexInput(which) {
+  const hexEl = document.getElementById(which === "fg" ? "customFgHex" : "customBgHex");
+  const colorEl = document.getElementById(which === "fg" ? "customFgColor" : "customBgColor");
+  let raw = hexEl.value.trim();
+  if (raw && !raw.startsWith("#")) {
+    raw = "#" + raw;
+    hexEl.value = raw;
+  }
+  const clean = raw.replace("#", "");
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    colorEl.value = "#" + clean.toLowerCase();
+    flipStaticCanvas = null;
+    renderSign();
+  } else if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    const expanded = "#" + clean.split("").map(c => c + c).join("").toLowerCase();
+    colorEl.value = expanded;
+    flipStaticCanvas = null;
+    renderSign();
+  }
+}
+
+function normalizeHexField(which) {
+  const hexEl = document.getElementById(which === "fg" ? "customFgHex" : "customBgHex");
+  const colorEl = document.getElementById(which === "fg" ? "customFgColor" : "customBgColor");
+  hexEl.value = colorEl.value.toLowerCase();
 }
 
 function getEffectivePalette() {
@@ -2160,8 +2197,14 @@ function applyLoadedProjectData(data) {
 
   document.getElementById("customColorEnableChk").checked = !!data.customColorEnable;
   document.getElementById("customColorControls").style.display = data.customColorEnable ? "flex" : "none";
-  if (data.customFgColor) document.getElementById("customFgColor").value = data.customFgColor;
-  if (data.customBgColor) document.getElementById("customBgColor").value = data.customBgColor;
+  if (data.customFgColor) {
+    document.getElementById("customFgColor").value = data.customFgColor;
+    document.getElementById("customFgHex").value = data.customFgColor.toLowerCase();
+  }
+  if (data.customBgColor) {
+    document.getElementById("customBgColor").value = data.customBgColor;
+    document.getElementById("customBgHex").value = data.customBgColor.toLowerCase();
+  }
   if (data.flipSpeed) {
     document.getElementById("flipSpeedSlider").value = data.flipSpeed;
     updateFlipSpeedLabel();
@@ -4407,23 +4450,24 @@ function drawEditorCanvas() {
   canvas.width = cell * sz;
   canvas.height = cell * sz;
   const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#111";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   for (let y = 0; y < sz; y++) {
     for (let x = 0; x < sz; x++) {
-      ctx.fillStyle = editorMatrix[y][x] ? "#ff9d00" : "#181a1f";
-      ctx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+      ctx.fillStyle = editorMatrix[y][x] ? "#ff9d00" : "#1e2229";
+      ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
     }
   }
 }
 
 document.getElementById("charEditorCanvas").addEventListener("click", (e) => {
   const canvas = e.target;
-  const rect = canvas.getBoundingClientRect();
   const sz = editorMatrix.length;
+  const rect = canvas.getBoundingClientRect();
   const cell = canvas.width / sz;
-  const x = Math.floor((e.clientX - rect.left) / cell);
-  const y = Math.floor((e.clientY - rect.top) / cell);
+  const x = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width) / cell);
+  const y = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height) / cell);
   if (y >= 0 && y < sz && x >= 0 && x < sz) {
     editorMatrix[y][x] = editorMatrix[y][x] ? 0 : 1;
     drawEditorCanvas();
@@ -4432,9 +4476,9 @@ document.getElementById("charEditorCanvas").addEventListener("click", (e) => {
 
 function saveEditedChar() {
   const ch = document.getElementById("editCharInput").value;
-  const sz = editorMatrix.length;
   if (!ch) return;
-  builtInGlyphs[`${ch}_${sz}`] = editorMatrix.map(r => r.join(''));
+  const sz = editorMatrix.length;
+  builtInGlyphs[`${ch}_${sz}`] = editorMatrix.map(r => r.join(""));
   try {
     localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs));
   } catch(e) {}
@@ -4448,9 +4492,9 @@ function exportPNG() {
   const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
   canvas.toBlob((blob) => {
     if (blob) {
-      triggerBlobDownload(blob, `${route}_${displayMode}_p${activePageIdx + 1}.png`);
+      triggerBlobDownload(blob, `${route}_${displayMode}_p${activePageIdx + 1}_${signWidth}x${signHeight}.png`);
     }
-    drawCurrentCanvasFrame(null, false);
+    renderSign();
   }, "image/png");
 }
 
@@ -4458,65 +4502,106 @@ function exportBMP() {
   const grid = buildSignMatrix();
   const w = signWidth;
   const h = signHeight;
-  const rowSize = Math.floor((w + 31) / 32) * 4;
+  const tech = document.getElementById("ledColor").value;
+  const pal = getEffectivePalette();
+
+  let fgRgb = pal.fgRgb;
+  let bgRgb = pal.bgRgb;
+
+  if (!pal.custom) {
+    if (tech === "gorba") {
+      const backlightOn = document.getElementById("gorbaBacklightChk").checked;
+      const sunAged = document.getElementById("gorbaSunAgedChk").checked;
+      if (sunAged) {
+        bgRgb = backlightOn ? [44, 42, 22] : [58, 54, 30];
+        fgRgb = backlightOn ? [218, 224, 28] : [155, 165, 34];
+      } else {
+        bgRgb = backlightOn ? [12, 42, 13] : [22, 44, 24];
+        fgRgb = backlightOn ? [200, 240, 20] : [126, 168, 34];
+      }
+    } else if (tech === "flipdot" || tech === "hybridblind") {
+      const nightLight = document.getElementById("flipDotNightLightChk").checked;
+      bgRgb = nightLight ? [17, 20, 15] : [7, 8, 7];
+      fgRgb = nightLight ? [198, 223, 43] : [139, 163, 21];
+    } else if (tech === "fullblind") {
+      const theme = document.getElementById("fullBlindThemeSelect").value;
+      if (theme === "ctb_dark") bgRgb = [28, 49, 35];
+      else if (theme === "red_express") bgRgb = [130, 32, 32];
+      else bgRgb = [38, 41, 44];
+      fgRgb = [230, 233, 237];
+    }
+  }
+
+  // 24-bit 真彩色 BMP（每像素 3 bytes: B, G, R，每行補齊 4 bytes 對齊）
+  const rowSize = Math.ceil((w * 3) / 4) * 4;
   const pixelArraySize = rowSize * h;
-  const fileSize = 62 + pixelArraySize;
+  const headerSize = 14 + 40;
+  const fileSize = headerSize + pixelArraySize;
   const buffer = new ArrayBuffer(fileSize);
   const view = new DataView(buffer);
 
-  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+  // BMP File Header (14 bytes)
+  view.setUint8(0, 0x42); view.setUint8(1, 0x4D); // 'BM'
   view.setUint32(2, fileSize, true);
-  view.setUint32(10, 62, true);
+  view.setUint32(10, headerSize, true);
+
+  // DIB Header BITMAPINFOHEADER (40 bytes)
   view.setUint32(14, 40, true);
   view.setInt32(18, w, true);
   view.setInt32(22, h, true);
   view.setUint16(26, 1, true);
-  view.setUint16(28, 1, true);
+  view.setUint16(28, 24, true); // 24-bit color
   view.setUint32(34, pixelArraySize, true);
-  view.setUint32(54, 0x00000000, true);
-  view.setUint32(58, 0x00FFFFFF, true);
+  view.setInt32(38, 2835, true);
+  view.setInt32(42, 2835, true);
 
   const bytes = new Uint8Array(buffer);
   for (let y = 0; y < h; y++) {
-    const bmpY = h - 1 - y;
+    const srcY = h - 1 - y; // BMP 由底向上儲存
+    const rowOffset = headerSize + y * rowSize;
     for (let x = 0; x < w; x++) {
-      if (grid[y][x]) {
-        const byteIdx = 62 + bmpY * rowSize + (x >> 3);
-        bytes[byteIdx] |= (0x80 >> (x & 7));
-      }
+      const rgb = grid[srcY][x] ? fgRgb : bgRgb;
+      const pxOffset = rowOffset + x * 3;
+      bytes[pxOffset]     = rgb[2]; // Blue
+      bytes[pxOffset + 1] = rgb[1]; // Green
+      bytes[pxOffset + 2] = rgb[0]; // Red
     }
   }
+
   const blob = new Blob([buffer], { type: "image/bmp" });
   const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-  triggerBlobDownload(blob, `${route}_p${activePageIdx + 1}_${w}x${h}.bmp`);
+  triggerBlobDownload(blob, `${route}_p${activePageIdx + 1}_${w}x${h}_color.bmp`);
 }
 
 function exportMarqueeGIF() {
   const page = signPages[activePageIdx] || signPages[0];
-  const globalZh = document.getElementById("zhSizeSelect").value;
-  const globalEn = document.getElementById("enSizeSelect").value;
-  const zhSize = (page.zhSize && page.zhSize !== "global") ? parseInt(page.zhSize) : (globalZh !== "auto" ? parseInt(globalZh) : Math.round(signHeight * 0.6));
-  const enSize = (page.enSize && page.enSize !== "global") ? parseInt(page.enSize) : (globalEn !== "auto" ? parseInt(globalEn) : 8);
-
-  const w1 = measureTextLineWidth(page.line1, zhSize, page);
-  const w2 = measureTextLineWidth(page.line2, enSize, page);
-  const maxTextW = Math.max(w1, w2, 40);
-  const loopFrames = Math.min(80, Math.max(24, Math.floor((maxTextW + 50) / 2)));
-
-  const scale = 3;
+  const scale = signHeight >= 32 ? 3 : 4;
   const w = signWidth * scale;
   const h = signHeight * scale;
+
+  const tech = document.getElementById("ledColor").value;
   const pal = getEffectivePalette();
   const onRGB = pal.fgRgb;
-  const offRGB = pal.custom ? pal.bgRgb : [24, 26, 30];
-  const bgRGB = pal.custom ? pal.bgRgb : [10, 10, 10];
+  const offRGB = pal.custom ? pal.bgRgb : (tech === "gorba" ? [16, 51, 17] : [24, 26, 30]);
+  const bgRGB = pal.custom ? pal.bgRgb : (tech === "gorba" ? [12, 42, 13] : [10, 10, 10]);
+
+  const globalZh = document.getElementById("zhSizeSelect").value;
+  const zhSetting = (page.zhSize && page.zhSize !== "global") ? page.zhSize : globalZh;
+  const charSize = zhSetting !== "auto" ? parseInt(zhSetting) : Math.round(signHeight * 0.6);
+  const textW = Math.max(
+    measureTextLineWidth(page.line1, charSize, page),
+    measureTextLineWidth(page.line2, 8, page),
+    measureTextLineWidth(page.line3 || "", 8, page)
+  );
+  const totalFrames = Math.min(90, Math.max(24, textW + Math.round(signWidth * 0.75)));
 
   const bytes = [];
   const pushStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
   const pushU16 = (v) => { bytes.push(v & 0xFF, (v >> 8) & 0xFF); };
 
   pushStr("GIF89a");
-  pushU16(w); pushU16(h);
+  pushU16(w);
+  pushU16(h);
   bytes.push(0x91, 0x00, 0x00);
   bytes.push(...bgRGB, ...offRGB, ...onRGB, 0, 0, 0);
 
@@ -4541,13 +4626,15 @@ function exportMarqueeGIF() {
     let codeSize = minCodeSize + 1;
     let nextCode = eoiCode + 1;
     let dict = new Map();
+
     writeCode(clearCode, codeSize);
     let prefix = indices[0];
     for (let i = 1; i < indices.length; i++) {
       const k = indices[i];
       const key = (prefix << 8) | k;
-      if (dict.has(key)) prefix = dict.get(key);
-      else {
+      if (dict.has(key)) {
+        prefix = dict.get(key);
+      } else {
         writeCode(prefix, codeSize);
         if (nextCode < 4096) {
           dict.set(key, nextCode++);
@@ -4567,32 +4654,39 @@ function exportMarqueeGIF() {
     return out;
   }
 
-  const wasChecked = document.getElementById("marqueeEnableChk").checked;
+  const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
+  const delayCs = Math.max(3, Math.round(24 / speed));
+  const wasMarquee = document.getElementById("marqueeEnableChk").checked;
   document.getElementById("marqueeEnableChk").checked = true;
 
-  for (let f = 0; f < loopFrames; f++) {
-    const grid = buildSignMatrix(f * 2);
+  for (let f = 0; f < totalFrames; f++) {
+    const stepVal = f * 2;
+    const grid = buildSignMatrix(stepVal);
     const framePixels = new Uint8Array(w * h);
+
     for (let gy = 0; gy < signHeight; gy++) {
       for (let gx = 0; gx < signWidth; gx++) {
-        const colorIdx = grid[gy][gx] ? 2 : 1;
+        const isOn = grid[gy][gx] ? 2 : 1;
         for (let py = 0; py < scale; py++) {
           for (let px = 0; px < scale; px++) {
             const isBorder = (px === scale - 1 || py === scale - 1);
-            framePixels[(gy * scale + py) * w + (gx * scale + px)] = isBorder ? 0 : colorIdx;
+            framePixels[(gy * scale + py) * w + (gx * scale + px)] = isBorder ? 0 : isOn;
           }
         }
       }
     }
 
     bytes.push(0x21, 0xF9, 0x04, 0x00);
-    pushU16(6);
+    pushU16(delayCs);
     bytes.push(0x00, 0x00);
+
     bytes.push(0x2C);
     pushU16(0); pushU16(0); pushU16(w); pushU16(h);
     bytes.push(0x00);
-    bytes.push(2);
-    const compressed = lzwEncode(framePixels, 2);
+
+    const minCodeSize = 2;
+    bytes.push(minCodeSize);
+    const compressed = lzwEncode(framePixels, minCodeSize);
     for (let i = 0; i < compressed.length; i += 255) {
       const chunk = compressed.slice(i, i + 255);
       bytes.push(chunk.length, ...chunk);
@@ -4600,10 +4694,10 @@ function exportMarqueeGIF() {
     bytes.push(0x00);
   }
 
-  document.getElementById("marqueeEnableChk").checked = wasChecked;
+  bytes.push(0x3B);
+  document.getElementById("marqueeEnableChk").checked = wasMarquee;
   renderSign();
 
-  bytes.push(0x3B);
   const blob = new Blob([new Uint8Array(bytes)], { type: "image/gif" });
   const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
   triggerBlobDownload(blob, `${route}_marquee_${signWidth}x${signHeight}.gif`);
@@ -4612,20 +4706,10 @@ function exportMarqueeGIF() {
 function importBinFile(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const fileName = file.name.toLowerCase();
+  const lowerName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".json") || fileName.endsWith(".lst")) {
-    const textReader = new FileReader();
-    textReader.onload = () => {
-      try {
-        const data = JSON.parse(textReader.result);
-        applyLoadedProjectData(data);
-      } catch (err) {
-        alert("讀取失敗：JSON / LST 檔案格式不正確。");
-      }
-    };
-    textReader.readAsText(file);
-    e.target.value = "";
+  if (lowerName.endsWith(".json")) {
+    loadProjectJSON(e);
     return;
   }
 
@@ -4633,7 +4717,7 @@ function importBinFile(e) {
   reader.onload = () => {
     const result = parseHelen33Binary(reader.result);
     if (!result.ok) {
-      alert(`❌ 讀取 .BIN 失敗！\n\n原因：${result.reason}\n\n提醒：本功能僅支援舊版 Hanover Helen 3.3 未加密點陣資料庫，新版（Helen 4.x+）並不適用。`);
+      alert(`❌ 讀取 .BIN 失敗！\n\n原因：${result.reason}\n\n提醒：本功能僅支援舊版 Hanover Helen 3.3 未加密點陣資料庫，新版（Helen 4.x+）或加密檔案並不適用，且部分廠商專有格式亦可能無法解析。`);
       return;
     }
 
@@ -4645,20 +4729,18 @@ function importBinFile(e) {
       codes.forEach(c => {
         const opt = document.createElement("option");
         opt.value = c;
-        opt.innerText = `路線 ${c} (共 ${helenLoadedRoutes[c].pages.length} 頁點陣)`;
+        opt.innerText = `${c} (${helenLoadedRoutes[c].pages.length} 頁點陣)`;
         sel.appendChild(opt);
       });
-      document.getElementById("helenDbTitle").innerText = `📂 已載入 Helen 3.3 路線庫 (共 ${result.count} 條路線)`;
+      document.getElementById("helenDbTitle").innerText = `📂 已載入 Helen 3.3 路線庫 (${codes.length} 條路線)`;
       document.getElementById("helenDbPanel").style.display = "flex";
       selectHelenDbRoute(codes[0]);
-      alert(`✅ 成功解析舊版 Helen 3.3 資料庫！共讀取到 ${result.count} 條路線，已載入至控制機下拉選單。`);
+      alert(`✅ 成功從舊版 Helen 3.3 .BIN 解析出 ${codes.length} 條路線！\n你可直接用控制機輸入路線編號（如 ${codes[0]}）或在下方選單切換。`);
     } else if (result.mode === "raw_frames") {
-      helenLoadedRoutes = {};
-      document.getElementById("helenDbPanel").style.display = "none";
       signPages = result.pages.map((mat, idx) => ({
         routeTopText: "",
         routeTopSize: "auto",
-        line1: `[Helen 3.3] 畫面 ${idx + 1}`,
+        line1: `[Helen 3.3 畫面 ${idx + 1}]`,
         line2: "",
         line3: "",
         zhSize: "global",
@@ -4678,28 +4760,17 @@ function importBinFile(e) {
       activePageIdx = 0;
       loadPageFieldsToUI();
       confirmAndTriggerTransition();
-      alert(`✅ 已讀取到 ${result.pages.length} 個舊版 Helen 3.3 點陣畫面（${baseWidth}×${baseHeight}）！`);
+      alert(`✅ 已以舊版 Helen 3.3 原始點陣模式讀取共 ${result.pages.length} 頁畫面！\n（若畫面有錯位，代表此 .bin 並非對應 ${baseWidth}×${baseHeight} 比例或非 Helen 3.3 格式。）`);
     }
   };
   reader.readAsArrayBuffer(file);
   e.target.value = "";
 }
 
-// 初始化預設載入九巴 Gorba LCD + 110 筲箕灣實機畫面
-loadPageFieldsToUI();
+// 預設啟動即為「標準頭牌 144×32」110 筲箕灣
+requestModeChange("front");
 loadCharToEditor();
-updateControllerLCD("Gorba實機", "READY");
-updateFlipSpeedLabel();
-document.getElementById("ledColor").value = "gorba";
-displayMode = "gorba";
-syncModeButtonsUI("gorba");
-baseWidth = 192;
-baseHeight = 32;
-document.getElementById("sizePreset").value = "192x32";
-document.getElementById("customWInput").value = 192;
-document.getElementById("customHInput").value = 32;
-onDisplayTechChange();
-applyCurrentSizeDirectly();
+updateControllerLCD("預設", "READY");
 lastCommittedState.grid = buildSignMatrix();
 </script>
 </body>
