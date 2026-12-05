@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 Pro (三牌聯動 / 真車布牌 / Hanover EG3控制機 / 路線記憶體)</title>
+<title>香港巴士電牌模擬器 ( 路線記憶體)</title>
 <style>
   :root {
     --bg-dark: #111317;
@@ -276,6 +276,26 @@
     background: #16191f; border: 1px solid #2d333d; border-radius: 6px; padding: 8px;
     display: flex; flex-direction: column; gap: 8px;
   }
+
+  /* ==================== 新增：可獨立開關光影特效 & Helen 風格編輯器樣式 ==================== */
+  .display-wrapper.lighting-on {
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85), inset 0 2px 14px rgba(255, 255, 255, 0.08);
+    border-color: #3f4756;
+    background: radial-gradient(circle at 50% 25%, #15181e 0%, #07080a 100%);
+  }
+  .display-wrapper.lighting-on canvas#ledCanvas {
+    box-shadow: 0 0 26px rgba(245, 158, 11, 0.16), inset 0 0 18px rgba(0, 0, 0, 0.85);
+  }
+  .helen-editor-toolbar {
+    display: flex; gap: 4px; flex-wrap: wrap; align-items: center;
+    background: #12151b; border: 1px solid #2e3646; border-radius: 5px; padding: 5px 6px;
+  }
+  .helen-mini-btn {
+    padding: 3px 7px; font-size: 0.74rem; background: #222834; border: 1px solid #3c4659;
+    color: #e2e8f0; border-radius: 4px; cursor: pointer; font-weight: 600;
+  }
+  .helen-mini-btn:hover { background: #334155; border-color: #38bdf8; }
+
 </style>
 </head>
 <body>
@@ -342,6 +362,12 @@
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#fbbf24; font-weight:700;">
           <input type="checkbox" id="windshieldFrameChk" onchange="drawCurrentCanvasFrame()"> 🪟 擋風玻璃實景框
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#38bdf8; font-weight:700;">
+          <input type="checkbox" id="boxShadowLightingChk" onchange="toggleBoxLightingEffect()"> ✨ 燈箱立體光影
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#f59e0b; font-weight:700;">
+          <input type="checkbox" id="ledGlowEnhanceChk" onchange="drawCurrentCanvasFrame()"> 🌟 燈珠強光暈
         </label>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
@@ -1109,6 +1135,25 @@
             <button onclick="extractSystemCharToEditor()">從系統字體抓取</button>
             <button class="primary" onclick="saveEditedChar()">儲存至字庫</button>
           </div>
+          <div class="helen-editor-toolbar">
+            <span style="font-size:0.72rem; color:#38bdf8; font-weight:700;">Helen 編輯器：</span>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,-1)" title="上移1格">▲</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,1)" title="下移1格">▼</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(-1,0)" title="左移1格">◀</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(1,0)" title="右移1格">▶</button>
+            <button type="button" class="helen-mini-btn" onclick="centerEditorMatrix()" title="自動置中">🎯 置中</button>
+            <button type="button" class="helen-mini-btn" onclick="flipEditorMatrixH()" title="水平翻轉">⇄ 翻轉</button>
+            <button type="button" class="helen-mini-btn" onclick="invertEditorMatrix()" title="反轉亮暗">🌓 反白</button>
+            <button type="button" class="helen-mini-btn" onclick="clearEditorMatrix()" style="color:#fca5a5;">清空</button>
+          </div>
+          <div class="helen-editor-toolbar">
+            <span style="font-size:0.72rem; color:#fbbf24; font-weight:700;">預設圖案：</span>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[WC]')">♿</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[AIR]')">✈️</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[MTR]')">🚇</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[LOOP]')">🔄</button>
+            <button type="button" class="helen-mini-btn" onclick="applyEditorMatrixAsSignBitmap()" style="background:#14532d; border-color:#22c55e; color:#dcfce7; margin-left:auto;">📲 套用至電牌畫面</button>
+          </div>
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
             <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
@@ -1207,13 +1252,16 @@ function playDynamicFlipDotSound(changedDots, totalDots, speedMult = 1.0) {
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
 
-  for (let c = 0; c < clicks; c++) {
-    const pos = Math.floor((c / clicks) * (bufferSize * 0.78) + Math.random() * (bufferSize * 0.18));
+  // 升級版 Hanover 綠牌磁翻板機械翻片「沙沙啪啪」雙重衝擊波質感
+  const denserClicks = Math.min(90, Math.floor(clicks * 1.45));
+  for (let c = 0; c < denserClicks; c++) {
+    const pos = Math.floor((c / denserClicks) * (bufferSize * 0.84) + Math.random() * (bufferSize * 0.14));
     if (pos < bufferSize) {
-      const amp = (0.55 + Math.random() * 0.45) * (1 - (pos / bufferSize) * 0.35);
+      const amp = (0.62 + Math.random() * 0.48) * (1 - (pos / bufferSize) * 0.30);
       data[pos] += amp;
-      if (pos + 1 < bufferSize) data[pos + 1] -= amp * 0.85;
-      if (pos + 2 < bufferSize) data[pos + 2] += amp * 0.45;
+      if (pos + 1 < bufferSize) data[pos + 1] -= amp * 0.90;
+      if (pos + 2 < bufferSize) data[pos + 2] += amp * 0.55;
+      if (pos + 4 < bufferSize) data[pos + 4] -= amp * 0.30;
     }
   }
 
@@ -4045,6 +4093,7 @@ function drawCurrentCanvasFrame(explicitGrid = null) {
   }
 
   drawLedBoard(ctx, grid, signWidth, signHeight, dotPitch);
+  drawBoxLightingOverlay(ctx, canvas.width, canvas.height);
   if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
 }
 
@@ -4687,9 +4736,10 @@ function drawLedBoard(ctx, grid, w, h, pitch) {
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       if (isOn) {
+        const extraGlow = document.getElementById("ledGlowEnhanceChk")?.checked;
         ctx.fillStyle = onColor;
         ctx.shadowColor = glowColor;
-        ctx.shadowBlur = pitch * (isGorbaLed ? 0.55 : 0.7);
+        ctx.shadowBlur = pitch * (extraGlow ? 1.45 : (isGorbaLed ? 0.55 : 0.7));
       } else {
         ctx.fillStyle = offColor;
         ctx.shadowBlur = 0;
@@ -5523,16 +5573,7 @@ function drawEditorGrid() {
   }
 }
 
-charCanvas.addEventListener("pointerdown", (e) => {
-  const rect = charCanvas.getBoundingClientRect();
-  const cell = charCanvas.width / editorGridSize;
-  const x = Math.floor(((e.clientX - rect.left) * (charCanvas.width / rect.width)) / cell);
-  const y = Math.floor(((e.clientY - rect.top) * (charCanvas.height / rect.height)) / cell);
-  if (x >= 0 && x < editorGridSize && y >= 0 && y < editorGridSize) {
-    editorMatrix[y][x] = editorMatrix[y][x] ? 0 : 1;
-    drawEditorGrid();
-  }
-});
+
 
 function loadCharToEditor() {
   const ch = document.getElementById("editCharInput").value.trim();
@@ -5645,6 +5686,133 @@ function exportBMP() {
   const blob = new Blob([buffer], { type: "image/bmp" });
   const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
   triggerBlobDownload(blob, `hk_bus_sign_${route}_${w}x${h}.bmp`);
+}
+
+// ==================== 光影開關 & Helen 風格編輯器擴充函數 ====================
+function toggleBoxLightingEffect() {
+  const on = document.getElementById("boxShadowLightingChk")?.checked;
+  const wrap = document.querySelector(".display-wrapper");
+  if (wrap) {
+    if (on) wrap.classList.add("lighting-on");
+    else wrap.classList.remove("lighting-on");
+  }
+  drawCurrentCanvasFrame();
+}
+
+function drawBoxLightingOverlay(ctx, w, h) {
+  if (!document.getElementById("boxShadowLightingChk")?.checked) return;
+  ctx.save();
+  // 頂部燈箱內壁光影漸層
+  const topShade = ctx.createLinearGradient(0, 0, 0, h * 0.22);
+  topShade.addColorStop(0, "rgba(255, 255, 255, 0.11)");
+  topShade.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = topShade;
+  ctx.fillRect(0, 0, w, h * 0.22);
+
+  // 四邊內陰影景深
+  const edgeShade = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  edgeShade.addColorStop(0, "rgba(0, 0, 0, 0)");
+  edgeShade.addColorStop(1, "rgba(0, 0, 0, 0.36)");
+  ctx.fillStyle = edgeShade;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+// 支援左鍵點亮、右鍵熄滅及拖曳連續繪畫 (Helen 編輯器操作習慣)
+let charEditorDrawing = false;
+let charEditorDrawVal = 1;
+charCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+charCanvas.addEventListener("pointerdown", (e) => {
+  const rect = charCanvas.getBoundingClientRect();
+  const cell = charCanvas.width / editorGridSize;
+  const x = Math.floor(((e.clientX - rect.left) * (charCanvas.width / rect.width)) / cell);
+  const y = Math.floor(((e.clientY - rect.top) * (charCanvas.height / rect.height)) / cell);
+  if (x >= 0 && x < editorGridSize && y >= 0 && y < editorGridSize) {
+    charEditorDrawing = true;
+    charEditorDrawVal = (e.button === 2) ? 0 : 1;
+    editorMatrix[y][x] = charEditorDrawVal;
+    drawEditorGrid();
+  }
+});
+charCanvas.addEventListener("pointermove", (e) => {
+  if (!charEditorDrawing) return;
+  const rect = charCanvas.getBoundingClientRect();
+  const cell = charCanvas.width / editorGridSize;
+  const x = Math.floor(((e.clientX - rect.left) * (charCanvas.width / rect.width)) / cell);
+  const y = Math.floor(((e.clientY - rect.top) * (charCanvas.height / rect.height)) / cell);
+  if (x >= 0 && x < editorGridSize && y >= 0 && y < editorGridSize) {
+    editorMatrix[y][x] = charEditorDrawVal;
+    drawEditorGrid();
+  }
+});
+window.addEventListener("pointerup", () => { charEditorDrawing = false; });
+
+function shiftEditorMatrix(dx, dy) {
+  const n = editorGridSize;
+  const next = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const sx = x - dx;
+      const sy = y - dy;
+      if (sx >= 0 && sx < n && sy >= 0 && sy < n) {
+        next[y][x] = editorMatrix[sy][sx];
+      }
+    }
+  }
+  editorMatrix = next;
+  drawEditorGrid();
+}
+
+function centerEditorMatrix() {
+  const n = editorGridSize;
+  let minX = n, maxX = -1, minY = n, maxY = -1;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (editorMatrix[y][x]) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX) return;
+  const contentW = maxX - minX + 1;
+  const contentH = maxY - minY + 1;
+  const targetX = Math.floor((n - contentW) / 2);
+  const targetY = Math.floor((n - contentH) / 2);
+  shiftEditorMatrix(targetX - minX, targetY - minY);
+}
+
+function flipEditorMatrixH() {
+  editorMatrix = editorMatrix.map(row => [...row].reverse());
+  drawEditorGrid();
+}
+
+function invertEditorMatrix() {
+  editorMatrix = editorMatrix.map(row => row.map(v => v ? 0 : 1));
+  drawEditorGrid();
+}
+
+function clearEditorMatrix() {
+  editorMatrix = Array.from({ length: editorGridSize }, () => Array(editorGridSize).fill(0));
+  drawEditorGrid();
+}
+
+function loadSymbolToEditor(token) {
+  const bmp = getSymbolBitmap(token, editorGridSize);
+  if (bmp) {
+    editorMatrix = bmp.map(r => [...r]);
+    drawEditorGrid();
+  }
+}
+
+function applyEditorMatrixAsSignBitmap() {
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  page.rawBitmap = editorMatrix.map(r => [...r]);
+  renderPageTabs();
+  confirmAndTriggerTransition();
 }
 
 // 初始化啟動
