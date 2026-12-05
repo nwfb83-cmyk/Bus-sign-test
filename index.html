@@ -3,37 +3,590 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 Pro (三牌聯動 / 真車布牌 / Hanover EG3控制機 / 路線記憶體)</title>
+<title>香港巴士電牌模擬器 (Flip-dot 動態音效版)</title>
 <style>
   :root {
-    --bg-dark: #111317;
-    --panel-bg: #1b1f25;
-    --border-color: #2f3540;
-    --text-main: #e4e7ec;
-    --text-muted: #98a2b3;
+    --bg-dark: #121417;
+    --panel-bg: #1e2229;
+    --border-color: #323842;
+    --text-main: #f0f2f5;
+    --text-sub: #9aa4b2;
     --accent: #f59e0b;
-    --accent-hover: #d97706;
-    --blue-accent: #38bdf8;
   }
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
-  html, body { max-width: 100%; overflow-x: hidden; }
-  body {
-    margin: 0; padding: 10px; background: var(--bg-dark); color: var(--text-main);
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-  }
-  h1 { font-size: 1.05rem; margin: 0; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .container { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Microsoft JhengHei", sans-serif; }
+  body { background: var(--bg-dark); color: var(--text-main); padding: 12px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  
+  .header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header h1 { font-size: 1.1rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+  .sound-badge { background: #262b33; border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+  .sound-badge.active { border-color: #10b981; color: #10b981; background: rgba(16, 185, 129, 0.1); }
 
-  .mode-bar {
-    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
-    background: var(--panel-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color);
-    width: 100%;
+  /* 電牌顯示框 */
+  .display-housing {
+    width: 100%; max-width: 900px; background: #0a0b0d; border: 4px solid #2b303a; border-radius: 10px;
+    padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.7), inset 0 0 15px rgba(0,0,0,0.9);
+    display: flex; flex-direction: column; align-items: center; margin-bottom: 14px;
   }
-  .mode-btn {
-    padding: 6px 10px; border-radius: 6px; font-size: 0.81rem; font-weight: 700;
-    border: 1px solid #3e4451; background: #262b34; color: var(--text-main); cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
+  canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; background: #08090a; }
+  .status-bar { width: 100%; display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.78rem; color: var(--text-sub); }
+
+  /* 控制面板 */
+  .controls { width: 100%; max-width: 900px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 700px) { .controls { grid-template-columns: 1fr 1fr; } }
+
+  .card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; }
+  .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  .row:last-child { margin-bottom: 0; }
+  label { font-size: 0.82rem; color: var(--text-sub); min-width: 65px; }
+  
+  input[type="text"], input[type="number"], select {
+    background: #14171c; border: 1px solid var(--border-color); color: var(--text-main);
+    padding: 7px 10px; border-radius: 6px; font-size: 0.9rem; flex: 1; min-width: 0;
   }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+  button {
+    background: #2c333f; color: var(--text-main); border: 1px solid var(--border-color);
+    padding: 7px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; font-weight: 500; transition: 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+  button.danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+
+  .page-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .page-tab { padding: 5px 12px; border-radius: 6px; background: #14171c; border: 1px solid var(--border-color); font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+  .page-tab.active { background: var(--accent); color: #111; font-weight: 700; border-color: var(--accent); }
+
+  .slider-wrap { display: flex; align-items: center; gap: 8px; flex: 1; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🚌 巴士電牌模擬器 (Flip-dot 動態聲效)</h1>
+  <div id="soundToggle" class="sound-badge active" onclick="toggleSound()">
+    <span id="soundIcon">🔊</span> <span id="soundText">機械聲：開</span>
+  </div>
+</div>
+
+<div class="display-housing">
+  <canvas id="ledCanvas"></canvas>
+  <div class="status-bar">
+    <span id="pageIndicator">第 1 / 2 頁 (自動轉頁中)</span>
+    <span id="flipCounter">上一次變動點數: 0 粒</span>
+  </div>
+</div>
+
+<div class="controls">
+  <!-- 頁面與內容設定 -->
+  <div class="card">
+    <div class="card-title">
+      <span>📄 頁面內容與輪播設定</span>
+      <div style="display:flex; gap:6px;">
+        <button onclick="addPage()">+ 加頁</button>
+        <button class="danger" onclick="deletePage()">刪除本頁</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="page-tabs" id="pageTabs"></div>
+    </div>
+
+    <div class="row">
+      <label>路線編號</label>
+      <input type="text" id="routeInput" value="968" placeholder="例如: 101 / 968 / A21" oninput="updateCurrentPage()">
+      <label style="min-width:45px;">字重</label>
+      <select id="routeWeight" onchange="updateCurrentPage()">
+        <option value="bold" selected>粗體</option>
+        <option value="normal">標準</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>第一行</label>
+      <input type="text" id="line1Input" value="元朗（西）" placeholder="主目的地 (留空則單行置中)" oninput="updateCurrentPage()">
+    </div>
+
+    <div class="row">
+      <label>第二行</label>
+      <input type="text" id="line2Input" value="YUEN LONG (WEST)" placeholder="副行 / 英文 / 經由" oninput="updateCurrentPage()">
+    </div>
+
+    <div class="row">
+      <label>顯示模式</label>
+      <select id="modeSelect" onchange="updateCurrentPage()">
+        <option value="static" selected>靜態分頁</option>
+        <option value="scroll">走馬燈橫向捲動 (每格觸發微聲)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 硬體與音效規格 -->
+  <div class="card">
+    <div class="card-title">
+      <span>⚙️ 顯示器規格與 Flip-dot 機械音效</span>
+      <button onclick="forceManualFlip()">手動重刷測試</button>
+    </div>
+
+    <div class="row">
+      <label>牌面類型</label>
+      <select id="panelType" onchange="renderFrame(true)">
+        <option value="flipdot" selected>Hanover 螢光黃綠 Flip-dot (翻牌)</option>
+        <option value="amber">橙黃色 LED 電牌</option>
+        <option value="white">高亮度白光 LED</option>
+        <option value="gorba">Gorba 深綠反光 LCD</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>點陣尺寸</label>
+      <select id="resSelect" onchange="changeResolution()">
+        <option value="144x32" selected>144 × 32 (標準頭牌)</option>
+        <option value="128x32">128 × 32 (短身頭牌)</option>
+        <option value="160x32">160 × 32 (加長頭牌)</option>
+        <option value="96x32">96 × 32 (側牌)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>轉頁間隔</label>
+      <div class="slider-wrap">
+        <input type="range" id="intervalRange" min="1.5" max="8" step="0.5" value="3" oninput="updateTimer()">
+        <span id="intervalVal" style="font-size:0.82rem; width:38px;">3.0s</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>主音量</label>
+      <div class="slider-wrap">
+        <input type="range" id="masterVol" min="0" max="1" step="0.05" value="0.75">
+        <span style="font-size:0.78rem; color:var(--text-sub);">隨翻轉點數自動增減</span>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:6px;">
+      <button class="primary" style="flex:1;" onclick="loadPreset('kmb')">九巴多頁範例</button>
+      <button class="primary" style="flex:1;" onclick="loadPreset('ctb')">城巴多頁範例</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= 狀態與預設資料 =================
+let cols = 144, rows = 32;
+let soundEnabled = true;
+let audioCtx = null;
+
+let pages = [
+  { route: "968", routeWeight: "bold", line1: "元朗（西）", line2: "YUEN LONG (WEST)", mode: "static" },
+  { route: "968", routeWeight: "bold", line1: "經：大欖隧道、銅鑼灣", line2: "VIA TAI LAM TUNNEL", mode: "static" }
+];
+let currentPageIdx = 0;
+let scrollOffset = 0;
+let pageTimer = null;
+let scrollTimer = null;
+
+// 記錄上一幀嘅點陣狀態 (0 或 1)，用嚟精準計算每次有幾多粒 Flip-dot 轉動
+let prevGrid = new Uint8Array(cols * rows);
+
+// 離屏 Canvas 用於點陣字型取樣
+const offCanvas = document.createElement('canvas');
+const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+const canvas = document.getElementById('ledCanvas');
+const ctx = canvas.getContext('2d');
+
+// ================= Web Audio API 物理 Flip-dot 聲音合成器 =================
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+/**
+ * 根據實際翻轉嘅點數 (changedDots) 產生比例聲音
+ * 少點數 -> 細聲、單薄清脆（似幾粒塑膠片拍打）
+ * 多點數 -> 大聲、厚實連鎖「刷啦」聲（似成塊牌一齊翻轉）
+ */
+function playFlipDotSound(changedDots) {
+  if (!soundEnabled || changedDots <= 0) return;
+  initAudio();
+
+  const master = parseFloat(document.getElementById('masterVol').value);
+  if (master <= 0.01) return;
+
+  const totalDots = cols * rows;
+  // 計算變動比例 (0 ~ 1)，用開方曲線令細微變動聽得清楚，大變動又唔會爆音
+  const ratio = Math.min(1, changedDots / (totalDots * 0.35));
+  const intensity = Math.pow(ratio, 0.55); 
+
+  // 最小音量 0.03（極少點數變動），最大音量 0.85（整頁大面積翻牌）
+  const gainLevel = (0.03 + intensity * 0.82) * master;
+
+  // 翻轉數量越多，機械連鎖反應時間越長 (由 18ms 到 95ms)
+  const duration = 0.018 + intensity * 0.077;
+  // 粒子密集度：少點數時有明顯顆粒感，多點數時變成密集刷聲
+  const clicksCount = Math.max(2, Math.min(45, Math.floor(changedDots / 12)));
+
+  const now = audioCtx.currentTime;
+  const sampleRate = audioCtx.sampleRate;
+  const bufferSize = Math.floor(sampleRate * duration);
+  const buffer = audioCtx.createBuffer(1, bufferSize, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  // 生成隨機微脈衝序列，模擬一粒粒 Flip-dot 磁石翻轉撞擊金屬框嘅聲音
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = 0;
+  }
+
+  for (let c = 0; c < clicksCount; c++) {
+    // 隨時間分佈脈衝（模擬電流掃描逐列翻牌嘅物理延遲）
+    const pos = Math.floor((c / clicksCount) * (bufferSize * 0.75) + Math.random() * (bufferSize * 0.2));
+    if (pos < bufferSize) {
+      const amp = (0.5 + Math.random() * 0.5) * (1 - (pos / bufferSize) * 0.4);
+      // 每一粒翻牌都有一個極短嘅正負雙向機械撞擊波
+      data[pos] += amp;
+      if (pos + 1 < bufferSize) data[pos + 1] -= amp * 0.8;
+      if (pos + 2 < bufferSize) data[pos + 2] += amp * 0.4;
+    }
+  }
+
+  const noiseSource = audioCtx.createBufferSource();
+  noiseSource.buffer = buffer;
+
+  // 帶通濾波器：模擬塑膠翻牌片與鋁合金外框嘅共鳴頻率 (約 1800Hz - 3200Hz)
+  const bandpass = audioCtx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.setValueAtTime(1900 + intensity * 900, now);
+  bandpass.Q.setValueAtTime(1.4 - intensity * 0.5, now);
+
+  // 高通濾波器：濾走低頻悶聲，保留清脆機械「嗒/刷」質感
+  const highpass = audioCtx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(750, now);
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.setValueAtTime(gainLevel, now);
+  gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  noiseSource.connect(bandpass);
+  bandpass.connect(highpass);
+  highpass.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  noiseSource.start(now);
+}
+
+// 點擊頁面任何地方自動解鎖瀏覽器音效限制
+document.body.addEventListener('pointerdown', () => {
+  if (soundEnabled) initAudio();
+}, { once: true });
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const badge = document.getElementById('soundToggle');
+  const icon = document.getElementById('soundIcon');
+  const text = document.getElementById('soundText');
+  if (soundEnabled) {
+    initAudio();
+    badge.classList.add('active');
+    icon.textContent = '🔊';
+    text.textContent = '機械聲：開';
+    playFlipDotSound(120); // 試響一聲
+  } else {
+    badge.classList.remove('active');
+    icon.textContent = '🔇';
+    text.textContent = '機械聲：關';
+  }
+}
+
+// ================= 點陣字型渲染與像素比對 =================
+function computeGrid() {
+  offCanvas.width = cols;
+  offCanvas.height = rows;
+  offCtx.fillStyle = '#000';
+  offCtx.fillRect(0, 0, cols, rows);
+
+  const page = pages[currentPageIdx];
+  offCtx.fillStyle = '#fff';
+  offCtx.textBaseline = 'middle';
+
+  let routeWidth = 0;
+  const routeStr = page.route.trim();
+
+  // 1. 繪製右側/左側路線編號（採用香港標準右側或左側佈局，此處設於右側或左側皆可，預設右側仿九巴/城巴）
+  if (routeStr) {
+    const weight = page.routeWeight === 'bold' ? '900' : '600';
+    // 根據字數自動微調字體大細
+    const fontSize = routeStr.length <= 3 ? 26 : (routeStr.length === 4 ? 21 : 17);
+    offCtx.font = `${weight} ${fontSize}px "Arial Narrow", "Impact", sans-serif`;
+    offCtx.textAlign = 'right';
+    const measured = offCtx.measureText(routeStr).width;
+    routeWidth = Math.min(Math.ceil(measured) + 6, Math.floor(cols * 0.42));
+    offCtx.fillText(routeStr, cols - 2, rows / 2 + 1);
+  }
+
+  // 2. 繪製目的地文字區域
+  const textAreaWidth = cols - routeWidth - (routeStr ? 2 : 0);
+  if (textAreaWidth > 10) {
+    offCtx.save();
+    offCtx.beginPath();
+    offCtx.rect(0, 0, textAreaWidth, rows);
+    offCtx.clip();
+
+    const l1 = page.line1.trim();
+    const l2 = page.line2.trim();
+
+    if (l1 && l2) {
+      // 雙行模式：上行中文(15px)，下行英文/副行(11px)
+      drawTextLine(l1, 15, 9, textAreaWidth, page.mode === 'scroll', true);
+      drawTextLine(l2, 10, 24, textAreaWidth, page.mode === 'scroll', false);
+    } else if (l1 || l2) {
+      // 單行置中大字模式
+      const single = l1 || l2;
+      drawTextLine(single, 22, rows / 2 + 1, textAreaWidth, page.mode === 'scroll', true);
+    }
+    offCtx.restore();
+  }
+
+  // 讀取灰階並二值化為 0 / 1 點陣
+  const imgData = offCtx.getImageData(0, 0, cols, rows).data;
+  const newGrid = new Uint8Array(cols * rows);
+  let changedCount = 0;
+
+  for (let i = 0; i < cols * rows; i++) {
+    const brightness = imgData[i * 4]; // R 通道
+    const bit = brightness > 115 ? 1 : 0;
+    newGrid[i] = bit;
+    if (bit !== prevGrid[i]) {
+      changedCount++;
+    }
+  }
+
+  return { newGrid, changedCount };
+}
+
+function drawTextLine(text, fontSize, yCenter, areaWidth, isScroll, isBold) {
+  const weight = isBold ? 'bold' : 'normal';
+  offCtx.font = `${weight} ${fontSize}px "PingFang HK", "Microsoft JhengHei", "Arial", sans-serif`;
+  const textW = offCtx.measureText(text).width;
+
+  if (isScroll && textW > areaWidth - 2) {
+    offCtx.textAlign = 'left';
+    const loopW = textW + 24;
+    const x = areaWidth - (scrollOffset % loopW);
+    offCtx.fillText(text, x, yCenter);
+    offCtx.fillText(text, x + loopW, yCenter);
+  } else {
+    offCtx.textAlign = 'center';
+    // 若靜態文字過長，自動水平壓縮適應闊度
+    const maxW = areaWidth - 4;
+    if (textW > maxW) {
+      offCtx.fillText(text, areaWidth / 2, yCenter, maxW);
+    } else {
+      offCtx.fillText(text, areaWidth / 2, yCenter);
+    }
+  }
+}
+
+// ================= 畫面繪製與觸發聲音 =================
+function renderFrame(forceSound = false) {
+  const { newGrid, changedCount } = computeGrid();
+
+  // 只要有任意一粒點狀態改變，立即按變動數量播放 Flip-dot 機械聲！
+  if (changedCount > 0 || forceSound) {
+    const effectiveDots = changedCount > 0 ? changedCount : Math.floor(cols * rows * 0.25);
+    playFlipDotSound(effectiveDots);
+    document.getElementById('flipCounter').textContent = `上一次變動點數: ${changedCount} 粒`;
+  }
+
+  prevGrid = newGrid;
+
+  // 繪製真實物理點陣外觀
+  const dotPitch = 10;
+  const dotRadius = 3.9;
+  canvas.width = cols * dotPitch;
+  canvas.height = rows * dotPitch;
+
+  const panelType = document.getElementById('panelType').value;
+  let onColor, offColor, bgColor, glowColor;
+
+  switch (panelType) {
+    case 'amber':
+      bgColor = '#09090b'; offColor = '#1c1917'; onColor = '#fbbf24'; glowColor = 'rgba(251, 191, 36, 0.45)';
+      break;
+    case 'white':
+      bgColor = '#090a0d'; offColor = '#1b1e24'; onColor = '#f8fafc'; glowColor = 'rgba(248, 250, 252, 0.4)';
+      break;
+    case 'gorba':
+      bgColor = '#1a2e22'; offColor = '#233b2c'; onColor = '#a3e635'; glowColor = 'rgba(163, 230, 53, 0.2)';
+      break;
+    case 'flipdot':
+    default:
+      bgColor = '#0c0d0e'; offColor = '#1d201d'; onColor = '#d9f938'; glowColor = 'rgba(217, 249, 56, 0.25)';
+      break;
+  }
+
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const isOn = newGrid[y * cols + x] === 1;
+      const cx = x * dotPitch + dotPitch / 2;
+      const cy = y * dotPitch + dotPitch / 2;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
+      ctx.fillStyle = isOn ? onColor : offColor;
+      ctx.fill();
+
+      // Flip-dot 圓盤立體高光反光邊緣
+      if (panelType === 'flipdot' && isOn) {
+        ctx.beginPath();
+        ctx.arc(cx - 0.8, cy - 0.8, dotRadius * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fill();
+      }
+    }
+  }
+}
+
+// ================= 分頁與定時器控制 =================
+function renderTabs() {
+  const container = document.getElementById('pageTabs');
+  container.innerHTML = '';
+  pages.forEach((p, idx) => {
+    const btn = document.createElement('div');
+    btn.className = 'page-tab' + (idx === currentPageIdx ? ' active' : '');
+    btn.textContent = `第 ${idx + 1} 頁 (${p.route || '無編號'})`;
+    btn.onclick = () => switchPage(idx);
+    container.appendChild(btn);
+  });
+
+  const cur = pages[currentPageIdx];
+  document.getElementById('routeInput').value = cur.route;
+  document.getElementById('routeWeight').value = cur.routeWeight;
+  document.getElementById('line1Input').value = cur.line1;
+  document.getElementById('line2Input').value = cur.line2;
+  document.getElementById('modeSelect').value = cur.mode;
+
+  const statusText = pages.length > 1
+    ? `第 ${currentPageIdx + 1} / ${pages.length} 頁 (自動轉頁中)`
+    : `第 1 / 1 頁 (單頁顯示)`;
+  document.getElementById('pageIndicator').textContent = statusText;
+}
+
+function switchPage(idx) {
+  currentPageIdx = idx;
+  scrollOffset = 0;
+  renderTabs();
+  renderFrame(false); // 轉頁時會自動偵測像素變化並按變化量發聲！
+}
+
+function updateCurrentPage() {
+  const cur = pages[currentPageIdx];
+  cur.route = document.getElementById('routeInput').value;
+  cur.routeWeight = document.getElementById('routeWeight').value;
+  cur.line1 = document.getElementById('line1Input').value;
+  cur.line2 = document.getElementById('line2Input').value;
+  cur.mode = document.getElementById('modeSelect').value;
+  renderTabs();
+  renderFrame(false);
+}
+
+function addPage() {
+  const cur = pages[currentPageIdx];
+  pages.push({
+    route: cur.route,
+    routeWeight: cur.routeWeight,
+    line1: "經：中環、金鐘、灣仔",
+    line2: "VIA CENTRAL & WAN CHAI",
+    mode: "static"
+  });
+  switchPage(pages.length - 1);
+  updateTimer();
+}
+
+function deletePage() {
+  if (pages.length <= 1) return;
+  pages.splice(currentPageIdx, 1);
+  currentPageIdx = Math.max(0, currentPageIdx - 1);
+  switchPage(currentPageIdx);
+  updateTimer();
+}
+
+function changeResolution() {
+  const val = document.getElementById('resSelect').value.split('x');
+  cols = parseInt(val[0], 10);
+  rows = parseInt(val[1], 10);
+  prevGrid = new Uint8Array(cols * rows);
+  renderFrame(true);
+}
+
+function forceManualFlip() {
+  // 模擬整塊牌清零再重新翻轉一次
+  prevGrid.fill(0);
+  renderFrame(true);
+}
+
+function updateTimer() {
+  const sec = parseFloat(document.getElementById('intervalRange').value);
+  document.getElementById('intervalVal').textContent = sec.toFixed(1) + 's';
+
+  if (pageTimer) clearInterval(pageTimer);
+  pageTimer = setInterval(() => {
+    if (pages.length > 1) {
+      const nextIdx = (currentPageIdx + 1) % pages.length;
+      switchPage(nextIdx);
+    }
+  }, sec * 1000);
+}
+
+// 走馬燈定時器（每次捲動 2 像素，觸發細微連貫機械翻轉聲）
+setInterval(() => {
+  const cur = pages[currentPageIdx];
+  if (cur && cur.mode === 'scroll') {
+    scrollOffset += 2;
+    renderFrame(false);
+  }
+}, 90);
+
+function loadPreset(type) {
+  if (type === 'kmb') {
+    pages = [
+      { route: "101", routeWeight: "bold", line1: "堅尼地城", line2: "KENNEDY TOWN", mode: "static" },
+      { route: "101", routeWeight: "bold", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", mode: "static" },
+      { route: "101", routeWeight: "bold", line1: "八達通及電子支付適用", line2: "OCTOPUS & E-PAYMENT", mode: "static" }
+    ];
+  } else if (type === 'ctb') {
+    pages = [
+      { route: "681", routeWeight: "bold", line1: "中環（香港站）", line2: "CENTRAL (HONG KONG STATION)", mode: "static" },
+      { route: "681", routeWeight: "bold", line1: "經：東區海底隧道、灣仔", line2: "VIA EASTERN HARBOUR CROSSING", mode: "static" }
+    ];
+  }
+  currentPageIdx = 0;
+  scrollOffset = 0;
+  renderTabs();
+  renderFrame(false);
+  updateTimer();
+}
+
+// 初始化啟動
+renderTabs();
+renderFrame(false);
+updateTimer();
+</script>
+</body>
+</html>
+
   .mode-btn:hover { background: #333a46; }
   .mode-btn.active { background: var(--accent); color: #000; border-color: var(--accent); box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); }
   .mode-btn.hd-active { background: var(--blue-accent); color: #000; border-color: var(--blue-accent); box-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }
