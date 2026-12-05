@@ -1160,7 +1160,7 @@ const PIXEL_FONT_KMB_4X7 = {
   "Z": ["1111","0001","0010","0100","1000","1000","1111"]
 };
 
-// ==================== 1. 城巴 Hanover 路線號碼大字庫 (9x16 高身方正 Super X 風格 — 正統平頂斜撇 7) ====================
+// ==================== 1. 城巴 Hanover 路線號碼大字庫 (9x16 高身方正 Super X 風格 — 正統左上小鈎一直斜落底 7) ====================
 const HANOVER_CTB_ROUTE_9X16 = {
   "0": [
     "011111110",
@@ -1291,9 +1291,8 @@ const HANOVER_CTB_ROUTE_9X16 = {
   "7": [
     "111111111",
     "111111111",
-    "000000111",
-    "000000111",
-    "000001110",
+    "110000111",
+    "110001110",
     "000001110",
     "000011100",
     "000011100",
@@ -1301,10 +1300,11 @@ const HANOVER_CTB_ROUTE_9X16 = {
     "000111000",
     "001110000",
     "001110000",
-    "001110000",
-    "001110000",
-    "001110000",
-    "001110000"
+    "011100000",
+    "011100000",
+    "111000000",
+    "111000000",
+    "111000000"
   ],
   "8": [
     "011111110",
@@ -1812,7 +1812,7 @@ const HANOVER_CTB_ROUTE_9X16 = {
   ]
 };
 
-// ==================== 2. 九巴 Hanover 路線號碼大字庫 (9x16 圓弧緊湊比例，同樣鎖定平頂斜撇 7) ====================
+// ==================== 2. 九巴 Hanover 路線號碼大字庫 (9x16 圓弧緊湊比例) ====================
 const HANOVER_KMB_ROUTE_9X16 = {
   ...HANOVER_CTB_ROUTE_9X16,
   "0": [
@@ -1994,7 +1994,6 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
     }
   }
 
-  // 若為 M 或 W，確保中間雙斜線永不粘連且不消失
   if (upCh === "M" || upCh === "W") {
     const midX = Math.floor(targetW / 2);
     for (let y = 0; y < targetH; y++) {
@@ -3049,7 +3048,7 @@ function applyCurrentSizeDirectly() {
 
 function saveProjectJSON() {
   const projectData = {
-    version: "hk_bus_sign_v12",
+    version: "hk_bus_sign_v13",
     displayMode,
     sizePreset: document.getElementById("sizePreset").value,
     customW: baseWidth,
@@ -4217,7 +4216,6 @@ function drawTextLine(grid, text, startX, startY, maxWidth, charSize, centerAlig
 
   let baseX = startX;
   if (effectiveMarquee) {
-    // 城巴 Hanover 走馬燈：從右側邊界進入，向左平滑捲出左側邊界後循環
     const loopSpan = maxWidth + totalW + 10;
     const shift = step % loopSpan;
     baseX = startX + maxWidth - shift;
@@ -4426,59 +4424,55 @@ function renderHybridBlindBoard(ctx, w, h, nightLight) {
 
       const enFontPx = Math.max(9, Math.round(availH * 0.25));
       ctx.font = `${enWeight} ${enFontPx}px ${enFam}`;
-      const ox2 = elementOffsets.line2.x * dotPitch;
-      const oy2 = elementOffsets.line2.y * dotPitch;
-      ctx.fillText(l2, splitPx / 2 + ox2, contentTopY + availH * 0.78 + oy2, splitPx - 14);
+      ctx.fillText(l2 || "", splitPx / 2 + elementOffsets.line2.x * dotPitch, contentTopY + availH * 0.78 + elementOffsets.line2.y * dotPitch, splitPx - 14);
     } else {
-      const zhFontPx = Math.max(12, Math.round(availH * 0.44));
+      const zhFontPx = Math.max(12, Math.round(availH * 0.42));
       ctx.font = `${zhWeight} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1 || "", splitPx / 2 + ox, contentTopY + availH * 0.26 + oy, splitPx - 14);
+      ctx.fillText(l1 || "", splitPx / 2 + ox, contentTopY + availH * 0.25 + oy, splitPx - 14);
 
       const enFontPx = Math.max(8, Math.round(availH * 0.20));
       ctx.font = `${enWeight} ${enFontPx}px ${enFam}`;
-      const ox2 = elementOffsets.line2.x * dotPitch;
-      const oy2 = elementOffsets.line2.y * dotPitch;
-      ctx.fillText(l2 || "", splitPx / 2 + ox2, contentTopY + availH * 0.62 + oy2, splitPx - 14);
-
-      const ox3 = elementOffsets.line3.x * dotPitch;
-      const oy3 = elementOffsets.line3.y * dotPitch;
-      ctx.fillText(l3 || "", splitPx / 2 + ox3, contentTopY + availH * 0.87 + oy3, splitPx - 14);
+      ctx.fillText(l2 || "", splitPx / 2 + elementOffsets.line2.x * dotPitch, contentTopY + availH * 0.58 + elementOffsets.line2.y * dotPitch, splitPx - 14);
+      ctx.fillText(l3 || "", splitPx / 2 + elementOffsets.line3.x * dotPitch, contentTopY + availH * 0.84 + elementOffsets.line3.y * dotPitch, splitPx - 14);
     }
-
     ctx.restore();
   }
 
   if (blindRollProgress < 1.0) {
-    const shiftY = blindRollProgress * h;
+    const ease = 1 - Math.pow(1 - blindRollProgress, 2.5);
+    const shiftY = ease * h;
     drawCitybusBlindFace(blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, blindPrevState.logo, -shiftY);
     drawCitybusBlindFace(page.line1, page.line2, page.line3, logoText, h - shiftY);
   } else {
     drawCitybusBlindFace(page.line1, page.line2, page.line3, logoText, 0);
   }
 
+  const rollerShadow = ctx.createLinearGradient(0, 0, 0, h);
+  rollerShadow.addColorStop(0, "rgba(0,0,0,0.62)");
+  rollerShadow.addColorStop(0.11, "rgba(0,0,0,0)");
+  rollerShadow.addColorStop(0.89, "rgba(0,0,0,0)");
+  rollerShadow.addColorStop(1, "rgba(0,0,0,0.68)");
+  ctx.fillStyle = rollerShadow;
+  ctx.fillRect(0, 0, splitPx, h);
+
   if (nightLight) {
-    const lightGrad = ctx.createLinearGradient(0, 0, 0, h * 0.42);
-    lightGrad.addColorStop(0, "rgba(255, 250, 225, 0.16)");
-    lightGrad.addColorStop(1, "rgba(255, 250, 225, 0)");
-    ctx.fillStyle = lightGrad;
-    ctx.fillRect(0, 0, splitPx, h * 0.42);
+    const tubeGlow = ctx.createLinearGradient(0, 0, 0, h * 0.35);
+    tubeGlow.addColorStop(0, "rgba(255, 250, 225, 0.14)");
+    tubeGlow.addColorStop(1, "rgba(255, 250, 225, 0)");
+    ctx.fillStyle = tubeGlow;
+    ctx.fillRect(0, 0, splitPx, h * 0.35);
   }
+
   ctx.restore();
 
-  elementBounds.line1 = { x1: 1, y1: 1, x2: splitCol - 1, y2: signHeight - 1 };
-
-  ctx.save();
+  const barW = Math.max(4, Math.round(dotPitch * 0.65));
   ctx.fillStyle = "#08090a";
-  ctx.fillRect(splitPx - 2, 0, 5, h);
-  ctx.strokeStyle = "#3f4652";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(splitPx - 2, 0);
-  ctx.lineTo(splitPx - 2, h);
-  ctx.moveTo(splitPx + 3, 0);
-  ctx.lineTo(splitPx + 3, h);
-  ctx.stroke();
-  ctx.restore();
+  ctx.fillRect(splitPx - Math.floor(barW / 2), 0, barW, h);
+  ctx.fillStyle = "#2b303a";
+  ctx.fillRect(splitPx - 1, 0, 2, h);
+
+  elementBounds.line1 = { x1: 1, y1: 1, x2: splitCol - 1, y2: Math.floor(signHeight * 0.65) };
+  elementBounds.line2 = { x1: 1, y1: Math.floor(signHeight * 0.66), x2: splitCol - 1, y2: signHeight - 1 };
 }
 
 // ==================== 2. 新巴 VA23 利蘭奧林比克「全捲動布牌」繪製器 ====================
@@ -4486,34 +4480,38 @@ function renderFullBlindBoard(ctx, w, h, nightLight) {
   const splitCol = getFullBlindSplitCol();
   const splitPx = splitCol * dotPitch;
   const rightAreaW = w - splitPx;
-
   const theme = document.getElementById("fullBlindThemeSelect").value;
-  let clothTop = "#1b1d1f", clothMid = "#272a2d", clothBot = "#121315";
+  const digitCount = parseInt(document.getElementById("fullBlindDigitsSelect").value) || 3;
+
+  let clothTop = "#22252a", clothMid = "#2c3036", clothBot = "#181a1e";
   if (theme === "ctb_dark") {
-    clothTop = "#112418"; clothMid = "#193322"; clothBot = "#0c1910";
+    clothTop = "#14261b"; clothMid = "#1c3626"; clothBot = "#0d1a12";
   } else if (theme === "red_express") {
-    clothTop = "#691616"; clothMid = "#851d1d"; clothBot = "#4a0e0e";
+    clothTop = "#691717"; clothMid = "#851d1d"; clothBot = "#4a0f0f";
   }
 
-  const drawClothBase = (x, y, bw, bh) => {
-    const g = ctx.createLinearGradient(x, y, x, y + bh);
-    g.addColorStop(0, clothBot);
-    g.addColorStop(0.14, clothTop);
-    g.addColorStop(0.50, clothMid);
-    g.addColorStop(0.86, clothTop);
-    g.addColorStop(1, clothBot);
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, bw, bh);
+  function fillBlindMatteCloth(x, y, rw, rh) {
+    const grad = ctx.createLinearGradient(0, y, 0, y + rh);
+    grad.addColorStop(0, clothBot);
+    grad.addColorStop(0.14, clothTop);
+    grad.addColorStop(0.5, clothMid);
+    grad.addColorStop(0.86, clothTop);
+    grad.addColorStop(1, clothBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, rw, rh);
 
-    ctx.fillStyle = "rgba(0,0,0,0.14)";
-    for (let py = y; py < y + bh; py += 2) {
-      ctx.fillRect(x, py, bw, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    for (let py = y; py < y + rh; py += 2) {
+      ctx.fillRect(x, py, rw, 1);
     }
-  };
+  }
 
   const page = signPages[0];
-  const curRoute = (document.getElementById("routeInput").value || "").trim().toUpperCase();
-  const numSlots = parseInt(document.getElementById("fullBlindDigitsSelect").value) || 3;
+  const routeRaw = (document.getElementById("routeInput").value || "").trim().toUpperCase();
+  const ox = elementOffsets.line1.x * dotPitch;
+  const oy = elementOffsets.line1.y * dotPitch;
+  const rxOff = elementOffsets.route.x * dotPitch;
+  const ryOff = elementOffsets.route.y * dotPitch;
   const zhWeight = getEffectivePageWeight("zh", page);
   const enWeight = getEffectivePageWeight("en", page);
   const numWeight = getGlobalFontWeight("num");
@@ -4524,15 +4522,12 @@ function renderFullBlindBoard(ctx, w, h, nightLight) {
   ctx.beginPath();
   ctx.rect(0, 0, splitPx, h);
   ctx.clip();
-  drawClothBase(0, 0, splitPx, h);
+  fillBlindMatteCloth(0, 0, splitPx, h);
 
-  const ox = elementOffsets.line1.x * dotPitch;
-  const oy = elementOffsets.line1.y * dotPitch;
-
-  function drawLeftDestCloth(l1, l2, l3, offsetY) {
+  function drawLeftDestinationCloth(l1, l2, l3, offsetY) {
     ctx.save();
     ctx.translate(0, offsetY);
-    ctx.fillStyle = "#f4f2eb";
+    ctx.fillStyle = "#f4f4f1";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -4540,121 +4535,136 @@ function renderFullBlindBoard(ctx, w, h, nightLight) {
     const hasL3 = (l3 || "").trim() !== "";
 
     if (!hasL2 && !hasL3) {
-      const zhFontPx = Math.max(18, Math.round(h * 0.64));
+      const zhFontPx = Math.max(18, Math.round(h * 0.72));
       ctx.font = `${zhWeight} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.52 + oy, splitPx - 16);
+      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.52 + oy, splitPx - 18);
     } else if (hasL2 && !hasL3) {
-      const zhFontPx = Math.max(16, Math.round(h * 0.48));
+      const zhFontPx = Math.max(16, Math.round(h * 0.54));
       ctx.font = `${zhWeight} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.36 + oy, splitPx - 16);
+      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.36 + oy, splitPx - 18);
 
-      const enFontPx = Math.max(10, Math.round(h * 0.22));
+      const enFontPx = Math.max(10, Math.round(h * 0.24));
       ctx.font = `${enWeight} ${enFontPx}px ${enFam}`;
-      const ox2 = elementOffsets.line2.x * dotPitch;
-      const oy2 = elementOffsets.line2.y * dotPitch;
-      ctx.fillText(l2, splitPx / 2 + ox2, h * 0.77 + oy2, splitPx - 16);
+      ctx.fillText(l2 || "", splitPx / 2 + elementOffsets.line2.x * dotPitch, h * 0.78 + elementOffsets.line2.y * dotPitch, splitPx - 18);
     } else {
-      const zhFontPx = Math.max(14, Math.round(h * 0.38));
+      const zhFontPx = Math.max(14, Math.round(h * 0.42));
       ctx.font = `${zhWeight} ${zhFontPx}px ${zhFam}`;
-      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.26 + oy, splitPx - 16);
+      ctx.fillText(l1 || "", splitPx / 2 + ox, h * 0.26 + oy, splitPx - 18);
 
-      const enFontPx = Math.max(9, Math.round(h * 0.18));
+      const enFontPx = Math.max(9, Math.round(h * 0.19));
       ctx.font = `${enWeight} ${enFontPx}px ${enFam}`;
-      const ox2 = elementOffsets.line2.x * dotPitch;
-      const oy2 = elementOffsets.line2.y * dotPitch;
-      ctx.fillText(l2 || "", splitPx / 2 + ox2, h * 0.61 + oy2, splitPx - 16);
-
-      const ox3 = elementOffsets.line3.x * dotPitch;
-      const oy3 = elementOffsets.line3.y * dotPitch;
-      ctx.fillText(l3 || "", splitPx / 2 + ox3, h * 0.85 + oy3, splitPx - 16);
+      ctx.fillText(l2 || "", splitPx / 2 + elementOffsets.line2.x * dotPitch, h * 0.58 + elementOffsets.line2.y * dotPitch, splitPx - 18);
+      ctx.fillText(l3 || "", splitPx / 2 + elementOffsets.line3.x * dotPitch, h * 0.83 + elementOffsets.line3.y * dotPitch, splitPx - 18);
     }
     ctx.restore();
   }
 
   if (blindRollProgress < 1.0) {
-    const shiftY = blindRollProgress * h;
-    drawLeftDestCloth(blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, -shiftY);
-    drawLeftDestCloth(page.line1, page.line2, page.line3, h - shiftY);
+    const ease = 1 - Math.pow(1 - blindRollProgress, 2.5);
+    const shiftY = ease * h;
+    drawLeftDestinationCloth(blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, -shiftY);
+    drawLeftDestinationCloth(page.line1, page.line2, page.line3, h - shiftY);
   } else {
-    drawLeftDestCloth(page.line1, page.line2, page.line3, 0);
+    drawLeftDestinationCloth(page.line1, page.line2, page.line3, 0);
   }
   ctx.restore();
 
-  const slotW = rightAreaW / numSlots;
-  const rxOff = elementOffsets.route.x * dotPitch;
-  const ryOff = elementOffsets.route.y * dotPitch;
+  const barW = Math.max(5, Math.round(dotPitch * 0.8));
+  ctx.fillStyle = "#121316";
+  ctx.fillRect(splitPx - Math.floor(barW / 2), 0, barW, h);
+  ctx.strokeStyle = "#363a42";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(splitPx - Math.floor(barW / 2), 0, barW, h);
 
-  for (let s = 0; s < numSlots; s++) {
-    const sx = splitPx + s * slotW;
+  const rightStartX = splitPx + Math.ceil(barW / 2);
+  const availRightW = w - rightStartX;
+  const colW = availRightW / digitCount;
+
+  function padRouteToReels(rStr) {
+    const clean = (rStr || "").slice(0, digitCount);
+    const slots = Array(digitCount).fill("");
+    for (let i = 0; i < clean.length; i++) {
+      slots[i] = clean[i];
+    }
+    return slots;
+  }
+
+  const curSlots = padRouteToReels(routeRaw);
+  const prevSlots = padRouteToReels((blindPrevState.route || "").trim().toUpperCase());
+
+  for (let i = 0; i < digitCount; i++) {
+    const rx = rightStartX + i * colW;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(sx, 0, slotW, h);
+    ctx.rect(rx, 0, colW, h);
     ctx.clip();
 
-    drawClothBase(sx, 0, slotW, h);
+    fillBlindMatteCloth(rx, 0, colW, h);
 
-    const curCh = curRoute[s] || "";
-    const prevCh = (blindPrevState.route || "")[s] || "";
-    const digitFontPx = Math.round(h * 0.76);
-    ctx.font = `${numWeight} ${digitFontPx}px ${enFam}`;
-    ctx.fillStyle = "#f4f2eb";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    const drawDigitChar = (ch, offsetY) => {
+      if (!ch) return;
+      ctx.save();
+      ctx.translate(0, offsetY);
+      ctx.fillStyle = "#f4f4f1";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const isLetter = /[A-Z]/.test(ch);
+      const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
+      const suffixRatio = (parseInt(document.getElementById("suffixHeightSlider").value) || 68) / 100;
+      const isLastLetter = isLetter && shrinkSuffix && i > 0 && curSlots[i - 1] !== "";
+      const digitFontPx = isLastLetter
+        ? Math.max(14, Math.round(h * 0.78 * suffixRatio))
+        : Math.max(20, Math.round(h * 0.80));
+      const yPos = isLastLetter ? (h * 0.52 + (h * 0.80 - digitFontPx) * 0.42) : (h * 0.52);
 
-    if (blindRollProgress < 1.0 && curCh !== prevCh) {
-      const dir = (s % 2 === 0) ? 1 : -1;
-      const shiftY = blindRollProgress * h * dir;
-      if (prevCh) {
-        ctx.fillText(prevCh, sx + slotW / 2 + rxOff, h * 0.53 + ryOff - shiftY, slotW * 0.88);
-      }
-      if (curCh) {
-        ctx.fillText(curCh, sx + slotW / 2 + rxOff, h * 0.53 + ryOff + (h * dir) - shiftY, slotW * 0.88);
-      }
-    } else if (curCh) {
-      ctx.fillText(curCh, sx + slotW / 2 + rxOff, h * 0.53 + ryOff, slotW * 0.88);
+      ctx.font = `${numWeight} ${digitFontPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(ch, rx + colW / 2 + rxOff, yPos + ryOff, colW * 0.90);
+      ctx.restore();
+    };
+
+    if (blindRollProgress < 1.0 && prevSlots[i] !== curSlots[i]) {
+      const reelDelay = i * 0.08;
+      const localProg = Math.max(0, Math.min(1, (blindRollProgress - reelDelay) / Math.max(0.2, 1 - reelDelay)));
+      const ease = 1 - Math.pow(1 - localProg, 2.5);
+      const shiftY = ease * h;
+      drawDigitChar(prevSlots[i], -shiftY);
+      drawDigitChar(curSlots[i], h - shiftY);
+    } else {
+      drawDigitChar(curSlots[i], 0);
     }
 
     ctx.restore();
 
-    if (s > 0) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(0,0,0,0.45)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx, h);
-      ctx.stroke();
-      ctx.restore();
+    if (i > 0) {
+      ctx.fillStyle = "#0e1013";
+      ctx.fillRect(rx - 1, 0, 2, h);
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.fillRect(rx + 1, 0, 1, h);
     }
   }
 
-  ctx.save();
-  ctx.fillStyle = "#08090a";
-  ctx.fillRect(splitPx - 3, 0, 6, h);
-  ctx.strokeStyle = "#3f4652";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(splitPx - 3, 0);
-  ctx.lineTo(splitPx - 3, h);
-  ctx.moveTo(splitPx + 3, 0);
-  ctx.lineTo(splitPx + 3, h);
-  ctx.stroke();
-  ctx.restore();
+  const glassGrad = ctx.createLinearGradient(0, 0, 0, h);
+  glassGrad.addColorStop(0, "rgba(0,0,0,0.52)");
+  glassGrad.addColorStop(0.10, "rgba(0,0,0,0)");
+  glassGrad.addColorStop(0.90, "rgba(0,0,0,0)");
+  glassGrad.addColorStop(1, "rgba(0,0,0,0.58)");
+  ctx.fillStyle = glassGrad;
+  ctx.fillRect(0, 0, w, h);
 
   if (nightLight) {
-    const lightGrad = ctx.createLinearGradient(0, 0, 0, h * 0.40);
-    lightGrad.addColorStop(0, "rgba(255, 250, 230, 0.14)");
-    lightGrad.addColorStop(1, "rgba(255, 250, 230, 0)");
-    ctx.fillStyle = lightGrad;
-    ctx.fillRect(0, 0, w, h * 0.40);
+    const tubeGlow = ctx.createLinearGradient(0, 0, 0, h * 0.28);
+    tubeGlow.addColorStop(0, "rgba(255, 250, 235, 0.14)");
+    tubeGlow.addColorStop(1, "rgba(255, 250, 235, 0)");
+    ctx.fillStyle = tubeGlow;
+    ctx.fillRect(0, 0, w, h * 0.28);
   }
 
-  elementBounds.line1 = { x1: 1, y1: 1, x2: splitCol - 1, y2: signHeight - 1 };
+  elementBounds.line1 = { x1: 1, y1: 1, x2: splitCol - 1, y2: Math.floor(signHeight * 0.65) };
+  elementBounds.line2 = { x1: 1, y1: Math.floor(signHeight * 0.66), x2: splitCol - 1, y2: signHeight - 1 };
   elementBounds.route = { x1: splitCol + 1, y1: 1, x2: signWidth - 1, y2: signHeight - 1 };
 }
 
 function renderFlipDotBoard(ctx, w, h, nightLight) {
-  ensureFlipDotBuffers(signWidth, signHeight, nightLight);
   ctx.drawImage(flipStaticCanvas, 0, 0);
 
   for (let y = 0; y < signHeight; y++) {
@@ -4667,356 +4677,763 @@ function renderFlipDotBoard(ctx, w, h, nightLight) {
   }
 
   if (nightLight) {
-    const topGlow = ctx.createLinearGradient(0, 0, 0, h * 0.34);
-    topGlow.addColorStop(0, "rgba(255, 252, 220, 0.12)");
-    topGlow.addColorStop(1, "rgba(255, 252, 220, 0)");
-    ctx.fillStyle = topGlow;
-    ctx.fillRect(0, 0, w, h * 0.34);
+    const grad = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+    grad.addColorStop(0, "rgba(255, 250, 215, 0.15)");
+    grad.addColorStop(1, "rgba(255, 250, 215, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h * 0.42);
+  } else {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.30)";
+    ctx.fillRect(0, 0, w, h);
   }
 }
 
+// ==================== 九巴 GORBA 透射式液晶電牌繪製器 ====================
 function renderGorbaLcdBoard(ctx, w, h, stateGrid) {
   const backlightOn = document.getElementById("gorbaBacklightChk").checked;
-  const showPanels = document.getElementById("gorbaGridLinesChk").checked;
+  const showPanelSeams = document.getElementById("gorbaGridLinesChk").checked;
   const sunAged = document.getElementById("gorbaSunAgedChk").checked;
   const pal = getEffectivePalette();
 
-  let bgTop = "#0c2a0d", bgMid = "#143d16", bgBot = "#0a220b";
-  let offCell = "rgba(8, 28, 9, 0.85)";
-  let onRgb = [200, 240, 20];
-
+  let bgTop = "#0a220b", bgMid = "#103312", bgBot = "#081c09";
   if (pal.custom) {
-    bgTop = pal.bg;
-    bgMid = pal.bg;
-    bgBot = pal.bg;
-    offCell = "rgba(0, 0, 0, 0.25)";
-    onRgb = pal.fgRgb;
+    bgTop = pal.bg; bgMid = pal.bg; bgBot = pal.bg;
   } else if (!backlightOn) {
-    bgTop = "#22291f"; bgMid = "#2b3327"; bgBot = "#1c2219";
-    offCell = "rgba(24, 30, 22, 0.82)";
-    onRgb = [132, 152, 114];
+    bgTop = "#2a3129"; bgMid = "#343d32"; bgBot = "#252b24";
   } else if (sunAged) {
-    bgTop = "#222d0c"; bgMid = "#2f3d12"; bgBot = "#1b2409";
-    offCell = "rgba(20, 28, 8, 0.85)";
-    onRgb = [228, 245, 45];
+    bgTop = "#24260c"; bgMid = "#333610"; bgBot = "#1d1f0a";
   }
 
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, bgTop);
-  grad.addColorStop(0.5, bgMid);
-  grad.addColorStop(1, bgBot);
-  ctx.fillStyle = grad;
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+  bgGrad.addColorStop(0, bgTop);
+  bgGrad.addColorStop(0.5, bgMid);
+  bgGrad.addColorStop(1, bgBot);
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  const cellW = w / signWidth;
-  const cellH = h / signHeight;
-  const gapX = cellW >= 4 ? 0.55 : 0.35;
-  const gapY = cellH >= 5 ? 0.65 : 0.4;
+  const pitchX = w / signWidth;
+  const pitchY = h / signHeight;
+
+  const padX = Math.max(0.45, pitchX * 0.09);
+  const padY = Math.max(0.45, pitchY * 0.07);
+  const cellW = Math.max(1.2, pitchX - padX * 2);
+  const cellH = Math.max(1.5, pitchY - padY * 2);
+
+  let offColor = "rgba(18, 52, 20, 0.42)";
+  let onRgb = [202, 242, 22];
+  let offRgb = [16, 48, 18];
+
+  if (pal.custom) {
+    onRgb = pal.fgRgb;
+    offRgb = [
+      Math.min(255, pal.bgRgb[0] + 14),
+      Math.min(255, pal.bgRgb[1] + 18),
+      Math.min(255, pal.bgRgb[2] + 14)
+    ];
+    offColor = `rgba(${offRgb[0]}, ${offRgb[1]}, ${offRgb[2]}, 0.55)`;
+  } else if (!backlightOn) {
+    offColor = "rgba(62, 72, 60, 0.45)";
+    onRgb = [18, 22, 18];
+    offRgb = [58, 68, 56];
+  } else if (sunAged) {
+    offColor = "rgba(44, 46, 16, 0.48)";
+    onRgb = [212, 232, 30];
+    offRgb = [44, 46, 16];
+  }
+
+  ctx.fillStyle = offColor;
+  for (let y = 0; y < signHeight; y++) {
+    const py = y * pitchY + padY;
+    for (let x = 0; x < signWidth; x++) {
+      ctx.fillRect(x * pitchX + padX, py, cellW, cellH);
+    }
+  }
+
+  if (backlightOn && !pal.custom) {
+    ctx.save();
+    ctx.shadowBlur = Math.max(3, pitchY * 0.65);
+    ctx.shadowColor = sunAged ? "rgba(215, 235, 30, 0.55)" : "rgba(185, 245, 20, 0.62)";
+    ctx.fillStyle = sunAged ? "rgba(212, 232, 30, 0.25)" : "rgba(202, 242, 22, 0.25)";
+    for (let y = 0; y < signHeight; y++) {
+      const py = y * pitchY + padY;
+      for (let x = 0; x < signWidth; x++) {
+        if (stateGrid[y][x] > 0.45) {
+          ctx.fillRect(x * pitchX + padX, py, cellW, cellH);
+        }
+      }
+    }
+    ctx.restore();
+  }
 
   for (let y = 0; y < signHeight; y++) {
+    const py = y * pitchY + padY;
     for (let x = 0; x < signWidth; x++) {
-      const val = stateGrid[y][x];
-      const px = x * cellW;
-      const py = y * cellH;
-      const cw = Math.max(1, cellW - gapX);
-      const ch = Math.max(1, cellH - gapY);
-
-      ctx.fillStyle = offCell;
-      ctx.fillRect(px, py, cw, ch);
-
-      if (val > 0.02) {
-        const alpha = Math.min(1, val);
-        ctx.fillStyle = `rgba(${onRgb[0]}, ${onRgb[1]}, ${onRgb[2]}, ${alpha})`;
-        ctx.fillRect(px, py, cw, ch);
+      const v = stateGrid[y][x];
+      if (v > 0.02) {
+        const px = x * pitchX + padX;
+        if (v >= 0.98) {
+          ctx.fillStyle = `rgb(${onRgb[0]}, ${onRgb[1]}, ${onRgb[2]})`;
+        } else {
+          const r = Math.round(offRgb[0] + (onRgb[0] - offRgb[0]) * v);
+          const g = Math.round(offRgb[1] + (onRgb[1] - offRgb[1]) * v);
+          const b = Math.round(offRgb[2] + (onRgb[2] - offRgb[2]) * v);
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        }
+        ctx.fillRect(px, py, cellW, cellH);
       }
     }
   }
 
-  if (showPanels && signWidth >= 64) {
-    const numModules = 4;
-    const modW = w / numModules;
-    ctx.strokeStyle = pal.custom ? "rgba(0,0,0,0.45)" : (backlightOn ? "#071708" : "#121710");
-    ctx.lineWidth = Math.max(1.5, cellW * 0.35);
-    for (let m = 1; m < numModules; m++) {
-      const mx = Math.round(m * modW);
-      ctx.beginPath();
-      ctx.moveTo(mx, 0);
-      ctx.lineTo(mx, h);
-      ctx.stroke();
+  if (showPanelSeams && signWidth >= 96) {
+    const panelCount = 4;
+    const stepCols = signWidth / panelCount;
+    ctx.save();
+    for (let p = 1; p < panelCount; p++) {
+      const seamX = Math.round(p * stepCols * pitchX);
+      ctx.fillStyle = backlightOn ? "rgba(4, 15, 5, 0.85)" : "rgba(15, 18, 15, 0.75)";
+      ctx.fillRect(seamX - 1, 0, 2, h);
     }
+    ctx.restore();
   }
 
-  const glassGrad = ctx.createLinearGradient(0, 0, 0, h * 0.45);
-  glassGrad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
-  glassGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = glassGrad;
-  ctx.fillRect(0, 0, w, h * 0.45);
+  const glassSheen = ctx.createLinearGradient(0, 0, 0, h);
+  glassSheen.addColorStop(0, "rgba(255, 255, 255, 0.07)");
+  glassSheen.addColorStop(0.28, "rgba(255, 255, 255, 0.0)");
+  glassSheen.addColorStop(1, "rgba(0, 0, 0, 0.18)");
+  ctx.fillStyle = glassSheen;
+  ctx.fillRect(0, 0, w, h);
 }
 
 function renderLedBoard(ctx, w, h, grid, colorType) {
   const pal = getEffectivePalette();
-  ctx.fillStyle = pal.custom ? pal.bg : "#090a0c";
+  const isGorbaLed = colorType === "gorbaled";
+
+  ctx.fillStyle = pal.custom ? pal.bg : (isGorbaLed ? "#0c0b09" : "#0a0a0a");
   ctx.fillRect(0, 0, w, h);
 
-  const isGorbaLed = colorType === "gorbaled";
-  let onColor = pal.fg;
-  let offColor = pal.custom ? "rgba(255,255,255,0.06)" : "#191b20";
-  let glowColor = pal.custom ? pal.fg : "rgba(255, 165, 0, 0.45)";
+  let offColor = "#1a1712";
+  let onCore = pal.fg;
+  let onMid = pal.fg;
+  let onGlow = pal.fg;
 
-  if (!pal.custom) {
-    if (colorType === "white") {
-      onColor = "#f8fafc";
-      glowColor = "rgba(248, 250, 252, 0.42)";
-    } else if (colorType === "green") {
-      onColor = "#22c55e";
-      glowColor = "rgba(34, 197, 94, 0.45)";
-    } else if (isGorbaLed) {
-      onColor = "#ff9400";
-      offColor = "#161412";
-      glowColor = "rgba(255, 148, 0, 0.32)";
-    }
+  if (pal.custom) {
+    offColor = `rgba(${pal.bgRgb[0] + 15}, ${pal.bgRgb[1] + 15}, ${pal.bgRgb[2] + 15}, 0.55)`;
+    onCore = pal.fg;
+    onMid = pal.fg;
+    onGlow = pal.fg;
+  } else if (colorType === "white") {
+    offColor = "#181a1f"; onCore = "#ffffff"; onMid = "#e2e8f0"; onGlow = "#93c5fd";
+  } else if (colorType === "green") {
+    offColor = "#111c14"; onCore = "#d9f99d"; onMid = "#4ade80"; onGlow = "#16a34a";
+  } else if (isGorbaLed) {
+    offColor = "#181511"; onCore = "#ffbe3b"; onMid = "#ff8c00"; onGlow = "#d95300";
+  } else {
+    offColor = "#1c1812"; onCore = "#ffdf70"; onMid = "#ff9d00"; onGlow = "#d95b00";
   }
 
-  const radius = isGorbaLed ? dotPitch * 0.33 : dotPitch * 0.38;
+  const radius = dotPitch * (isGorbaLed ? 0.34 : 0.38);
 
-  ctx.fillStyle = offColor;
   for (let y = 0; y < signHeight; y++) {
     for (let x = 0; x < signWidth; x++) {
-      if (!grid[y][x]) {
+      const cx = x * dotPitch + dotPitch / 2;
+      const cy = y * dotPitch + dotPitch / 2;
+
+      if (grid[y][x] === 1) {
+        ctx.save();
+        ctx.shadowBlur = dotPitch * (isGorbaLed ? 0.55 : 0.85);
+        ctx.shadowColor = onGlow;
+
+        const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+        grad.addColorStop(0, onCore);
+        grad.addColorStop(0.65, onMid);
+        grad.addColorStop(1, onGlow);
+
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(x * dotPitch + dotPitch / 2, y * dotPitch + dotPitch / 2, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = offColor;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
     }
   }
+}
 
-  ctx.save();
-  ctx.fillStyle = onColor;
-  ctx.shadowColor = glowColor;
-  ctx.shadowBlur = isGorbaLed ? dotPitch * 0.45 : dotPitch * 0.75;
-  for (let y = 0; y < signHeight; y++) {
-    for (let x = 0; x < signWidth; x++) {
-      if (grid[y][x]) {
-        ctx.beginPath();
-        ctx.arc(x * dotPitch + dotPitch / 2, y * dotPitch + dotPitch / 2, radius, 0, Math.PI * 2);
-        ctx.fill();
+// ==================== 電影級真實比例轉牌動畫錄影匯出 (WebM) ====================
+function exportTransitionVideo() {
+  const btn = document.getElementById("btnRecordVideo");
+  if (typeof MediaRecorder === "undefined") {
+    alert("你目前使用嘅瀏覽器唔支援網頁直接錄影，請使用上方嘅「匯出轉牌 GIF」功能！");
+    return;
+  }
+
+  const totalSec = parseFloat(document.getElementById("videoDurationSelect").value) || 5.5;
+  const origText = btn.innerText;
+  btn.disabled = true;
+  btn.innerText = `🔴 錄影中 (${totalSec}s)...`;
+
+  const srcCanvas = document.getElementById("ledCanvas");
+  const scale = Math.max(1, Math.min(2, Math.round(1100 / Math.max(1, srcCanvas.width))));
+  const recW = srcCanvas.width * scale;
+  const recH = srcCanvas.height * scale;
+
+  const recCanvas = document.createElement("canvas");
+  recCanvas.width = recW;
+  recCanvas.height = recH;
+  const rctx = recCanvas.getContext("2d");
+  rctx.imageSmoothingEnabled = false;
+
+  const stream = recCanvas.captureStream(30);
+  const mimeCandidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  let chosenMime = "";
+  for (const m of mimeCandidates) {
+    if (MediaRecorder.isTypeSupported(m)) {
+      chosenMime = m;
+      break;
+    }
+  }
+
+  const recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 4500000 }) : new MediaRecorder(stream);
+  const chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+    triggerBlobDownload(blob, `hk_bus_sign_${route}_${totalSec}s.webm`);
+    btn.disabled = false;
+    btn.innerText = origText;
+  };
+
+  recorder.start();
+
+  const totalMs = totalSec * 1000;
+  const triggerAtMs = Math.min(1100, totalMs * 0.22);
+  let triggered = false;
+  const startTime = performance.now();
+
+  const copyLoop = (now) => {
+    const elapsed = now - startTime;
+    if (!triggered && elapsed >= triggerAtMs) {
+      triggered = true;
+      confirmAndTriggerTransition();
+    }
+    drawCurrentCanvasFrame(null, true);
+    rctx.clearRect(0, 0, recW, recH);
+    rctx.drawImage(srcCanvas, 0, 0, recW, recH);
+
+    if (elapsed < totalMs) {
+      requestAnimationFrame(copyLoop);
+    } else {
+      setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, 150);
+    }
+  };
+
+  requestAnimationFrame(copyLoop);
+}
+
+// ==================== 純前端高相容轉牌動畫 GIF 匯出 (跨 iOS/Android/電腦) ====================
+function encodeCanvasFramesToGIF(framesRGBA, width, height, delayCs = 6) {
+  const bytes = [];
+  const writeStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+  const writeU16 = (v) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+
+  const palette = [];
+  const colorMap = new Map();
+  const sampleFrame = framesRGBA[Math.floor(framesRGBA.length / 2)] || framesRGBA[0];
+  for (let i = 0; i < sampleFrame.length; i += 4) {
+    const r = sampleFrame[i] & 0xf8;
+    const g = sampleFrame[i + 1] & 0xf8;
+    const b = sampleFrame[i + 2] & 0xf8;
+    const key = (r << 16) | (g << 8) | b;
+    if (!colorMap.has(key) && palette.length < 255) {
+      colorMap.set(key, palette.length);
+      palette.push([sampleFrame[i], sampleFrame[i + 1], sampleFrame[i + 2]]);
+    }
+  }
+  while (palette.length < 256) palette.push([0, 0, 0]);
+
+  const nearestColorIdx = (r, g, b) => {
+    const key = ((r & 0xf8) << 16) | ((g & 0xf8) << 8) | (b & 0xf8);
+    if (colorMap.has(key)) return colorMap.get(key);
+    let bestIdx = 0, bestDist = 1e9;
+    for (let i = 0; i < 255; i++) {
+      const dr = r - palette[i][0];
+      const dg = g - palette[i][1];
+      const db = b - palette[i][2];
+      const d = dr * dr + dg * dg + db * db;
+      if (d < bestDist) { bestDist = d; bestIdx = i; if (d === 0) break; }
+    }
+    colorMap.set(key, bestIdx);
+    return bestIdx;
+  };
+
+  writeStr("GIF89a");
+  writeU16(width);
+  writeU16(height);
+  bytes.push(0xf7, 0x00, 0x00);
+
+  for (let i = 0; i < 256; i++) {
+    bytes.push(palette[i][0], palette[i][1], palette[i][2]);
+  }
+
+  bytes.push(0x21, 0xff, 0x0b);
+  writeStr("NETSCAPE2.0");
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  for (const rgba of framesRGBA) {
+    bytes.push(0x21, 0xf9, 0x04, 0x00);
+    writeU16(delayCs);
+    bytes.push(0x00, 0x00);
+
+    bytes.push(0x2c);
+    writeU16(0);
+    writeU16(0);
+    writeU16(width);
+    writeU16(height);
+    bytes.push(0x00);
+
+    const minCodeSize = 8;
+    bytes.push(minCodeSize);
+    const clearCode = 256;
+    const eoiCode = 257;
+    let nextCode = 258;
+    let codeSize = 9;
+    let dict = new Map();
+
+    const subBytes = [];
+    let bitBuf = 0;
+    let bitCount = 0;
+    const pushCode = (code) => {
+      bitBuf |= (code << bitCount);
+      bitCount += codeSize;
+      while (bitCount >= 8) {
+        subBytes.push(bitBuf & 0xff);
+        bitBuf >>= 8;
+        bitCount -= 8;
+      }
+    };
+
+    pushCode(clearCode);
+    const totalPixels = width * height;
+    let prefix = nearestColorIdx(rgba[0], rgba[1], rgba[2]);
+
+    for (let p = 1; p < totalPixels; p++) {
+      const off = p * 4;
+      const k = nearestColorIdx(rgba[off], rgba[off + 1], rgba[off + 2]);
+      const pairKey = (prefix << 8) | k;
+      if (dict.has(pairKey)) {
+        prefix = dict.get(pairKey);
+      } else {
+        pushCode(prefix);
+        if (nextCode < 4096) {
+          dict.set(pairKey, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+        } else {
+          pushCode(clearCode);
+          dict.clear();
+          nextCode = 258;
+          codeSize = 9;
+        }
+        prefix = k;
       }
     }
-  }
-  ctx.restore();
-}
+    pushCode(prefix);
+    pushCode(eoiCode);
+    if (bitCount > 0) subBytes.push(bitBuf & 0xff);
 
-const ledCanvasEl = document.getElementById("ledCanvas");
-let isPainting = false;
-let paintTargetState = 1;
-let isDraggingItem = false;
-let dragStartGrid = { x: 0, y: 0 };
-let dragInitialOffset = { x: 0, y: 0 };
-
-function getCanvasGridPos(e) {
-  const rect = ledCanvasEl.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  const scaleX = ledCanvasEl.width / rect.width;
-  const scaleY = ledCanvasEl.height / rect.height;
-  const colorType = document.getElementById("ledColor").value;
-  const effectivePitchX = colorType === "gorba" ? Math.max(3, Math.round(dotPitch * 0.72)) : dotPitch;
-  const gx = Math.floor(((clientX - rect.left) * scaleX) / effectivePitchX);
-  const gy = Math.floor(((clientY - rect.top) * scaleY) / dotPitch);
-  return { gx, gy };
-}
-
-function detectHitTarget(gx, gy) {
-  const order = ["routeTop", "image", "line3", "line2", "line1", "route"];
-  for (const key of order) {
-    const b = elementBounds[key];
-    if (b && gx >= b.x1 - 1 && gx <= b.x2 + 1 && gy >= b.y1 - 1 && gy <= b.y2 + 1) {
-      return key;
+    for (let i = 0; i < subBytes.length; i += 255) {
+      const chunkLen = Math.min(255, subBytes.length - i);
+      bytes.push(chunkLen);
+      for (let j = 0; j < chunkLen; j++) bytes.push(subBytes[i + j]);
     }
+    bytes.push(0x00);
   }
-  return null;
+
+  bytes.push(0x3b);
+  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
 }
 
-function handlePointerDown(e) {
-  const tool = getCanvasToolMode();
-  if (tool === "view") return;
-  const { gx, gy } = getCanvasGridPos(e);
+function exportTransitionGIF() {
+  const srcCanvas = document.getElementById("ledCanvas");
+  const gifW = Math.min(480, srcCanvas.width);
+  const gifH = Math.max(48, Math.round(gifW * (srcCanvas.height / srcCanvas.width)));
 
-  if (tool === "drag") {
-    const hit = detectHitTarget(gx, gy);
-    if (hit) {
-      document.getElementById("moveTargetSelect").value = hit;
-      syncMoveInputs();
+  const tmpCanvas = document.createElement("canvas");
+  tmpCanvas.width = gifW;
+  tmpCanvas.height = gifH;
+  const tctx = tmpCanvas.getContext("2d", { willReadFrequently: true });
+  tctx.imageSmoothingEnabled = false;
+
+  const frames = [];
+  const captureFrame = () => {
+    drawCurrentCanvasFrame(null, true);
+    tctx.clearRect(0, 0, gifW, gifH);
+    tctx.drawImage(srcCanvas, 0, 0, gifW, gifH);
+    frames.push(new Uint8ClampedArray(tctx.getImageData(0, 0, gifW, gifH).data));
+  };
+
+  for (let i = 0; i < 4; i++) captureFrame();
+  confirmAndTriggerTransition();
+
+  let stepCount = 0;
+  const maxSteps = 22;
+  const timer = setInterval(() => {
+    captureFrame();
+    stepCount++;
+    if (stepCount >= maxSteps) {
+      clearInterval(timer);
+      const gifBlob = encodeCanvasFramesToGIF(frames, gifW, gifH, 6);
+      const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+      triggerBlobDownload(gifBlob, `hk_bus_sign_transition_${route}.gif`);
     }
-    const target = document.getElementById("moveTargetSelect").value;
-    isDraggingItem = true;
-    dragStartGrid = { x: gx, y: gy };
-    dragInitialOffset = { ...elementOffsets[target] };
-    ledCanvasEl.style.cursor = "grabbing";
-  } else if (tool === "paint") {
-    isPainting = true;
-    const grid = buildSignMatrix();
-    if (gy >= 0 && gy < signHeight && gx >= 0 && gx < signWidth) {
-      paintTargetState = grid[gy][gx] ? 0 : 1;
-      manualDots[`${gx},${gy}`] = paintTargetState;
-      renderSign();
+  }, 45);
+}
+
+// ==================== 舊版 Hanover Helen 3.3 .BIN 讀取器 ====================
+function importBinFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  if (file.name.toLowerCase().endsWith(".json")) {
+    loadProjectJSON(e);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const buf = new Uint8Array(reader.result);
+      if (buf.length < 32) {
+        alert("讀取失敗：檔案過小，並非有效的 Helen 3.3 .BIN 資料庫。");
+        return;
+      }
+
+      const asciiDecoder = new TextDecoder("ascii", { fatal: false });
+      const rawText = asciiDecoder.decode(buf);
+
+      const routeRecords = [];
+      const seenCodes = new Set();
+
+      const headerRegex = /(?:^|[\x00-\x1f])([0-9]{1,3}[A-Z]{0,2})[\x00\s]{1,8}([A-Z0-9\s\(\)\-\/\.]{3,28})/g;
+      let match;
+      while ((match = headerRegex.exec(rawText)) !== null && routeRecords.length < 150) {
+        const code = match[1].trim();
+        const desc = match[2].replace(/\s+/g, " ").trim();
+        if (code.length >= 1 && desc.length >= 3 && !seenCodes.has(code + "_" + desc)) {
+          seenCodes.add(code + "_" + desc);
+          routeRecords.push({
+            code,
+            enText: desc,
+            offset: match.index
+          });
+        }
+      }
+
+      if (routeRecords.length > 0) {
+        helenLoadedRoutes = {};
+        const sel = document.getElementById("helenRouteSelect");
+        sel.innerHTML = "";
+        routeRecords.forEach((rec, idx) => {
+          const id = `helen_${idx}`;
+          helenLoadedRoutes[id] = rec;
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.innerText = `${rec.code} — ${rec.enText}`;
+          sel.appendChild(opt);
+        });
+
+        document.getElementById("helenDbTitle").innerText = `📂 已載入 Helen 3.3 資料庫 (${routeRecords.length} 條路線)`;
+        document.getElementById("helenDbPanel").style.display = "flex";
+        selectHelenDbRoute("helen_0");
+        alert(`成功從舊版 Helen 3.3 .BIN 讀取 ${routeRecords.length} 組路線資料！\n注意：若為 Helen 4.x 新版加密格式或特殊排列，部分字元可能需手動微調。`);
+      } else {
+        const w = signWidth;
+        const h = signHeight;
+        const bytesPerCol = Math.ceil(h / 8);
+        const frameBytes = w * bytesPerCol;
+        const bestOffset = buf.length >= frameBytes + 64 ? 64 : 0;
+
+        if (buf.length < bestOffset + frameBytes) {
+          alert("⚠️ 讀取失敗：此 .BIN 檔案可能為新版 Helen 4.x 加密格式，或點陣尺寸與目前電牌不符。");
+          return;
+        }
+
+        const mat = Array.from({ length: h }, () => Array(w).fill(0));
+        let onCount = 0;
+        for (let x = 0; x < w; x++) {
+          for (let b = 0; b < bytesPerCol; b++) {
+            const byteVal = buf[bestOffset + x * bytesPerCol + b];
+            for (let bit = 0; bit < 8; bit++) {
+              const y = b * 8 + bit;
+              if (y < h) {
+                const bitOn = (byteVal >> bit) & 1;
+                mat[y][x] = bitOn;
+                if (bitOn) onCount++;
+              }
+            }
+          }
+        }
+
+        if (onCount === 0 || onCount > w * h * 0.92) {
+          alert("⚠️ 讀取失敗：無法在檔案中辨識有效的 Helen 3.3 點陣畫面（可能為 Helen 4.x 或非 DG3/EG3 格式）。");
+          return;
+        }
+
+        signPages[activePageIdx].rawBitmap = mat;
+        renderPageTabs();
+        confirmAndTriggerTransition();
+        alert("已嘗試以舊版 Helen 3.3 原始點陣模式匯入畫面！若出現錯位，請嘗試切換點陣比例（如 144×32 或 96×16）後重新匯入。");
+      }
+    } catch (err) {
+      alert("⚠️ 讀取失敗：檔案解析發生錯誤（僅支援舊版 Helen 3.3 未加密 .BIN）。");
     }
-  }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = "";
 }
 
-function handlePointerMove(e) {
-  const tool = getCanvasToolMode();
-  if (tool === "drag" && isDraggingItem) {
-    const { gx, gy } = getCanvasGridPos(e);
-    const target = document.getElementById("moveTargetSelect").value;
-    elementOffsets[target].x = dragInitialOffset.x + (gx - dragStartGrid.x);
-    elementOffsets[target].y = dragInitialOffset.y + (gy - dragStartGrid.y);
-    syncMoveInputs();
-    renderSign();
-  } else if (tool === "paint" && isPainting) {
-    const { gx, gy } = getCanvasGridPos(e);
-    if (gy >= 0 && gy < signHeight && gx >= 0 && gx < signWidth) {
-      manualDots[`${gx},${gy}`] = paintTargetState;
-      renderSign();
+function selectHelenDbRoute(id) {
+  const rec = helenLoadedRoutes[id];
+  if (!rec) return;
+  document.getElementById("routeInput").value = rec.code;
+  ctrlBuffer = rec.code;
+  signPages[0].line1 = rec.enText;
+  signPages[0].line2 = "";
+  signPages[0].line3 = "";
+  signPages[0].rawBitmap = null;
+  activePageIdx = 0;
+  loadPageFieldsToUI();
+  confirmAndTriggerTransition();
+}
+
+function unloadHelenDatabase() {
+  helenLoadedRoutes = {};
+  document.getElementById("helenDbPanel").style.display = "none";
+}
+
+// ==================== 1:1 BMP / PNG / 走馬燈 GIF 匯出 ====================
+function exportBMP() {
+  const grid = buildSignMatrix();
+  const w = signWidth;
+  const h = signHeight;
+  const pal = getEffectivePalette();
+  const fg = pal.fgRgb;
+  const bg = pal.bgRgb;
+
+  const rowBytes = Math.ceil((w * 3) / 4) * 4;
+  const pixelArraySize = rowBytes * h;
+  const fileSize = 54 + pixelArraySize;
+  const buf = new ArrayBuffer(fileSize);
+  const view = new DataView(buf);
+
+  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, w, true);
+  view.setInt32(22, h, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixelArraySize, true);
+
+  let offset = 54;
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      const c = grid[y][x] === 1 ? fg : bg;
+      view.setUint8(offset++, c[2]);
+      view.setUint8(offset++, c[1]);
+      view.setUint8(offset++, c[0]);
     }
+    while ((offset - 54) % 4 !== 0) view.setUint8(offset++, 0);
   }
+
+  const blob = new Blob([buf], { type: "image/bmp" });
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(blob, `bus_sign_${route}_${w}x${h}.bmp`);
 }
 
-function handlePointerUp() {
-  isPainting = false;
-  if (isDraggingItem) {
-    isDraggingItem = false;
-    updateCanvasCursor();
-  }
+function exportPNG() {
+  drawCurrentCanvasFrame(null, true);
+  const canvas = document.getElementById("ledCanvas");
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  canvas.toBlob((blob) => {
+    if (blob) triggerBlobDownload(blob, `bus_sign_${route}.png`);
+  }, "image/png");
 }
 
-ledCanvasEl.addEventListener("mousedown", handlePointerDown);
-ledCanvasEl.addEventListener("mousemove", handlePointerMove);
-window.addEventListener("mouseup", handlePointerUp);
-ledCanvasEl.addEventListener("touchstart", (e) => { if (getCanvasToolMode() !== "view") e.preventDefault(); handlePointerDown(e); }, { passive: false });
-ledCanvasEl.addEventListener("touchmove", (e) => { if (getCanvasToolMode() !== "view") e.preventDefault(); handlePointerMove(e); }, { passive: false });
-window.addEventListener("touchend", handlePointerUp);
+function exportMarqueeGIF() {
+  const srcCanvas = document.getElementById("ledCanvas");
+  const gifW = Math.min(480, srcCanvas.width);
+  const gifH = Math.max(48, Math.round(gifW * (srcCanvas.height / srcCanvas.width)));
+  const tmpCanvas = document.createElement("canvas");
+  tmpCanvas.width = gifW;
+  tmpCanvas.height = gifH;
+  const tctx = tmpCanvas.getContext("2d", { willReadFrequently: true });
+  tctx.imageSmoothingEnabled = false;
 
-function clearManualPaint() {
-  manualDots = {};
+  const frames = [];
+  const totalFrames = 36;
+  const origMarqueeChk = document.getElementById("marqueeEnableChk").checked;
+  const origBehavior = document.getElementById("marqueeBehaviorSelect").value;
+  document.getElementById("marqueeEnableChk").checked = true;
+  document.getElementById("marqueeBehaviorSelect").value = "always";
+
+  for (let f = 0; f < totalFrames; f++) {
+    const step = f * 4;
+    const grid = buildSignMatrix(step);
+    drawCurrentCanvasFrame(grid, true);
+    tctx.clearRect(0, 0, gifW, gifH);
+    tctx.drawImage(srcCanvas, 0, 0, gifW, gifH);
+    frames.push(new Uint8ClampedArray(tctx.getImageData(0, 0, gifW, gifH).data));
+  }
+
+  document.getElementById("marqueeEnableChk").checked = origMarqueeChk;
+  document.getElementById("marqueeBehaviorSelect").value = origBehavior;
   renderSign();
+
+  const gifBlob = encodeCanvasFramesToGIF(frames, gifW, gifH, 7);
+  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  triggerBlobDownload(gifBlob, `hk_bus_marquee_${route}.gif`);
 }
 
-// ==================== 電牌控制機與預設路線資料庫 ====================
-const ROUTE_DB = {
-  "110": {
-    route: "110", dir: "港島東線",
-    pages: [
-      { line1: "筲箕灣", line2: "SHAU KEI WAN", line3: "" },
-      { line1: "尖沙咀", line2: "TSIM SHA TSUI", line3: "" }
-    ]
-  },
-  "2D": {
-    route: "2D", dir: "九龍市區",
-    pages: [
-      { line1: "東頭邨", line2: "TUNG TAU ESTATE", line3: "" },
-      { line1: "澤安邨", line2: "CHAK ON ESTATE", line3: "" }
-    ]
-  },
-  "967X": {
-    route: "967X", dir: "城巴666混牌",
-    pages: [
-      { line1: "天水圍（北）", line2: "TIN SHUI WAI (NORTH)", line3: "" }
-    ]
-  },
-  "38": {
-    route: "38", dir: "新巴VA23布牌",
-    pages: [
-      { line1: "北 角", line2: "NORTH POINT", line3: "" }
-    ]
-  },
-  "101Z": {
-    route: "101Z", dir: "三行顯示",
-    pages: [
-      { routeTopText: "EXPRESS", line1: "堅尼地城", line2: "KENNEDY TOWN", line3: "VIA CROSS HARBOUR TUNNEL" },
-      { routeTopText: "特快", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", line3: "MON - FRI PEAK ONLY" }
-    ]
-  },
-  "101Y": {
-    route: "101Y", dir: "回程方向",
-    pages: [
-      { routeTopText: "", line1: "觀塘(裕民坊)", line2: "KWUN TONG (YUE MAN SQ)", line3: "" },
-      { routeTopText: "", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", line3: "" }
-    ]
-  },
-  "680Z": {
-    route: "680Z", dir: "去程方向",
-    pages: [
-      { routeTopText: "", line1: "金鐘(東)", line2: "ADMIRALTY (EAST)", line3: "" },
-      { routeTopText: "", line1: "經：東區海底隧道", line2: "VIA EASTERN HARBOUR TUNNEL", line3: "" }
-    ]
-  },
-  "968Z": {
-    route: "968Z", dir: "去程方向",
-    pages: [
-      { routeTopText: "", line1: "銅鑼灣(天后)", line2: "CAUSEWAY BAY (TIN HAU)", line3: "" },
-      { routeTopText: "", line1: "經：西區海底隧道", line2: "VIA WESTERN HARBOUR TUNNEL", line3: "" }
-    ]
-  }
-};
-
-function updateControllerLCD(statusMsg = null, tagMsg = "READY") {
-  document.getElementById("ctrlCode").innerText = "CODE: " + (ctrlBuffer || "____");
-  const curAlpha = CTRL_ALPHABET[ctrlAlphaIdx];
-  document.getElementById("ctrlCharHint").innerText = `游標字母: [ ${curAlpha} ]`;
-  document.getElementById("btnInsertAlpha").innerText = `輸入 [${curAlpha}]`;
+// ==================== 實體控制機邏輯 ====================
+function updateControllerLCD(statusMsg = null, tag = "READY") {
+  document.getElementById("ctrlCode").innerText = `CODE: ${ctrlBuffer || "---"}_`;
+  const letter = CTRL_ALPHABET[ctrlAlphaIdx];
+  document.getElementById("ctrlCharHint").innerText = `游標字母: [ ${letter} ]`;
+  document.getElementById("btnInsertAlpha").innerText = `輸入 [${letter}]`;
   if (statusMsg) document.getElementById("ctrlStatus").innerText = statusMsg;
-  if (tagMsg) document.getElementById("ctrlPresetTag").innerText = tagMsg;
+  document.getElementById("ctrlPresetTag").innerText = tag;
+}
+
+function cycleCtrlAlpha(dir) {
+  ctrlAlphaIdx = (ctrlAlphaIdx + dir + CTRL_ALPHABET.length) % CTRL_ALPHABET.length;
+  updateControllerLCD();
+}
+
+function insertCtrlAlpha() {
+  if (ctrlBuffer.length < 6) {
+    ctrlBuffer += CTRL_ALPHABET[ctrlAlphaIdx];
+    updateControllerLCD("輸入路線中...", "EDIT");
+  }
 }
 
 function pressKey(k) {
   if (k === "CLR") {
     ctrlBuffer = "";
-    updateControllerLCD("DEST: 已清除輸入", "CLEAR");
-  } else if (k === "BACK") {
-    ctrlBuffer = ctrlBuffer.slice(0, -1);
-    updateControllerLCD(null, "EDIT");
-  } else if (ctrlBuffer.length < 7) {
-    ctrlBuffer += k;
-    updateControllerLCD(null, "INPUT");
+    updateControllerLCD("已清除輸入", "CLR");
+    return;
   }
-}
-
-function cycleCtrlAlpha(dir) {
-  ctrlAlphaIdx = (ctrlAlphaIdx + dir + CTRL_ALPHABET.length) % CTRL_ALPHABET.length;
-  updateControllerLCD(null, "ALPHA");
-}
-
-function insertCtrlAlpha() {
-  if (ctrlBuffer.length < 7) {
-    ctrlBuffer += CTRL_ALPHABET[ctrlAlphaIdx];
-    updateControllerLCD(null, "INPUT");
+  if (k === "BACK") {
+    ctrlBuffer = ctrlBuffer.slice(0, -1);
+    updateControllerLCD("退格修改", "EDIT");
+    return;
+  }
+  if (ctrlBuffer.length < 6) {
+    ctrlBuffer += k;
+    updateControllerLCD("輸入路線中...", "EDIT");
   }
 }
 
 function applyControllerCode() {
-  const code = ctrlBuffer.trim().toUpperCase();
-  if (!code) return;
-  if (helenLoadedRoutes[code]) {
-    selectHelenDbRoute(code);
+  if (!ctrlBuffer) return;
+  if (PRESET_ROUTES[ctrlBuffer]) {
+    loadPresetRoute(ctrlBuffer);
     return;
   }
-  if (ROUTE_DB[code]) {
-    loadPresetRoute(code);
-  } else {
-    document.getElementById("routeInput").value = code;
-    document.getElementById("ctrlDirBadge").innerText = "方向: 自訂";
-    updateControllerLCD(`DEST: ${code} (已套用)`, "ACTIVE");
-    confirmAndTriggerTransition();
-  }
+  document.getElementById("routeInput").value = ctrlBuffer;
+  document.getElementById("ctrlDirBadge").innerText = "方向: 自訂";
+  confirmAndTriggerTransition();
 }
 
-function loadPresetRoute(code) {
-  const data = ROUTE_DB[code];
+const PRESET_ROUTES = {
+  "110": {
+    route: "110",
+    dirLabel: "九巴 Gorba LCD 實機",
+    pages: [
+      { routeTopText: "", line1: "筲箕灣", line2: "SHAU KEI WAN", line3: "" },
+      { routeTopText: "", line1: "經：紅隧、北角", line2: "VIA CHT & NORTH POINT", line3: "" }
+    ]
+  },
+  "2D": {
+    route: "2D",
+    dirLabel: "九巴 Gorba 經典",
+    pages: [
+      { routeTopText: "", line1: "東頭邨", line2: "TUNG TAU ESTATE", line3: "" },
+      { routeTopText: "", line1: "經：九龍城", line2: "VIA KOWLOON CITY", line3: "" }
+    ]
+  },
+  "967X": {
+    route: "967X",
+    dirLabel: "城巴 666 混合牌",
+    forceTech: "hybridblind",
+    pages: [
+      { routeTopText: "", line1: "天水圍（北）", line2: "", line3: "" }
+    ]
+  },
+  "38": {
+    route: "38",
+    dirLabel: "新巴 VA23 全布牌",
+    forceTech: "fullblind",
+    pages: [
+      { routeTopText: "", line1: "北 角", line2: "", line3: "" }
+    ]
+  },
+  "101Z": {
+    route: "101",
+    dirLabel: "三行排版示範 (去程)",
+    pages: [
+      { routeTopText: "", line1: "堅尼地城", line2: "KENNEDY TOWN", line3: "VIA CROSS HARBOUR TUNNEL" },
+      { routeTopText: "", line1: "經：紅隧、灣仔", line2: "VIA C.H.T. & WAN CHAI", line3: "" }
+    ]
+  },
+  "101Y": {
+    route: "101",
+    dirLabel: "回程 (往九龍)",
+    pages: [
+      { routeTopText: "", line1: "觀塘(裕民坊)", line2: "KWUN TONG (YUE MAN SQUARE)", line3: "" },
+      { routeTopText: "", line1: "經：灣仔、紅隧", line2: "VIA WAN CHAI & C.H.T.", line3: "" }
+    ]
+  },
+  "680Z": {
+    route: "680",
+    dirLabel: "去程 (往港島)",
+    pages: [
+      { routeTopText: "", line1: "金鐘(東)", line2: "ADMIRALTY (EAST)", line3: "" },
+      { routeTopText: "", line1: "經：大老山隧道", line2: "VIA TATE'S CAIRN TUNNEL", line3: "" }
+    ]
+  },
+  "968Z": {
+    route: "968",
+    dirLabel: "去程 (往港島)",
+    pages: [
+      { routeTopText: "", line1: "銅鑼灣(天后)", line2: "CAUSEWAY BAY (TIN HAU)", line3: "" },
+      { routeTopText: "", line1: "經：大欖隧道", line2: "VIA TAI LAM TUNNEL", line3: "" }
+    ]
+  }
+};
+
+function loadPresetRoute(key) {
+  const data = PRESET_ROUTES[key];
   if (!data) return;
-  ctrlBuffer = code;
+
+  if (data.forceTech === "hybridblind") {
+    document.getElementById("ledColor").value = "hybridblind";
+    onDisplayTechChange();
+  } else if (data.forceTech === "fullblind") {
+    document.getElementById("ledColor").value = "fullblind";
+    onDisplayTechChange();
+  }
+
+  ctrlBuffer = data.route;
   document.getElementById("routeInput").value = data.route;
-  document.getElementById("ctrlDirBadge").innerText = `方向: ${data.dir}`;
+  document.getElementById("ctrlDirBadge").innerText = `方向: ${data.dirLabel}`;
 
   const anyBlind = isAnyBlindMode();
   const targetPages = anyBlind ? [data.pages[0]] : data.pages;
@@ -5035,36 +5452,183 @@ function loadPresetRoute(code) {
     imageObj: null,
     imageBitmap: null,
     imgDataUrl: null,
-    imgHeight: 20,
+    imgHeight: Math.max(8, signHeight - 6),
     imgThresh: 180,
     imgInvert: false,
     imgHideText: false,
     rawBitmap: null
   }));
+
   activePageIdx = 0;
   marqueeStep = 0;
-
-  if (signPages.length > 1 && !anyBlind) {
-    document.getElementById("pageMode").value = "flip";
-  }
-
   loadPageFieldsToUI();
   updatePageTimer();
-  updateControllerLCD(`DEST: ${data.pages[0].line1}`, "LOADED");
   confirmAndTriggerTransition();
 }
 
+// ==================== 拖曳移位 & 手繪畫筆交互 ====================
+let isPointerDown = false;
+let paintAction = 1;
+let dragTarget = null;
+let dragLastGridX = 0;
+let dragLastGridY = 0;
+
+function getGridCoordsFromEvent(e) {
+  const canvas = document.getElementById("ledCanvas");
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const gx = Math.floor(((clientX - rect.left) / rect.width) * signWidth);
+  const gy = Math.floor(((clientY - rect.top) / rect.height) * signHeight);
+  return { gx, gy };
+}
+
+function findHitElement(gx, gy) {
+  const order = ["image", "routeTop", "route", "line1", "line2", "line3"];
+  for (const key of order) {
+    const b = elementBounds[key];
+    if (b && gx >= b.x1 - 1 && gx <= b.x2 + 1 && gy >= b.y1 - 1 && gy <= b.y2 + 1) {
+      return key;
+    }
+  }
+  return document.getElementById("moveTargetSelect").value;
+}
+
+const ledCanvasEl = document.getElementById("ledCanvas");
+
+ledCanvasEl.addEventListener("pointerdown", (e) => {
+  const mode = getCanvasToolMode();
+  if (mode === "view") return;
+  isPointerDown = true;
+  const { gx, gy } = getGridCoordsFromEvent(e);
+
+  if (mode === "drag") {
+    dragTarget = findHitElement(gx, gy);
+    document.getElementById("moveTargetSelect").value = dragTarget;
+    syncMoveInputs();
+    dragLastGridX = gx;
+    dragLastGridY = gy;
+    ledCanvasEl.style.cursor = "grabbing";
+  } else if (mode === "paint") {
+    if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+      const currentGrid = buildSignMatrix();
+      paintAction = currentGrid[gy][gx] === 1 ? 0 : 1;
+      manualDots[`${gx},${gy}`] = paintAction;
+      renderSign();
+    }
+  }
+});
+
+ledCanvasEl.addEventListener("pointermove", (e) => {
+  if (!isPointerDown) return;
+  const mode = getCanvasToolMode();
+  const { gx, gy } = getGridCoordsFromEvent(e);
+
+  if (mode === "drag" && dragTarget) {
+    const dx = gx - dragLastGridX;
+    const dy = gy - dragLastGridY;
+    if (dx !== 0 || dy !== 0) {
+      elementOffsets[dragTarget].x += dx;
+      elementOffsets[dragTarget].y += dy;
+      dragLastGridX = gx;
+      dragLastGridY = gy;
+      syncMoveInputs();
+      renderSign();
+    }
+  } else if (mode === "paint") {
+    if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
+      manualDots[`${gx},${gy}`] = paintAction;
+      renderSign();
+    }
+  }
+});
+
+window.addEventListener("pointerup", () => {
+  isPointerDown = false;
+  dragTarget = null;
+  updateCanvasCursor();
+});
+
+function clearManualPaint() {
+  manualDots = {};
+  renderSign();
+}
+
+// ==================== 單字點陣微調編輯器 ====================
+let editorMatrix = [];
+
+function loadCharToEditor() {
+  const ch = document.getElementById("editCharInput").value || "邨";
+  const sz = parseInt(document.getElementById("editCharSize").value) || 16;
+  const raw = getCharBitmap(ch, sz);
+  editorMatrix = Array.from({ length: sz }, (_, y) =>
+    Array.from({ length: sz }, (_, x) => (raw[y] && raw[y][x]) ? 1 : 0)
+  );
+  drawEditorCanvas();
+}
+
+function extractSystemCharToEditor() {
+  const ch = document.getElementById("editCharInput").value || "邨";
+  const sz = parseInt(document.getElementById("editCharSize").value) || 16;
+  const key = `${ch}_${sz}`;
+  const backup = builtInGlyphs[key];
+  delete builtInGlyphs[key];
+  clearFontCache();
+  loadCharToEditor();
+  if (backup) builtInGlyphs[key] = backup;
+}
+
+function drawEditorCanvas() {
+  const c = document.getElementById("charEditorCanvas");
+  const ctx = c.getContext("2d");
+  const sz = editorMatrix.length;
+  const cell = c.width / sz;
+  ctx.fillStyle = "#0d0d0d";
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      ctx.fillStyle = editorMatrix[y][x] === 1 ? "#ffaa00" : "#1f2228";
+      ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+    }
+  }
+}
+
+document.getElementById("charEditorCanvas").addEventListener("click", (e) => {
+  const c = e.target;
+  const rect = c.getBoundingClientRect();
+  const sz = editorMatrix.length;
+  const x = Math.floor(((e.clientX - rect.left) / rect.width) * sz);
+  const y = Math.floor(((e.clientY - rect.top) / rect.height) * sz);
+  if (y >= 0 && y < sz && x >= 0 && x < sz) {
+    editorMatrix[y][x] = editorMatrix[y][x] === 1 ? 0 : 1;
+    drawEditorCanvas();
+  }
+});
+
+function saveEditedChar() {
+  const ch = document.getElementById("editCharInput").value;
+  const sz = parseInt(document.getElementById("editCharSize").value) || 16;
+  if (!ch) return;
+  const key = `${ch}_${sz}`;
+  builtInGlyphs[key] = editorMatrix.map(r => r.join(''));
+  try { localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs)); } catch(e) {}
+  clearFontCache();
+  renderSign();
+  alert(`已將「${ch}」(${sz}x${sz}) 儲存至本地自訂字庫！`);
+}
+
+// ==================== 多頁定時輪播 & 走馬燈計時器 ====================
 function updatePageTimer() {
   if (pageTimer) { clearInterval(pageTimer); pageTimer = null; }
   if (isAnyBlindMode()) return;
 
   const mode = document.getElementById("pageMode").value;
-  let sec = parseFloat(document.getElementById("pageIntervalInput").value);
-  if (isNaN(sec) || sec < 0.4) sec = 2.5;
-
   if (mode === "flip" && signPages.length > 1) {
+    const sec = Math.max(0.4, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
     pageTimer = setInterval(() => {
       activePageIdx = (activePageIdx + 1) % signPages.length;
+      marqueeStep = 0;
       loadPageFieldsToUI();
       renderSign();
     }, sec * 1000);
@@ -5073,12 +5637,10 @@ function updatePageTimer() {
 
 function updateMarqueeTimer() {
   if (marqueeTimer) { clearInterval(marqueeTimer); marqueeTimer = null; }
-  if (isAnyBlindMode()) return;
-
   const enabled = document.getElementById("marqueeEnableChk").checked;
-  const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
   if (enabled) {
-    const intervalMs = Math.max(25, 190 - speed * 16);
+    const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
+    const intervalMs = Math.max(18, Math.round(140 / speed));
     marqueeTimer = setInterval(() => {
       marqueeStep++;
       renderSign();
@@ -5089,571 +5651,26 @@ function updateMarqueeTimer() {
   }
 }
 
-// ==================== 單字編輯器 ====================
-const charEditorCanvas = document.getElementById("charEditorCanvas");
-const charEditorCtx = charEditorCanvas.getContext("2d");
-let editorMatrix = [];
-let editorGridSize = 16;
-
-function loadCharToEditor() {
-  const ch = document.getElementById("editCharInput").value || "邨";
-  editorGridSize = parseInt(document.getElementById("editCharSize").value) || 16;
-  const key = `${ch}_${editorGridSize}`;
-  if (builtInGlyphs[key]) {
-    editorMatrix = builtInGlyphs[key].map(r => r.split('').map(Number));
-  } else {
-    editorMatrix = getCharBitmap(ch, editorGridSize).map(r => {
-      const padded = [...r];
-      while (padded.length < editorGridSize) padded.push(0);
-      return padded.slice(0, editorGridSize);
-    });
-  }
-  drawCharEditor();
-}
-
-function extractSystemCharToEditor() {
-  const ch = document.getElementById("editCharInput").value || "邨";
-  editorGridSize = parseInt(document.getElementById("editCharSize").value) || 16;
-  const key = `${ch}_${editorGridSize}`;
-  const backup = builtInGlyphs[key];
-  delete builtInGlyphs[key];
-  clearFontCache();
-  editorMatrix = getCharBitmap(ch, editorGridSize).map(r => {
-    const padded = [...r];
-    while (padded.length < editorGridSize) padded.push(0);
-    return padded.slice(0, editorGridSize);
-  });
-  if (backup) builtInGlyphs[key] = backup;
-  drawCharEditor();
-}
-
-function drawCharEditor() {
-  const cell = Math.floor(168 / editorGridSize);
-  charEditorCanvas.width = cell * editorGridSize;
-  charEditorCanvas.height = cell * editorGridSize;
-  charEditorCtx.fillStyle = "#111";
-  charEditorCtx.fillRect(0, 0, charEditorCanvas.width, charEditorCanvas.height);
-
-  for (let y = 0; y < editorGridSize; y++) {
-    for (let x = 0; x < editorGridSize; x++) {
-      charEditorCtx.fillStyle = (editorMatrix[y] && editorMatrix[y][x]) ? "#ff9d00" : "#22252b";
-      charEditorCtx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
-    }
-  }
-}
-
-charEditorCanvas.addEventListener("click", (e) => {
-  const rect = charEditorCanvas.getBoundingClientRect();
-  const cell = Math.floor(168 / editorGridSize);
-  const x = Math.floor((e.clientX - rect.left) / cell);
-  const y = Math.floor((e.clientY - rect.top) / cell);
-  if (y >= 0 && y < editorGridSize && x >= 0 && x < editorGridSize) {
-    editorMatrix[y][x] = editorMatrix[y][x] ? 0 : 1;
-    drawCharEditor();
-  }
-});
-
-function saveEditedChar() {
-  const ch = document.getElementById("editCharInput").value;
-  if (!ch) return;
-  const key = `${ch}_${editorGridSize}`;
-  builtInGlyphs[key] = editorMatrix.map(r => r.join(''));
-  try {
-    localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs));
-  } catch(e) {}
-  clearFontCache();
-  renderSign();
-  alert(`已將「${ch}」(${editorGridSize}×${editorGridSize}) 儲存至自訂字庫！`);
-}
-
 function toggleFullscreen() {
   document.body.classList.toggle("fullscreen-mode");
   if (document.body.classList.contains("fullscreen-mode") && document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().catch(() => {});
-  } else if (document.fullscreenElement) {
+  } else if (document.exitFullscreen && document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
 }
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.body.classList.contains("fullscreen-mode")) {
-    document.body.classList.remove("fullscreen-mode");
+    toggleFullscreen();
   }
 });
 
-// ==================== 匯出高清 PNG & 1:1 彩色 BMP ====================
-function exportPNG() {
-  const canvas = document.getElementById("ledCanvas");
-  const wasDrag = getCanvasToolMode() === "drag";
-  if (wasDrag) drawCurrentCanvasFrame(null, true);
-
-  canvas.toBlob((blob) => {
-    if (wasDrag) drawCurrentCanvasFrame(null, false);
-    if (!blob) return;
-    const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-    triggerBlobDownload(blob, `hk_bus_led_${route}_${signWidth}x${signHeight}.png`);
-  }, "image/png");
-}
-
-function exportBMP() {
-  const grid = buildSignMatrix();
-  const pal = getEffectivePalette();
-  const w = signWidth;
-  const h = signHeight;
-  const rowStride = Math.floor((24 * w + 31) / 32) * 4;
-  const pixelArraySize = rowStride * h;
-  const fileSize = 54 + pixelArraySize;
-  const buffer = new ArrayBuffer(fileSize);
-  const view = new DataView(buffer);
-
-  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
-  view.setUint32(2, fileSize, true);
-  view.setUint32(10, 54, true);
-  view.setUint32(14, 40, true);
-  view.setInt32(18, w, true);
-  view.setInt32(22, h, true);
-  view.setUint16(26, 1, true);
-  view.setUint16(28, 24, true);
-  view.setUint32(34, pixelArraySize, true);
-
-  const [rOn, gOn, bOn] = pal.fgRgb;
-  const [rOff, gOff, bOff] = pal.custom ? pal.bgRgb : [0, 0, 0];
-
-  let offset = 54;
-  for (let y = h - 1; y >= 0; y--) {
-    for (let x = 0; x < w; x++) {
-      const on = grid[y][x];
-      view.setUint8(offset + x * 3, on ? bOn : bOff);
-      view.setUint8(offset + x * 3 + 1, on ? gOn : gOff);
-      view.setUint8(offset + x * 3 + 2, on ? rOn : rOff);
-    }
-    offset += rowStride;
-  }
-
-  const blob = new Blob([buffer], { type: "image/bmp" });
-  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-  triggerBlobDownload(blob, `hanover_sign_${route}_${w}x${h}.bmp`);
-}
-
-// ==================== 匯出轉牌動畫影片 (WebM) ====================
-function exportTransitionVideo() {
-  const canvas = document.getElementById("ledCanvas");
-  if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
-    alert("你目前嘅瀏覽器不支援直接錄製影片，請改用右邊「🎞️ 匯出轉牌 GIF」按鈕！");
-    return;
-  }
-
-  const btn = document.getElementById("btnRecordVideo");
-  const origText = btn.innerText;
-  const totalSec = parseFloat(document.getElementById("videoDurationSelect").value) || 5.5;
-  btn.disabled = true;
-  btn.innerText = `⏺ 正在錄製 (${totalSec}秒)...`;
-
-  const stream = canvas.captureStream(30);
-  const chunks = [];
-  let mime = "video/webm;codecs=vp9";
-  if (!MediaRecorder.isTypeSupported(mime)) mime = "video/webm";
-
-  const recorder = new MediaRecorder(stream, { mimeType: mime });
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-  recorder.onstop = () => {
-    const blob = new Blob(chunks, { type: "video/webm" });
-    const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-    triggerBlobDownload(blob, `hk_bus_transition_${route}_${totalSec}s.webm`);
-    btn.disabled = false;
-    btn.innerText = origText;
-  };
-
-  recorder.start();
-
-  const totalMs = totalSec * 1000;
-  setTimeout(() => {
-    confirmAndTriggerTransition();
-  }, Math.round(totalMs * 0.12));
-
-  if (signPages.length > 1 && !isAnyBlindMode()) {
-    const extraPages = signPages.length - 1;
-    const windowMs = totalMs * 0.65;
-    for (let i = 0; i < extraPages; i++) {
-      const delayMs = Math.round(totalMs * 0.25 + (i + 1) * (windowMs / (extraPages + 1)));
-      setTimeout(() => {
-        activePageIdx = (activePageIdx + 1) % signPages.length;
-        loadPageFieldsToUI();
-        renderSign();
-      }, delayMs);
-    }
-  }
-
-  setTimeout(() => {
-    if (recorder.state !== "inactive") recorder.stop();
-  }, totalMs);
-}
-
-// ==================== 內建純 JS 動態 GIF 編碼器 ====================
-function encodeCanvasFramesToGIF(framesData, width, height, delayCs) {
-  const bytes = [];
-  const writeStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
-  const writeU16 = (v) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
-
-  const palette = [];
-  const palMap = new Map();
-  for (let r = 0; r < 6; r++) {
-    for (let g = 0; g < 6; g++) {
-      for (let b = 0; b < 6; b++) {
-        palette.push([Math.round(r * 51), Math.round(g * 51), Math.round(b * 51)]);
-      }
-    }
-  }
-  while (palette.length < 256) palette.push([0, 0, 0]);
-
-  const getNearestColorIdx = (r, g, b) => {
-    const rq = Math.round(r / 51);
-    const gq = Math.round(g / 51);
-    const bq = Math.round(b / 51);
-    return rq * 36 + gq * 6 + bq;
-  };
-
-  writeStr("GIF89a");
-  writeU16(width);
-  writeU16(height);
-  bytes.push(0xF7, 0x00, 0x00);
-
-  for (let i = 0; i < 256; i++) {
-    bytes.push(palette[i][0], palette[i][1], palette[i][2]);
-  }
-
-  bytes.push(0x21, 0xFF, 0x0B);
-  writeStr("NETSCAPE2.0");
-  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
-
-  for (const rgba of framesData) {
-    bytes.push(0x21, 0xF9, 0x04, 0x00);
-    writeU16(delayCs);
-    bytes.push(0x00, 0x00);
-
-    bytes.push(0x2C);
-    writeU16(0); writeU16(0);
-    writeU16(width); writeU16(height);
-    bytes.push(0x00);
-
-    const minCodeSize = 8;
-    bytes.push(minCodeSize);
-
-    const indexed = new Uint8Array(width * height);
-    for (let p = 0; p < indexed.length; p++) {
-      const idx4 = p * 4;
-      const key = (rgba[idx4] << 16) | (rgba[idx4 + 1] << 8) | rgba[idx4 + 2];
-      let cIdx = palMap.get(key);
-      if (cIdx === undefined) {
-        cIdx = getNearestColorIdx(rgba[idx4], rgba[idx4 + 1], rgba[idx4 + 2]);
-        palMap.set(key, cIdx);
-      }
-      indexed[p] = cIdx;
-    }
-
-    const clearCode = 256;
-    const eoiCode = 257;
-    let codeSize = 9;
-    let nextCode = 258;
-    const subBlock = [];
-    let bitBuf = 0;
-    let bitCnt = 0;
-
-    const pushCode = (code) => {
-      bitBuf |= (code << bitCnt);
-      bitCnt += codeSize;
-      while (bitCnt >= 8) {
-        subBlock.push(bitBuf & 0xff);
-        bitBuf >>= 8;
-        bitCnt -= 8;
-        if (subBlock.length === 255) {
-          bytes.push(255, ...subBlock);
-          subBlock.length = 0;
-        }
-      }
-    };
-
-    pushCode(clearCode);
-    for (let i = 0; i < indexed.length; i++) {
-      pushCode(indexed[i]);
-      nextCode++;
-      if (nextCode === 510) {
-        pushCode(clearCode);
-        nextCode = 258;
-      }
-    }
-    pushCode(eoiCode);
-    if (bitCnt > 0) subBlock.push(bitBuf & 0xff);
-    if (subBlock.length > 0) bytes.push(subBlock.length, ...subBlock);
-    bytes.push(0x00);
-  }
-
-  bytes.push(0x3B);
-  return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
-}
-
-function exportTransitionGIF() {
-  const canvas = document.getElementById("ledCanvas");
-  const scale = Math.min(1, 560 / canvas.width);
-  const gw = Math.max(40, Math.round(canvas.width * scale));
-  const gh = Math.max(12, Math.round(canvas.height * scale));
-
-  const tempCanvas = document.createElement("canvas");
-  tempCanvas.width = gw;
-  tempCanvas.height = gh;
-  const tctx = tempCanvas.getContext("2d", { willReadFrequently: true });
-
-  const frames = [];
-  const totalSec = parseFloat(document.getElementById("videoDurationSelect").value) || 5.5;
-  const totalFrames = Math.min(72, Math.max(24, Math.round(totalSec * 9)));
-  const delayCs = Math.max(5, Math.round((totalSec * 100) / totalFrames));
-
-  confirmAndTriggerTransition();
-
-  let captured = 0;
-  const snapTimer = setInterval(() => {
-    drawCurrentCanvasFrame(null, true);
-    tctx.drawImage(canvas, 0, 0, gw, gh);
-    frames.push(tctx.getImageData(0, 0, gw, gh).data);
-    captured++;
-
-    if (signPages.length > 1 && !isAnyBlindMode() && captured === Math.floor(totalFrames * 0.45)) {
-      activePageIdx = (activePageIdx + 1) % signPages.length;
-      loadPageFieldsToUI();
-      renderSign();
-    }
-
-    if (captured >= totalFrames) {
-      clearInterval(snapTimer);
-      drawCurrentCanvasFrame(null, false);
-      const gifBlob = encodeCanvasFramesToGIF(frames, gw, gh, delayCs);
-      const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-      triggerBlobDownload(gifBlob, `hk_bus_transition_${route}_${totalSec}s.gif`);
-    }
-  }, delayCs * 10);
-}
-
-function exportMarqueeGIF() {
-  if (isAnyBlindMode()) {
-    alert("捲動布牌模式為定格布軸，不支援水平走馬燈 GIF！");
-    return;
-  }
-  const page = signPages[activePageIdx] || signPages[0];
-  const line1 = page.line1 || "";
-  const line2 = page.line2 || "";
-  const line3 = page.line3 || "";
-  if (!line1 && !line2 && !line3) return;
-
-  const canvas = document.getElementById("ledCanvas");
-  const scale = Math.min(1, 560 / canvas.width);
-  const gw = Math.max(40, Math.round(canvas.width * scale));
-  const gh = Math.max(12, Math.round(canvas.height * scale));
-  const tempCanvas = document.createElement("canvas");
-  tempCanvas.width = gw;
-  tempCanvas.height = gh;
-  const tctx = tempCanvas.getContext("2d", { willReadFrequently: true });
-
-  const prevMarquee = document.getElementById("marqueeEnableChk").checked;
-  document.getElementById("marqueeEnableChk").checked = true;
-
-  const frames = [];
-  const totalSteps = signWidth + 60;
-  for (let s = 0; s < totalSteps; s += 3) {
-    const grid = buildSignMatrix(s);
-    drawCurrentCanvasFrame(grid, true);
-    tctx.drawImage(canvas, 0, 0, gw, gh);
-    frames.push(tctx.getImageData(0, 0, gw, gh).data);
-  }
-
-  document.getElementById("marqueeEnableChk").checked = prevMarquee;
-  renderSign();
-
-  const gifBlob = encodeCanvasFramesToGIF(frames, gw, gh, 6);
-  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-  triggerBlobDownload(gifBlob, `hk_bus_marquee_${route}.gif`);
-}
-
-// ==================== 舊版 Hanover Helen 3.3 .BIN 解析器 ====================
-function decodeHelenBitmapChunk(bytes, offset, byteLen, heightPx) {
-  const cols = Math.floor((byteLen * 8) / heightPx);
-  if (cols < 16 || cols > 320) return null;
-
-  const mat = Array.from({ length: heightPx }, () => Array(cols).fill(0));
-  let onPixels = 0;
-  for (let x = 0; x < cols; x++) {
-    for (let y = 0; y < heightPx; y++) {
-      const bitIdx = x * heightPx + y;
-      const bOff = offset + (bitIdx >> 3);
-      if (bOff >= bytes.length) break;
-      const bit = (bytes[bOff] >> (bitIdx & 7)) & 1;
-      if (bit) {
-        mat[y][x] = 1;
-        onPixels++;
-      }
-    }
-  }
-  const density = onPixels / (cols * heightPx);
-  if (density < 0.02 || density > 0.78) return null;
-  return mat;
-}
-
-function parseLegacyHelen33Binary(buffer) {
-  const bytes = new Uint8Array(buffer);
-  const decoder = new TextDecoder("latin1");
-  const rawStr = decoder.decode(bytes);
-
-  if (rawStr.includes("HELEN4") || rawStr.includes("Helen 4") || rawStr.includes("SQLite format 3")) {
-    return { error: "偵測到新版 Helen 4.x / SQLite 資料庫格式！本工具僅支援舊版 Hanover Helen 3.3 未加密 .BIN 格式。" };
-  }
-
-  const routeRegex = /\b([0-9]{1,3}[A-Z]{0,2}|[A-Z][0-9]{1,3}[A-Z]?)\b/g;
-  const foundEntries = {};
-  let match;
-
-  while ((match = routeRegex.exec(rawStr)) !== null) {
-    const code = match[1];
-    if (code.length < 1 || code.length > 5) continue;
-    if (/^(00|FF|BIN|VER|DG3|EG3)$/i.test(code)) continue;
-
-    const pos = match.index;
-    const windowBytes = bytes.slice(Math.max(0, pos - 16), Math.min(bytes.length, pos + 96));
-    const readableChars = decoder.decode(windowBytes).replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
-    const words = readableChars.split(" ").filter(w => w.length >= 3 && w !== code && !/^[0-9]+$/.test(w));
-
-    let extractedBitmap = null;
-    for (const tryH of [32, 16, 24]) {
-      const tryCols = tryH === 32 ? 144 : (tryH === 16 ? 96 : 128);
-      const tryByteLen = (tryCols * tryH) / 8;
-      const scanStart = Math.min(bytes.length - tryByteLen, pos + code.length + 2);
-      if (scanStart > 0 && scanStart + tryByteLen <= bytes.length) {
-        const candidate = decodeHelenBitmapChunk(bytes, scanStart, tryByteLen, tryH);
-        if (candidate) {
-          extractedBitmap = candidate;
-          break;
-        }
-      }
-    }
-
-    if (!foundEntries[code]) {
-      foundEntries[code] = {
-        route: code,
-        line1: words.length > 0 ? words.slice(0, 3).join(" ") : `HELEN3.3 ${code}`,
-        line2: words.length > 3 ? words.slice(3, 6).join(" ") : "",
-        rawBitmap: extractedBitmap
-      };
-    }
-  }
-
-  const keys = Object.keys(foundEntries);
-  if (keys.length === 0) {
-    return { error: "無法從此 .BIN 檔案解析出有效的舊版 Helen 3.3 路線資料（可能為新版加密格式、損毀或廠商自訂編碼）。" };
-  }
-  return { routes: foundEntries };
-}
-
-function selectHelenDbRoute(code) {
-  const entry = helenLoadedRoutes[code];
-  if (!entry) return;
-  ctrlBuffer = code;
-  document.getElementById("routeInput").value = entry.route;
-  document.getElementById("ctrlDirBadge").innerText = "方向: Helen3.3";
-
-  signPages = [{
-    routeTopText: "",
-    routeTopSize: "auto",
-    line1: entry.line1 || code,
-    line2: entry.line2 || "",
-    line3: "",
-    zhSize: "global",
-    enSize: "global",
-    en2Size: "auto",
-    zhWeight: "global",
-    enWeight: "global",
-    imageObj: null,
-    imageBitmap: null,
-    imgDataUrl: null,
-    imgHeight: 20,
-    imgThresh: 180,
-    imgInvert: false,
-    imgHideText: false,
-    rawBitmap: entry.rawBitmap || null
-  }];
-  activePageIdx = 0;
-
-  if (entry.rawBitmap) {
-    const bh = entry.rawBitmap.length;
-    const bw = entry.rawBitmap[0].length;
-    if (bw !== baseWidth || bh !== baseHeight) {
-      baseWidth = bw;
-      baseHeight = bh;
-      document.getElementById("customWInput").value = bw;
-      document.getElementById("customHInput").value = bh;
-      applyCurrentSizeDirectly();
-    }
-  }
-
-  loadPageFieldsToUI();
-  updateControllerLCD(`DEST: ${entry.line1 || code}`, "BIN 3.3");
-  confirmAndTriggerTransition();
-}
-
-function unloadHelenDatabase() {
-  helenLoadedRoutes = {};
-  document.getElementById("helenDbPanel").style.display = "none";
-  document.getElementById("helenRouteSelect").innerHTML = "";
-}
-
-function importBinFile(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const textTry = new TextDecoder().decode(reader.result);
-      if (textTry.trim().startsWith("{")) {
-        const jsonData = JSON.parse(textTry);
-        if (jsonData.signPages) {
-          applyLoadedProjectData(jsonData);
-          return;
-        }
-      }
-
-      const parsed = parseLegacyHelen33Binary(reader.result);
-      if (parsed.error) {
-        alert("⚠️ 讀取失敗：\n" + parsed.error);
-        return;
-      }
-
-      helenLoadedRoutes = parsed.routes;
-      const codes = Object.keys(helenLoadedRoutes);
-      const sel = document.getElementById("helenRouteSelect");
-      sel.innerHTML = "";
-      codes.forEach(c => {
-        const opt = document.createElement("option");
-        opt.value = c;
-        const hasBmp = helenLoadedRoutes[c].rawBitmap ? " [含原生點陣]" : "";
-        opt.innerText = `${c} — ${helenLoadedRoutes[c].line1}${hasBmp}`;
-        sel.appendChild(opt);
-      });
-
-      document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 舊版路線庫 (共 ${codes.length} 條線)`;
-      document.getElementById("helenDbPanel").style.display = "flex";
-      selectHelenDbRoute(codes[0]);
-      alert(`✅ 成功載入舊版 Helen 3.3 資料庫（共讀取 ${codes.length} 條路線）！\n注意：若個別路線點陣有錯位，屬不同巴士公司廠商格式差異。`);
-    } catch (err) {
-      alert("⚠️ 讀取失敗：檔案解析發生錯誤（僅支援舊版 Helen 3.3 未加密格式）。");
-    }
-  };
-  reader.readAsArrayBuffer(file);
-  e.target.value = "";
-}
-
-loadPageFieldsToUI();
+// 啟動預設載入九巴 110 Gorba LCD 實機效果
+loadPresetRoute("110");
 loadCharToEditor();
 syncMoveInputs();
-updateControllerLCD("DEST: 筲箕灣", "READY");
 updateFlipSpeedLabel();
-renderSign();
-lastCommittedState.grid = buildSignMatrix();
 </script>
 </body>
 </html>
