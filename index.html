@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>香港巴士電牌模擬器 ( 路線記憶體)</title>
 <style>
+  /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
+     Google Fonts loads online; local system fonts remain as fallbacks. */
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&display=swap');
+
   :root {
     --bg-dark: #111317;
     --panel-bg: #1b1f25;
@@ -1910,17 +1914,17 @@ function isAnyGorbaTech() {
 
 function getEffectiveZhFontFamily(defaultFallback = null) {
   if (customLoadedFontName && document.getElementById("useCustomFontZhChk").checked) {
-    return `"${customLoadedFontName}", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    return `"${customLoadedFontName}", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
   }
   if (isAnyGorbaTech() && !defaultFallback) {
-    return '"MingLiU", "PMingLiU", "Noto Serif TC", "Songti TC", serif';
+    return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", serif';
   }
   const variant = getHanoverFontVariant();
   if (variant === "ctb") {
-    return '"Heiti TC", "PingFang HK", "Microsoft JhengHei", "SimHei", "Noto Sans CJK TC", sans-serif';
+    return '"Noto Sans HK", "Heiti TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
   }
   if (variant === "kmb") {
-    return '"MingLiU", "PMingLiU", "Noto Serif TC", "Songti TC", "DFKai-SB", serif';
+    return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", "DFKai-SB", serif';
   }
   return defaultFallback || document.getElementById("fontFamilySelect").value;
 }
