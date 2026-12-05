@@ -1543,7 +1543,7 @@ const HANOVER_CTB_ROUTE_9X16 = {
   "H": ["111000111","111000111","111000111","111000111","111000111","111000111","111111111","111111111","111000111","111000111","111000111","111000111","111000111","111000111","111000111","111000111"],
   "I": ["011111110","011111110","000111000","000111000","000111000","000111000","000111000","000111000","000111000","000111000","000111000","000111000","000111000","000111000","011111110","011111110"],
   "J": ["000000111","000000111","000000111","000000111","000000111","000000111","000000111","000000111","000000111","000000111","111000111","111000111","111000111","111000111","111111111","011111110"],
-  "K": ["111000111","111000110","111001100","111011000","111110000","111100000","111110000","111011000","111001100","111000110","111000111","111000111","111000111","111000111","111000111","111000111"],
+  "K": ["111000111","111000110","111001100","111011000","111110000","111100000","111100000","111011000","111001100","111000110","111000111","111000111","111000111","111000111","111000111","111000111"],
   "L": ["111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111000000","111111111","111111111"],
   "M": ["110000011","111000111","111101111","111111111","110111011","110010011","110010011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011"],
   "N": ["110000011","111000011","111100011","111110011","110111011","110011111","110001111","110000111","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011"],
@@ -3702,266 +3702,213 @@ function buildSignMatrix(overrideMarqueeStep = null, customDims = null) {
       if (!smallMode && !isHybrid && routeTopText.length > 0) {
         topTextH = (!customDims && page.routeTopSize && page.routeTopSize !== "auto")
           ? parseInt(page.routeTopSize)
-          : Math.max(6, Math.round(targetH * 0.24));
+          : (targetH >= 48 ? 10 : (targetH >= 32 ? 7 : 5));
         const topTokens = tokenizeLineWithSymbols(routeTopText);
-        for (const tk of topTokens) {
-          const g = getCharBitmap(tk, topTextH, page);
-          topGlyphs.push(g);
-          topTotalW += g[0].length + topGap;
+        for (const ch of topTokens) {
+          const g = getCharBitmap(ch, topTextH, page);
+          if (g && g[0]) {
+            topGlyphs.push(g);
+            topTotalW += g[0].length + 1;
+          }
         }
-        topTotalW = Math.max(0, topTotalW - topGap);
+        if (topTotalW > 0) topTotalW -= 1;
       }
 
-      const numAvailH = topTextH > 0 ? Math.max(8, targetH - margin - topTextH - 1) : (targetH - margin);
-      let rMat = null;
-      let numW = 0;
-      let numH = 0;
+      const routeMaxH = Math.max(8, targetH - 2 - (topTextH > 0 ? topTextH + topGap : 0));
+      let routeBitmap = route.length > 0 ? getRouteBitmap(route, routeMaxH, compressRule, routeWidthPct, shrinkSuffix, suffixRatio) : null;
+      let rBmpW = routeBitmap ? routeBitmap[0].length : 0;
 
-      if (route.length > 0) {
-        rMat = getRouteBitmap(route, numAvailH, compressRule, routeWidthPct, shrinkSuffix, suffixRatio);
-        numW = rMat[0].length;
-        numH = rMat.length;
+      if (isHybrid && routeBitmap) {
+        const splitX = getHybridSplitCol();
+        const maxFlipBoxW = Math.max(12, targetW - splitX - 3);
+        if (rBmpW > maxFlipBoxW) {
+          const scaleX = maxFlipBoxW / rBmpW;
+          const compressed = Array.from({ length: routeMaxH }, () => Array(maxFlipBoxW).fill(0));
+          for (let y = 0; y < routeMaxH; y++) {
+            for (let x = 0; x < maxFlipBoxW; x++) {
+              const sx = Math.min(rBmpW - 1, Math.floor(x / scaleX));
+              compressed[y][x] = routeBitmap[y][sx];
+            }
+          }
+          routeBitmap = compressed;
+          rBmpW = maxFlipBoxW;
+        }
       }
 
-      routeWidth = Math.max(numW, topTotalW);
+      const blockW = Math.max(rBmpW, topTotalW);
+      routeWidth = blockW + gap;
 
-      let baseBlockX = targetW - routeWidth - margin;
+      let baseBlockX;
       if (isHybrid) {
         const splitX = getHybridSplitCol();
-        const rightZoneW = targetW - splitX;
-        baseBlockX = splitX + Math.max(1, Math.floor((rightZoneW - routeWidth) / 2));
+        const boxW = targetW - splitX;
+        baseBlockX = splitX + Math.max(1, Math.floor((boxW - blockW) / 2));
       } else if (smallMode || routePos === "center") {
-        baseBlockX = Math.max(0, Math.floor((targetW - routeWidth) / 2));
-      } else if (routePos === "left") {
+        baseBlockX = Math.max(0, Math.floor((targetW - blockW) / 2));
+      } else if (routePos === "right") {
+        baseBlockX = targetW - margin - blockW;
+      } else {
         baseBlockX = margin;
+        destStartX = margin + routeWidth;
       }
 
-      const offRtX = customDims ? 0 : elementOffsets.routeTop.x;
-      const offRtY = customDims ? 0 : elementOffsets.routeTop.y;
-      const offRX = customDims ? 0 : elementOffsets.route.x;
-      const offRY = customDims ? 0 : elementOffsets.route.y;
+      const ox = customDims ? 0 : elementOffsets.route.x;
+      const oy = customDims ? 0 : elementOffsets.route.y;
+      const topOx = customDims ? 0 : elementOffsets.routeTop.x;
+      const topOy = customDims ? 0 : elementOffsets.routeTop.y;
 
-      if (topGlyphs.length > 0) {
-        const topBaseX = baseBlockX + Math.floor((routeWidth - topTotalW) / 2) + offRtX;
-        const topBaseY = Math.max(0, Math.floor(margin / 2)) + offRtY;
-        let curTx = topBaseX;
+      let curBlockY = 1;
+      if (topTextH > 0 && topGlyphs.length > 0) {
+        let tx = baseBlockX + Math.floor((blockW - topTotalW) / 2) + topOx;
+        const ty = curBlockY + topOy;
+        const tStartX = tx;
         for (const g of topGlyphs) {
           const gw = g[0].length;
-          for (let y = 0; y < topTextH; y++) {
+          for (let y = 0; y < g.length; y++) {
             for (let x = 0; x < gw; x++) {
-              const gx = curTx + x;
-              const gy = topBaseY + y;
+              const gx = tx + x;
+              const gy = ty + y;
               if (g[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
             }
           }
-          curTx += gw + topGap;
+          tx += gw + 1;
         }
-        if (!customDims) elementBounds.routeTop = { x1: topBaseX, y1: topBaseY, x2: topBaseX + topTotalW, y2: topBaseY + topTextH };
+        if (!customDims) elementBounds.routeTop = { x1: tStartX, y1: ty, x2: tx, y2: ty + topTextH };
+        curBlockY += topTextH + topGap;
       }
 
-      if (rMat) {
-        const numBaseX = baseBlockX + Math.floor((routeWidth - numW) / 2) + offRX;
-        const numBaseY = (topTextH > 0
-          ? (Math.max(0, Math.floor(margin / 2)) + topTextH + 1)
-          : Math.floor((targetH - numH) / 2)) + offRY;
-
-        for (let y = 0; y < numH; y++) {
-          for (let x = 0; x < numW; x++) {
-            const gx = numBaseX + x;
-            const gy = numBaseY + y;
-            if (rMat[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
+      if (routeBitmap) {
+        const rx = baseBlockX + Math.floor((blockW - rBmpW) / 2) + ox;
+        const ry = curBlockY + Math.max(0, Math.floor(((targetH - curBlockY) - routeMaxH) / 2)) + oy;
+        for (let y = 0; y < routeMaxH; y++) {
+          for (let x = 0; x < rBmpW; x++) {
+            const gx = rx + x;
+            const gy = ry + y;
+            if (routeBitmap[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
           }
         }
-        if (!customDims) elementBounds.route = { x1: numBaseX, y1: numBaseY, x2: numBaseX + numW, y2: numBaseY + numH };
-      }
-
-      if (routePos === "left" && !smallMode && !isHybrid) {
-        destStartX = baseBlockX + routeWidth + gap;
+        if (!customDims) elementBounds.route = { x1: rx, y1: ry, x2: rx + rBmpW, y2: ry + routeMaxH };
       }
     }
 
-    const showDestination = !smallMode && !isHybrid && !isFull && routePos !== "center";
-    const hideTextForImg = page.imageBitmap && page.imgHideText;
+    if (!smallMode && !isHybrid && !isFull) {
+      const destMaxW = (routePos === "center")
+        ? (targetW - margin * 2)
+        : Math.max(10, targetW - margin * 2 - routeWidth);
+      const clipMinX = Math.max(0, destStartX);
+      const clipMaxX = Math.min(targetW, destStartX + destMaxW);
 
-    if (showDestination && !hideTextForImg) {
-      let availW = (routePos === "right" && routeWidth > 0)
-        ? (targetW - routeWidth - gap - margin)
-        : (targetW - destStartX - margin);
+      let imgDrawnW = 0;
+      if (page.imageBitmap && page.imageBitmap.length > 0) {
+        const bmp = page.imageBitmap;
+        const ih = bmp.length;
+        const iw = bmp[0].length;
+        const ix = destStartX + (customDims ? 0 : elementOffsets.image.x);
+        const iy = Math.max(0, Math.floor((targetH - ih) / 2)) + (customDims ? 0 : elementOffsets.image.y);
+        for (let y = 0; y < ih; y++) {
+          for (let x = 0; x < iw; x++) {
+            const gx = ix + x;
+            const gy = iy + y;
+            if (bmp[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
+          }
+        }
+        if (!customDims) elementBounds.image = { x1: ix, y1: iy, x2: ix + iw, y2: iy + ih };
+        imgDrawnW = iw + 3;
+      }
 
-      if (availW > 8) {
-        const hasLine1 = line1.trim().length > 0;
-        const hasLine2 = line2.trim().length > 0;
+      if (!page.imgHideText) {
+        const textAreaStartX = destStartX + imgDrawnW;
+        const textAreaMaxW = Math.max(10, destMaxW - imgDrawnW);
         const hasLine3 = line3.trim().length > 0;
+        const isGorba = isAnyGorbaTech();
+        const isKmb = isGorba || getHanoverFontVariant() === "kmb";
 
-        let zhSize, enSize, en2Size;
         if (hasLine3) {
-          zhSize = zhSetting === "auto" ? Math.max(11, Math.round(targetH * 0.43)) : parseInt(zhSetting);
-          enSize = enSetting === "auto" ? Math.max(5, Math.round(targetH * 0.21)) : parseInt(enSetting);
-          en2Size = en2Setting === "auto" ? Math.max(5, Math.round(targetH * 0.21)) : parseInt(en2Setting);
-        } else if (hasLine1 && hasLine2) {
-          zhSize = zhSetting === "auto" ? Math.max(12, Math.round(targetH * 0.56)) : parseInt(zhSetting);
-          enSize = enSetting === "auto" ? Math.max(6, Math.round(targetH * 0.28)) : parseInt(enSetting);
-          en2Size = 0;
-        } else if (hasLine1) {
-          zhSize = zhSetting === "auto" ? Math.max(14, targetH - (targetH >= 32 ? 6 : 2)) : parseInt(zhSetting);
-          enSize = 0;
-          en2Size = 0;
+          let zhSize = zhSetting === "auto"
+            ? (targetH >= 48 ? 22 : (targetH >= 32 ? (isGorba ? 14 : 15) : 9))
+            : parseInt(zhSetting);
+          let enSize = enSetting === "auto"
+            ? (targetH >= 48 ? 10 : (targetH >= 32 ? 7 : 5))
+            : parseInt(enSetting);
+          let en2Size = en2Setting === "auto"
+            ? (targetH >= 48 ? 10 : (targetH >= 32 ? 7 : 5))
+            : parseInt(en2Setting);
+
+          if (zhSize + enSize + en2Size + 2 > targetH) {
+            const scale = (targetH - 2) / (zhSize + enSize + en2Size);
+            zhSize = Math.max(8, Math.floor(zhSize * scale));
+            enSize = Math.max(5, Math.floor(enSize * scale));
+            en2Size = Math.max(5, Math.floor(en2Size * scale));
+          }
+
+          const lineGap = targetH >= 48 ? 2 : 1;
+          const totalTextH = zhSize + enSize + en2Size + lineGap * 2;
+          const startY1 = Math.max(0, Math.floor((targetH - totalTextH) / 2));
+          const startY2 = startY1 + zhSize + lineGap;
+          const startY3 = startY2 + enSize + lineGap;
+
+          const scrollL1 = marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "line1");
+          const scrollEn = marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "enOnly");
+
+          const b1 = drawTextLine(grid, line1, zhSize, textAreaStartX, textAreaMaxW, startY1, isKmb ? 1 : 2,
+            customDims ? {x:0,y:0} : elementOffsets.line1, scrollL1, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
+          const b2 = drawTextLine(grid, line2, enSize, textAreaStartX, textAreaMaxW, startY2, 1,
+            customDims ? {x:0,y:0} : elementOffsets.line2, scrollEn, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
+          const b3 = drawTextLine(grid, line3, en2Size, textAreaStartX, textAreaMaxW, startY3, 1,
+            customDims ? {x:0,y:0} : elementOffsets.line3, scrollEn, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
+          if (!customDims) {
+            elementBounds.line1 = b1;
+            elementBounds.line2 = b2;
+            elementBounds.line3 = b3;
+          }
         } else {
-          zhSize = 0;
-          enSize = enSetting === "auto" ? Math.max(7, Math.round(targetH * 0.45)) : parseInt(enSetting);
-          en2Size = 0;
-        }
+          let zhSize = zhSetting === "auto"
+            ? (targetH >= 48 ? 28 : (targetH >= 32 ? (isGorba ? 18 : 20) : (line2.trim() === "" ? 14 : 10)))
+            : parseInt(zhSetting);
+          let enSize = enSetting === "auto"
+            ? (targetH >= 48 ? 12 : (targetH >= 32 ? 8 : 5))
+            : parseInt(enSetting);
 
-        const totalTextH = (hasLine1 ? zhSize : 0)
-          + (hasLine2 ? enSize : 0)
-          + (hasLine3 ? en2Size : 0)
-          + ((hasLine1 && hasLine2) ? 1 : 0)
-          + ((hasLine2 && hasLine3) ? 1 : 0);
-
-        let curY = Math.max(0, Math.floor((targetH - totalTextH) / 2));
-
-        const linesToRender = [];
-        if (hasLine1) {
-          linesToRender.push({
-            id: "line1",
-            text: line1,
-            size: zhSize,
-            y: curY,
-            off: customDims ? { x: 0, y: 0 } : elementOffsets.line1,
-            allowMarquee: marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "line1")
-          });
-          curY += zhSize + 1;
-        }
-        if (hasLine2) {
-          linesToRender.push({
-            id: "line2",
-            text: line2,
-            size: enSize,
-            y: curY,
-            off: customDims ? { x: 0, y: 0 } : elementOffsets.line2,
-            allowMarquee: marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "enOnly")
-          });
-          curY += enSize + 1;
-        }
-        if (hasLine3) {
-          linesToRender.push({
-            id: "line3",
-            text: line3,
-            size: en2Size,
-            y: curY,
-            off: customDims ? { x: 0, y: 0 } : elementOffsets.line3,
-            allowMarquee: marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "enOnly")
-          });
-        }
-
-        const destClipLeft = Math.max(0, destStartX);
-        const destClipRight = Math.min(targetW, destStartX + availW);
-
-        for (const item of linesToRender) {
-          const glyphs = [];
-          let totalW = 0;
-          const charGap = item.size >= 24 ? 2 : 1;
-          const tokens = tokenizeLineWithSymbols(item.text);
-
-          for (const tk of tokens) {
-            const g = getCharBitmap(tk, item.size, page);
-            glyphs.push(g);
-            totalW += g[0].length + charGap;
-          }
-          totalW = Math.max(0, totalW - charGap);
-
-          const shouldScrollThisLine = item.allowMarquee && (
-            marqueeBehavior === "always" || (marqueeBehavior === "overflow" && totalW > availW)
-          );
-
-          if (shouldScrollThisLine) {
-            const loopSpan = Math.max(availW + 18, totalW + 22);
-            const scrollShift = activeStep % loopSpan;
-
-            for (let copy = 0; copy < 2; copy++) {
-              const baseDrawX = destStartX + item.off.x - scrollShift + copy * loopSpan;
-              const baseDrawY = item.y + item.off.y;
-              let cx = baseDrawX;
-
-              for (const g of glyphs) {
-                const gw = g[0].length;
-                for (let y = 0; y < item.size; y++) {
-                  for (let x = 0; x < gw; x++) {
-                    const gx = cx + x;
-                    const gy = baseDrawY + y;
-                    if (g[y][x] && gx >= destClipLeft && gx < destClipRight && gy >= 0 && gy < targetH) {
-                      grid[gy][gx] = 1;
-                    }
-                  }
-                }
-                cx += gw + charGap;
-              }
-            }
-            if (!customDims) {
-              elementBounds[item.id] = {
-                x1: destClipLeft,
-                y1: item.y + item.off.y,
-                x2: destClipRight,
-                y2: item.y + item.off.y + item.size
-              };
-            }
+          if (line2.trim() === "") {
+            const line1Top = Math.max(0, Math.floor((targetH - zhSize) / 2));
+            const scrollL1 = marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "line1");
+            const b1 = drawTextLine(grid, line1, zhSize, textAreaStartX, textAreaMaxW, line1Top, isKmb ? 1 : 2,
+              customDims ? {x:0,y:0} : elementOffsets.line1, scrollL1, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
+            if (!customDims) elementBounds.line1 = b1;
           } else {
-            const baseDrawX = destStartX + Math.max(0, Math.floor((availW - totalW) / 2)) + item.off.x;
-            const baseDrawY = item.y + item.off.y;
-            let cx = baseDrawX;
-
-            for (const g of glyphs) {
-              const gw = g[0].length;
-              for (let y = 0; y < item.size; y++) {
-                for (let x = 0; x < gw; x++) {
-                  const gx = cx + x;
-                  const gy = baseDrawY + y;
-                  if (g[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) {
-                    grid[gy][gx] = 1;
-                  }
-                }
-              }
-              cx += gw + charGap;
+            const lineGap = targetH >= 48 ? 3 : (targetH >= 32 ? 2 : 1);
+            if (zhSize + enSize + lineGap > targetH) {
+              zhSize = Math.max(8, targetH - enSize - lineGap);
             }
+            const totalTextH = zhSize + lineGap + enSize;
+            const line1Top = Math.max(0, Math.floor((targetH - totalTextH) / 2));
+            const line2Top = line1Top + zhSize + lineGap;
+
+            const scrollL1 = marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "line1");
+            const scrollEn = marqueeEnabled && (marqueeLinesMode === "all" || marqueeLinesMode === "enOnly");
+
+            const b1 = drawTextLine(grid, line1, zhSize, textAreaStartX, textAreaMaxW, line1Top, isKmb ? 1 : 2,
+              customDims ? {x:0,y:0} : elementOffsets.line1, scrollL1, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
+            const b2 = drawTextLine(grid, line2, enSize, textAreaStartX, textAreaMaxW, line2Top, 1,
+              customDims ? {x:0,y:0} : elementOffsets.line2, scrollEn, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, page);
             if (!customDims) {
-              elementBounds[item.id] = {
-                x1: baseDrawX,
-                y1: baseDrawY,
-                x2: baseDrawX + totalW,
-                y2: baseDrawY + item.size
-              };
+              elementBounds.line1 = b1;
+              elementBounds.line2 = b2;
             }
           }
         }
       }
     }
+  }
 
-    if (!customDims && page.imageBitmap && !isHybrid && !isFull) {
-      const imgMat = page.imageBitmap;
-      const ih = imgMat.length;
-      const iw = ih > 0 ? imgMat[0].length : 0;
-      const baseX = Math.max(0, Math.floor((targetW - iw) / 2)) + elementOffsets.image.x;
-      const baseY = Math.max(0, Math.floor((targetH - ih) / 2)) + elementOffsets.image.y;
-
-      for (let y = 0; y < ih; y++) {
-        for (let x = 0; x < iw; x++) {
-          const gx = baseX + x;
-          const gy = baseY + y;
-          if (imgMat[y][x] && gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
-        }
-      }
-      elementBounds.image = { x1: baseX, y1: baseY, x2: baseX + iw, y2: baseY + ih };
+  for (const key in manualDots) {
+    if (!customDims && manualDots[key]) {
+      const [mx, my] = key.split(",").map(Number);
+      if (mx >= 0 && mx < targetW && my >= 0 && my < targetH) grid[my][mx] = 1;
     }
   }
 
-  if (!customDims) {
-    for (const key in manualDots) {
-      const [mx, my] = key.split(',').map(Number);
-      if (mx >= 0 && mx < targetW && my >= 0 && my < targetH) grid[my][mx] = manualDots[key];
-    }
-  }
-
-  if (document.getElementById("invertDisplayChk").checked && !isHybrid && !isFull) {
+  if (document.getElementById("invertDisplayChk").checked && !isAnyBlindMode()) {
     for (let y = 0; y < targetH; y++) {
       for (let x = 0; x < targetW; x++) {
         grid[y][x] = grid[y][x] ? 0 : 1;
@@ -3972,1101 +3919,1402 @@ function buildSignMatrix(overrideMarqueeStep = null, customDims = null) {
   return grid;
 }
 
+function drawTextLine(grid, text, fontSize, startX, maxW, startY, charGap, offsetObj, isMarqueeLine, marqueeBehavior, activeStep, clipMinX, clipMaxX, targetW, targetH, pageObj) {
+  if (!text) return null;
+  const tokens = tokenizeLineWithSymbols(text);
+  const glyphs = [];
+  let totalW = 0;
+
+  for (const ch of tokens) {
+    const g = getCharBitmap(ch, fontSize, pageObj);
+    if (!g || !g[0]) continue;
+    const gw = g[0].length;
+    glyphs.push({ bitmap: g, w: gw });
+    totalW += gw + charGap;
+  }
+  if (totalW > 0) totalW -= charGap;
+
+  const isOverflow = totalW > maxW;
+  const shouldScroll = isMarqueeLine && (marqueeBehavior === "always" || isOverflow);
+
+  if (shouldScroll) {
+    const loopGap = Math.max(14, Math.floor(maxW * 0.35));
+    const cycleW = Math.max(1, totalW + loopGap);
+    const shift = activeStep % cycleW;
+
+    const firstStart = startX + offsetObj.x - shift;
+    const copies = Math.ceil((maxW + cycleW) / cycleW) + 2;
+
+    for (let c = -1; c < copies; c++) {
+      let curX = firstStart + c * cycleW;
+      const curY = startY + offsetObj.y;
+      for (const item of glyphs) {
+        if (curX + item.w >= clipMinX && curX < clipMaxX) {
+          for (let y = 0; y < item.bitmap.length; y++) {
+            for (let x = 0; x < item.w; x++) {
+              const gx = curX + x;
+              const gy = curY + y;
+              if (item.bitmap[y][x] && gx >= clipMinX && gx < clipMaxX && gy >= 0 && gy < targetH) {
+                grid[gy][gx] = 1;
+              }
+            }
+          }
+        }
+        curX += item.w + charGap;
+      }
+    }
+    return { x1: clipMinX, y1: startY + offsetObj.y, x2: clipMaxX, y2: startY + offsetObj.y + fontSize };
+  }
+
+  let scaleX = 1;
+  if (totalW > maxW) scaleX = maxW / totalW;
+  const finalW = Math.round(totalW * scaleX);
+  const curX = startX + Math.max(0, Math.floor((maxW - finalW) / 2)) + offsetObj.x;
+  const curY = startY + offsetObj.y;
+
+  let accX = 0;
+  for (const item of glyphs) {
+    const scaledW = Math.max(1, Math.round(item.w * scaleX));
+    for (let y = 0; y < item.bitmap.length; y++) {
+      for (let x = 0; x < scaledW; x++) {
+        const srcX = Math.min(item.w - 1, Math.floor(x / scaleX));
+        if (item.bitmap[y][srcX]) {
+          const gx = curX + accX + x;
+          const gy = curY + y;
+          if (gx >= 0 && gx < targetW && gy >= 0 && gy < targetH) grid[gy][gx] = 1;
+        }
+      }
+    }
+    accX += scaledW + Math.round(charGap * scaleX);
+  }
+  return { x1: curX, y1: curY, x2: curX + finalW, y2: curY + fontSize };
+}
+
 function renderSign() {
-  const grid = buildSignMatrix();
+  const newGrid = buildSignMatrix();
   const tech = document.getElementById("ledColor").value;
-  const changedDots = countGridChangedDots(grid);
 
   if (tech === "flipdot" || tech === "hybridblind") {
-    if (changedDots > 0) {
-      playDynamicFlipDotSound(changedDots, signWidth * signHeight, getFlipSpeedMultiplier());
-    }
-    syncFlipDotTarget(grid);
+    syncFlipDotTarget(newGrid);
+    drawCurrentCanvasFrame();
   } else if (tech === "gorba") {
-    syncGorbaTarget(grid);
+    syncGorbaTarget(newGrid);
+    drawCurrentCanvasFrame();
+  } else {
+    drawCurrentCanvasFrame(newGrid);
   }
-  drawCurrentCanvasFrame(grid);
+  updateControllerLCD();
 }
 
-// ==================== 繪製單塊電牌至指定 Canvas Context (支援單牌與三牌聯動複用) ====================
-function renderBoardToContext(ctx, w, h, pitch, grid, tech, overrideVars = null) {
-  const canvasW = w * pitch;
-  const canvasH = h * pitch;
-  const nightLight = document.getElementById("flipDotNightLightChk").checked;
-  const pal = getEffectivePalette();
+function drawCurrentCanvasFrame(explicitGrid = null) {
+  const canvas = document.getElementById("ledCanvas");
+  const ctx = canvas.getContext("2d");
 
-  ctx.clearRect(0, 0, canvasW, canvasH);
-
-  if (tech === "hybridblind" && !overrideVars) {
-    renderHybridBlindLeftCloth(ctx, canvasH);
-    const splitCol = getHybridSplitCol();
-    const rightStartX = splitCol * pitch;
-    const rightW = canvasW - rightStartX;
-
-    if (flipStaticCanvas && currentFlipState) {
-      ctx.drawImage(flipStaticCanvas, rightStartX, 0, rightW, canvasH, rightStartX, 0, rightW, canvasH);
-      for (let y = 0; y < h; y++) {
-        for (let x = splitCol; x < w; x++) {
-          const val = currentFlipState[y][x];
-          if (val > 0.001 && val < 0.999) {
-            drawSingleFlipDot(ctx, x, y, val, nightLight);
-          }
-        }
-      }
-    } else {
-      ctx.fillStyle = pal.custom ? pal.bg : "#11140f";
-      ctx.fillRect(rightStartX, 0, rightW, canvasH);
-      for (let y = 0; y < h; y++) {
-        for (let x = splitCol; x < w; x++) {
-          drawSingleFlipDot(ctx, x, y, grid[y][x], nightLight);
-        }
-      }
-    }
-
-    const grad = ctx.createLinearGradient(rightStartX, 0, rightStartX + 8, 0);
-    grad.addColorStop(0, "rgba(0,0,0,0.85)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(rightStartX, 0, 8, canvasH);
-
-    ctx.strokeStyle = "#3f4652";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(rightStartX + 1.5, 1.5, rightW - 3, canvasH - 3);
+  // 全車三牌聯動模式 (頭牌 + 長側牌 + 短尾牌 同步顯示)
+  if (displayMode === "triview") {
+    drawTriViewBoard(ctx);
     return;
   }
 
-  if (tech === "fullblind" && !overrideVars) {
-    renderFullBlindDisplay(ctx, canvasW, canvasH);
+  const tech = document.getElementById("ledColor").value;
+
+  if (tech === "fullblind" || displayMode === "fullblind") {
+    drawFullBlindSign(ctx, signWidth, signHeight);
+    if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
     return;
   }
 
-  if (tech === "flipdot" && !overrideVars) {
-    ensureFlipDotBuffers(w, h, nightLight);
-    if (flipStaticCanvas) {
-      ctx.drawImage(flipStaticCanvas, 0, 0);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const val = currentFlipState[y][x];
-          if (val > 0.001 && val < 0.999) {
-            drawSingleFlipDot(ctx, x, y, val, nightLight);
-          }
-        }
-      }
-    }
+  if (tech === "hybridblind" || displayMode === "hybridblind") {
+    drawHybridBlindSign(ctx, signWidth, signHeight);
+    if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
     return;
   }
+
+  if (tech === "flipdot") {
+    drawFlipDotBoard(ctx, signWidth, signHeight);
+    if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
+    return;
+  }
+
+  const grid = explicitGrid || buildSignMatrix();
 
   if (tech === "gorba") {
-    const stateGrid = (!overrideVars && currentGorbaState && currentGorbaState.length === h && currentGorbaState[0].length === w)
-      ? currentGorbaState
-      : grid;
-    const backlight = document.getElementById("gorbaBacklightChk").checked;
-    const showGridLines = document.getElementById("gorbaGridLinesChk").checked;
-    const sunAged = document.getElementById("gorbaSunAgedChk").checked;
-
-    const glassBg = pal.custom ? pal.bg : (backlight ? (sunAged ? "#1b2f12" : "#0c2b0e") : "#081709");
-    const offSeg = pal.custom ? "rgba(255,255,255,0.06)" : (backlight ? (sunAged ? "#243b18" : "#113714") : "#0b1e0c");
-    const onColor = pal.custom ? pal.fg : (backlight ? "#cbf216" : "#5e7a14");
-
-    ctx.fillStyle = glassBg;
-    ctx.fillRect(0, 0, canvasW, canvasH);
-
-    const padX = Math.max(0.6, pitch * 0.12);
-    const padY = Math.max(0.4, pitch * 0.06);
-    const cellW = Math.max(1, pitch - padX * 2);
-    const cellH = Math.max(1, pitch - padY * 2);
-
-    ctx.fillStyle = offSeg;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        ctx.fillRect(x * pitch + padX, y * pitch + padY, cellW, cellH);
-      }
-    }
-
-    ctx.fillStyle = onColor;
-    if (backlight) {
-      ctx.shadowBlur = pitch * 0.45;
-      ctx.shadowColor = pal.custom ? pal.fg : "rgba(200, 240, 20, 0.45)";
-    } else {
-      ctx.shadowBlur = 0;
-    }
-
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const val = stateGrid[y][x];
-        if (val > 0.02) {
-          ctx.globalAlpha = Math.min(1, val);
-          ctx.fillRect(x * pitch + padX, y * pitch + padY, cellW, cellH);
-        }
-      }
-    }
-    ctx.globalAlpha = 1.0;
-    ctx.shadowBlur = 0;
-
-    if (showGridLines && w >= 64) {
-      const panelW = canvasW / 4;
-      for (let p = 1; p < 4; p++) {
-        const px = Math.round(p * panelW);
-        ctx.fillStyle = "#041105";
-        ctx.fillRect(px - 1, 0, 3, canvasH);
-        ctx.fillStyle = "rgba(180, 230, 60, 0.16)";
-        ctx.fillRect(px + 2, 0, 1, canvasH);
-      }
-      ctx.strokeStyle = "#041105";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, canvasW - 2, canvasH - 2);
-    }
+    drawGorbaLcdBoard(ctx, grid, signWidth, signHeight);
+    if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
     return;
   }
 
-  // LED 顯示渲染
-  let activeColor = pal.fg;
-  let offColor = pal.custom ? "#1a1a1a" : "#181818";
-  let glowColor = pal.custom ? pal.fg : "rgba(255, 160, 0, 0.72)";
-  if (!pal.custom) {
-    if (tech === "white") glowColor = "rgba(255, 255, 255, 0.72)";
-    else if (tech === "green") glowColor = "rgba(34, 197, 94, 0.72)";
-    else if (tech === "gorbaled") glowColor = "rgba(255, 140, 0, 0.65)";
-  }
-
-  ctx.fillStyle = pal.bg;
-  ctx.fillRect(0, 0, canvasW, canvasH);
-
-  const isDenseLed = tech === "gorbaled";
-  const radius = isDenseLed ? pitch * 0.30 : pitch * 0.36;
-
-  ctx.fillStyle = offColor;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (!grid[y][x]) {
-        ctx.beginPath();
-        ctx.arc(x * pitch + pitch / 2, y * pitch + pitch / 2, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  ctx.fillStyle = activeColor;
-  ctx.shadowBlur = isDenseLed ? pitch * 0.48 : pitch * 0.72;
-  ctx.shadowColor = glowColor;
-
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (grid[y][x]) {
-        ctx.beginPath();
-        ctx.arc(x * pitch + pitch / 2, y * pitch + pitch / 2, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-  ctx.shadowBlur = 0;
+  drawLedBoard(ctx, grid, signWidth, signHeight, dotPitch);
+  if (document.getElementById("windshieldFrameChk")?.checked) drawWindshieldOverlay(ctx, canvas.width, canvas.height);
 }
 
-// ==================== 全車「頭牌＋側牌＋尾牌」三牌聯動渲染 ====================
-function drawTriViewCanvas(canvas, ctx) {
-  const frontW = 144, frontH = 32, frontPitch = 7;
-  const sideW = 96, sideH = 16, sidePitch = 7;
-  const rearW = 48, rearH = 16, rearPitch = 7;
+// ==================== 擋風玻璃實景框效果 ====================
+function drawWindshieldOverlay(ctx, w, h) {
+  ctx.save();
+  // 外圍巴士上層擋風玻璃黑色膠邊框
+  const border = Math.max(10, Math.round(h * 0.065));
+  ctx.strokeStyle = "#08090c";
+  ctx.lineWidth = border * 2;
+  ctx.strokeRect(0, 0, w, h);
 
-  const frontPxW = frontW * frontPitch; // 1008
-  const frontPxH = frontH * frontPitch; // 224
-  const sidePxW = sideW * sidePitch;    // 672
-  const sidePxH = sideH * sidePitch;    // 112
-  const rearPxW = rearW * rearPitch;    // 336
-  const rearPxH = rearH * rearPitch;    // 112
+  // 圓角玻璃框內緣
+  ctx.strokeStyle = "#262b34";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(border, border, w - border * 2, h - border * 2);
 
-  const pad = 16;
-  const headerH = 22;
-  const totalW = frontPxW + pad * 2;
-  const totalH = pad + headerH + frontPxH + 14 + headerH + sidePxH + pad;
+  // 斜向玻璃微反光高光
+  const glassGrad = ctx.createLinearGradient(0, 0, w * 0.65, h);
+  glassGrad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
+  glassGrad.addColorStop(0.32, "rgba(255, 255, 255, 0.02)");
+  glassGrad.addColorStop(0.34, "rgba(255, 255, 255, 0.0)");
+  glassGrad.addColorStop(1, "rgba(0, 15, 30, 0.14)");
+  ctx.fillStyle = glassGrad;
+  ctx.fillRect(border, border, w - border * 2, h - border * 2);
+  ctx.restore();
+}
 
+// ==================== 全車三牌聯動模式 (頭牌 144x32 + 側牌 96x16 + 尾牌 48x16) ====================
+function drawTriViewBoard(ctx) {
+  const canvas = ctx.canvas;
+  const totalW = 1480;
+  const totalH = 520;
   if (canvas.width !== totalW || canvas.height !== totalH) {
     canvas.width = totalW;
     canvas.height = totalH;
   }
 
-  ctx.fillStyle = "#111318";
+  ctx.fillStyle = "#0b0e14";
   ctx.fillRect(0, 0, totalW, totalH);
 
-  let tech = document.getElementById("ledColor").value;
-  if (tech === "hybridblind" || tech === "fullblind" || tech === "flipdot") tech = "amber";
-
-  // 1. 車頭大牌 (144x32)
-  ctx.fillStyle = "#38bdf8";
-  ctx.font = "bold 13px sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText("🚌 FRONT DISPLAY 車頭大牌 (144 × 32)", pad, pad + 15);
-
-  const frontGrid = buildSignMatrix(null, { w: frontW, h: frontH, routePos: "right", smallMode: false });
-  const offFront = document.createElement("canvas");
-  offFront.width = frontPxW; offFront.height = frontPxH;
-  renderBoardToContext(offFront.getContext("2d"), frontW, frontH, frontPitch, frontGrid, tech, true);
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(pad - 1, pad + headerH - 1, frontPxW + 2, frontPxH + 2);
-  ctx.drawImage(offFront, pad, pad + headerH);
-
-  // 2. 車身側牌 (96x16)
-  const row2Y = pad + headerH + frontPxH + 14;
-  ctx.fillStyle = "#fbbf24";
-  ctx.fillText("🚏 SIDE DISPLAY 車身側牌 (96 × 16)", pad, row2Y + 15);
-
-  const sideGrid = buildSignMatrix(null, { w: sideW, h: sideH, routePos: "left", smallMode: false });
-  const offSide = document.createElement("canvas");
-  offSide.width = sidePxW; offSide.height = sidePxH;
-  renderBoardToContext(offSide.getContext("2d"), sideW, sideH, sidePitch, sideGrid, tech, true);
-  ctx.strokeRect(pad - 1, row2Y + headerH - 1, sidePxW + 2, sidePxH + 2);
-  ctx.drawImage(offSide, pad, row2Y + headerH);
-
-  // 3. 車尾純號碼牌 (48x16)
-  const rearX = pad + sidePxW + 16;
-  ctx.fillStyle = "#4ade80";
-  ctx.fillText("🔢 REAR DISPLAY 車尾細牌 (48 × 16)", rearX, row2Y + 15);
-
-  const rearGrid = buildSignMatrix(null, { w: rearW, h: rearH, routePos: "center", smallMode: true });
-  const offRear = document.createElement("canvas");
-  offRear.width = rearPxW; offRear.height = rearPxH;
-  renderBoardToContext(offRear.getContext("2d"), rearW, rearH, rearPitch, rearGrid, tech, true);
-  ctx.strokeRect(rearX - 1, row2Y + headerH - 1, rearPxW + 2, rearPxH + 2);
-  ctx.drawImage(offRear, rearX, row2Y + headerH);
-}
-
-// ==================== 真車車頭擋風玻璃實景框疊加層 ====================
-function applyWindshieldOverlay(ctx, w, h) {
-  if (!document.getElementById("windshieldFrameChk")?.checked) return;
-
-  ctx.save();
-  // 外圍黑色擋風玻璃防水膠邊與車頭金屬外框
-  ctx.strokeStyle = "#08090b";
-  ctx.lineWidth = 14;
-  ctx.strokeRect(0, 0, w, h);
-
-  ctx.strokeStyle = "#262b33";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(7, 7, w - 14, h - 14);
-
-  // 頂部車頂陰影遮光罩
-  const topShadow = ctx.createLinearGradient(0, 0, 0, 24);
-  topShadow.addColorStop(0, "rgba(0, 0, 0, 0.72)");
-  topShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = topShadow;
-  ctx.fillRect(7, 7, w - 14, 24);
-
-  // 擋風玻璃斜向環境光反射
-  const glare = ctx.createLinearGradient(0, 0, w * 0.45, h);
-  glare.addColorStop(0, "rgba(255, 255, 255, 0.09)");
-  glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
-  glare.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = glare;
-  ctx.beginPath();
-  ctx.moveTo(7, 7);
-  ctx.lineTo(w * 0.38, 7);
-  ctx.lineTo(w * 0.16, h - 7);
-  ctx.lineTo(7, h - 7);
-  ctx.closePath();
-  ctx.fill();
-
-  // 左下角水撥臂剪影輪廓
-  ctx.strokeStyle = "rgba(12, 14, 18, 0.78)";
-  ctx.lineWidth = 7;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(w * 0.06, h);
-  ctx.lineTo(w * 0.22, h * 0.78);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawCurrentCanvasFrame(overrideGrid = null) {
-  const canvas = document.getElementById("ledCanvas");
-  const ctx = canvas.getContext("2d");
-
-  if (displayMode === "triview") {
-    drawTriViewCanvas(canvas, ctx);
-    applyWindshieldOverlay(ctx, canvas.width, canvas.height);
-    return;
-  }
-
-  const canvasW = signWidth * dotPitch;
-  const canvasH = signHeight * dotPitch;
-  if (canvas.width !== canvasW || canvas.height !== canvasH) {
-    canvas.width = canvasW;
-    canvas.height = canvasH;
-  }
-
-  const grid = overrideGrid || buildSignMatrix();
   const tech = document.getElementById("ledColor").value;
 
-  renderBoardToContext(ctx, signWidth, signHeight, dotPitch, grid, tech, null);
-  applyWindshieldOverlay(ctx, canvasW, canvasH);
+  // 1. 頂部：頭牌 (144x32)
+  const frontGrid = buildSignMatrix(null, { w: 144, h: 32, routePos: "right", smallMode: false });
+  const frontCanvas = document.createElement("canvas");
+  renderSubBoardToCanvas(frontCanvas, frontGrid, 144, 32, 8, tech);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("① 頭牌 FRONT SIGN (144 × 32)", 164, 24);
+  ctx.drawImage(frontCanvas, 164, 32, 1152, 256);
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(163, 31, 1154, 258);
+
+  // 2. 左下：長側牌 (96x16)
+  const sideGrid = buildSignMatrix(null, { w: 96, h: 16, routePos: "left", smallMode: false });
+  const sideCanvas = document.createElement("canvas");
+  renderSubBoardToCanvas(sideCanvas, sideGrid, 96, 16, 8, tech);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText("② 長側牌 SIDE SIGN (96 × 16)", 164, 322);
+  ctx.drawImage(sideCanvas, 164, 330, 768, 128);
+  ctx.strokeRect(163, 329, 770, 130);
+
+  // 3. 右下：短尾牌 (48x16)
+  const rearGrid = buildSignMatrix(null, { w: 48, h: 16, routePos: "center", smallMode: true });
+  const rearCanvas = document.createElement("canvas");
+  renderSubBoardToCanvas(rearCanvas, rearGrid, 48, 16, 8, tech);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText("③ 尾牌 REAR (48 × 16)", 960, 322);
+  ctx.drawImage(rearCanvas, 960, 330, 356, 128);
+  ctx.strokeRect(959, 329, 358, 130);
+
+  if (document.getElementById("windshieldFrameChk")?.checked) {
+    drawWindshieldOverlay(ctx, totalW, totalH);
+  }
 }
 
-// ==================== 完全重整：真車布牌箱實體外觀（雙金屬捲軸、膠布垂墜波浪褶痕、燈管漫射光、防水膠框） ====================
-function getBlindClothPalette(theme) {
-  if (theme === "ctb_green") {
-    return {
-      base: "#0f291e",
-      midTone: "#163829",
-      rollerDark: "#030a07",
-      tubeGlow: "rgba(235, 255, 242, 0.16)",
-      text: "#f8fafc",
-      inkBleed: "rgba(248, 250, 252, 0.22)"
-    };
+function renderSubBoardToCanvas(targetCanvas, grid, w, h, pitch, tech) {
+  const sctx = targetCanvas.getContext("2d");
+  if (tech === "gorba") {
+    drawGorbaLcdBoard(sctx, grid, w, h, pitch);
+  } else if (tech === "flipdot" || tech === "hybridblind") {
+    targetCanvas.width = w * pitch;
+    targetCanvas.height = h * pitch;
+    const nightLight = document.getElementById("flipDotNightLightChk").checked;
+    const oldPitch = dotPitch;
+    dotPitch = pitch;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        drawSingleFlipDot(sctx, x, y, grid[y][x] ? 1 : 0, nightLight);
+      }
+    }
+    dotPitch = oldPitch;
+  } else {
+    drawLedBoard(sctx, grid, w, h, pitch);
   }
-  if (theme === "express_red") {
-    return {
-      base: "#691015",
-      midTone: "#80151b",
-      rollerDark: "#240305",
-      tubeGlow: "rgba(255, 238, 225, 0.18)",
-      text: "#ffffff",
-      inkBleed: "rgba(255, 255, 255, 0.25)"
-    };
-  }
-  // 城巴 666 富豪奧林比克真車深啞黑膠布
-  return {
-    base: "#14161a",
-    midTone: "#1c1f25",
-    rollerDark: "#040507",
-    tubeGlow: "rgba(255, 250, 232, 0.14)",
-    text: "#f3f5f8",
-    inkBleed: "rgba(243, 245, 248, 0.20)"
-  };
 }
 
-function drawRealisticRollerBox(ctx, x, y, w, h, clothPal) {
+function drawSingleBlindClothSheet(ctx, bx, by, bw, bh, routeStr, l1, l2, l3, logoText, theme, offsetY = 0) {
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x, y, w, h);
+  ctx.rect(bx, by, bw, bh);
   ctx.clip();
 
-  // 1. 膠布底色漸變（模擬布牌箱內置光管從中央向外擴散的實物亮度）
-  const baseGrad = ctx.createRadialGradient(
-    x + w * 0.5, y + h * 0.5, Math.min(w, h) * 0.08,
-    x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.72
-  );
-  baseGrad.addColorStop(0, clothPal.midTone);
-  baseGrad.addColorStop(1, clothPal.base);
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(x, y, w, h);
-
-  // 2. 細密塗層塑膠帆布經緯織紋
-  ctx.fillStyle = "rgba(255, 255, 255, 0.022)";
-  for (let py = y; py < y + h; py += 3) {
-    ctx.fillRect(x, py, w, 1);
-  }
-  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-  for (let px = x; px < x + w; px += 3) {
-    ctx.fillRect(px, y, 1, h);
+  let clothTop = "#1b1d20", clothMid = "#22252a", clothBot = "#141618";
+  let badgeBg = "#eab308", badgeText = "#b91c1c";
+  if (theme === "ctb_green") {
+    clothTop = "#0d291a"; clothMid = "#133824"; clothBot = "#081c11";
+    badgeBg = "#eab308"; badgeText = "#b91c1c";
+  } else if (theme === "express_red") {
+    clothTop = "#691212"; clothMid = "#851818"; clothBot = "#4a0b0b";
+    badgeBg = "#fef08a"; badgeText = "#991b1b";
   }
 
-  // 3. 真車布捲常見的垂直張力微波浪褶痕（布料上下拉緊時的自然凹凸反光）
-  const waveCount = Math.max(3, Math.floor(w / 95));
-  for (let i = 0; i < waveCount; i++) {
-    const wx = x + (w / waveCount) * (i + 0.35);
-    const ww = Math.max(18, w / (waveCount * 2.2));
-    const crease = ctx.createLinearGradient(wx - ww, 0, wx + ww, 0);
-    crease.addColorStop(0, "rgba(0,0,0,0)");
-    crease.addColorStop(0.45, "rgba(255,255,255,0.032)");
-    crease.addColorStop(0.55, "rgba(0,0,0,0.09)");
-    crease.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = crease;
-    ctx.fillRect(wx - ww, y, ww * 2, h);
-  }
+  const bgGrad = ctx.createLinearGradient(0, by, 0, by + bh);
+  bgGrad.addColorStop(0, clothTop);
+  bgGrad.addColorStop(0.5, clothMid);
+  bgGrad.addColorStop(1, clothBot);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(bx, by, bw, bh);
 
-  // 4. 上下兩條真實圓柱形金屬捲布軸心（Roller Bars）與捲入陰影
-  const rollerH = Math.max(9, Math.round(h * 0.085));
-  const topShadow = ctx.createLinearGradient(0, y, 0, y + rollerH * 2.4);
-  topShadow.addColorStop(0, "#020304");
-  topShadow.addColorStop(0.38, clothPal.rollerDark);
-  topShadow.addColorStop(0.45, "rgba(180, 190, 205, 0.22)"); // 捲軸金屬邊緣反光線
-  topShadow.addColorStop(0.55, "rgba(0, 0, 0, 0.65)");
-  topShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = topShadow;
-  ctx.fillRect(x, y, w, rollerH * 2.4);
+  ctx.fillStyle = "rgba(255,255,255,0.025)";
+  for (let y = by; y < by + bh; y += 3) ctx.fillRect(bx, y, bw, 1);
 
-  const botShadow = ctx.createLinearGradient(0, y + h - rollerH * 2.4, 0, y + h);
-  botShadow.addColorStop(0, "rgba(0, 0, 0, 0)");
-  botShadow.addColorStop(0.45, "rgba(0, 0, 0, 0.65)");
-  botShadow.addColorStop(0.55, "rgba(180, 190, 205, 0.20)");
-  botShadow.addColorStop(0.62, clothPal.rollerDark);
-  botShadow.addColorStop(1, "#020304");
-  ctx.fillStyle = botShadow;
-  ctx.fillRect(x, y + h - rollerH * 2.4, w, rollerH * 2.4);
+  const hasLogo = logoText && logoText.trim().length > 0;
+  let contentStartY = by + offsetY;
 
-  // 5. 箱內光管中央水平暖白漫射光帶
-  const tubeBand = ctx.createLinearGradient(0, y + h * 0.22, 0, y + h * 0.78);
-  tubeBand.addColorStop(0, "rgba(255,255,255,0)");
-  tubeBand.addColorStop(0.5, clothPal.tubeGlow);
-  tubeBand.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = tubeBand;
-  ctx.fillRect(x, y + h * 0.22, w, h * 0.56);
+  if (hasLogo) {
+    const barH = Math.round(bh * 0.16);
+    const barW = Math.round(bw * 0.72);
+    const barX = bx + Math.round((bw - barW) / 2);
+    const barY = by + Math.round(bh * 0.045) + offsetY;
 
-  // 6. 布牌視窗內凹黑色橡膠防水膠邊框（Rubber Gasket Bezel）
-  ctx.strokeStyle = "#060709";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
-
-  ctx.restore();
-}
-
-function drawScreenPrintedClothText(ctx, text, x, y, maxW, fontSpec, fillStyle, bleedStyle) {
-  ctx.save();
-  ctx.font = fontSpec;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  // 絲網印刷白漆在黑膠布上的微滲光底層
-  ctx.fillStyle = bleedStyle || "rgba(255,255,255,0.18)";
-  ctx.fillText(text, x + 0.7, y + 0.7, maxW);
-  ctx.fillStyle = fillStyle;
-  ctx.fillText(text, x, y, maxW);
-  ctx.restore();
-}
-
-function renderHybridBlindLeftCloth(ctx, canvasH) {
-  const splitCol = getHybridSplitCol();
-  const leftW = splitCol * dotPitch;
-  const page = signPages[activePageIdx] || signPages[0];
-  const logoText = document.getElementById("blindLogoInput").value.trim();
-  const clothPal = getBlindClothPalette(document.getElementById("blindThemeSelect").value);
-
-  drawRealisticRollerBox(ctx, 0, 0, leftW, canvasH, clothPal);
-
-  const innerMarginX = Math.max(10, Math.round(leftW * 0.045));
-  const innerMarginY = Math.max(8, Math.round(canvasH * 0.065));
-  let topBandH = 0;
-
-  if (logoText.length > 0) {
-    topBandH = Math.round(canvasH * 0.23);
-    const barW = leftW - innerMarginX * 2;
-    const barH = Math.max(14, topBandH - innerMarginY * 0.6);
-    const barY = innerMarginY;
-    const rad = Math.max(3, Math.round(barH * 0.18));
-
-    // 真實城巴 666 絲印黃色長條底徽章（非卡通漸變）
-    ctx.fillStyle = "#eab308";
+    ctx.fillStyle = badgeBg;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(innerMarginX, barY, barW, barH, rad);
-    else ctx.rect(innerMarginX, barY, barW, barH);
+    ctx.roundRect(barX, barY, barW, barH, Math.round(barH * 0.28));
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(0,0,0,0.45)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = "#991b1b";
+    ctx.fillStyle = badgeText;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const logoFontSize = Math.max(10, Math.round(barH * 0.70));
-    ctx.font = `900 ${logoFontSize}px "Arial Black", "PingFang HK", "Microsoft JhengHei", sans-serif`;
-    ctx.fillText(logoText, leftW / 2, barY + barH * 0.53, barW * 0.90);
+    const logoFontPx = Math.max(10, Math.round(barH * 0.68));
+    ctx.font = `900 ${logoFontPx}px "Arial Black", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    ctx.fillText(logoText.trim(), bx + bw / 2, barY + barH * 0.53, barW * 0.92);
+
+    contentStartY = barY + barH;
   }
 
-  const destTop = (logoText.length > 0 ? (innerMarginY + topBandH) : innerMarginY) + 2;
-  const destH = canvasH - destTop - innerMarginY;
-  const maxTextW = leftW - innerMarginX * 2.2;
-
-  const drawClothContent = (l1, l2, l3, offsetY) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(innerMarginX, destTop, leftW - innerMarginX * 2, destH);
-    ctx.clip();
-
-    const hasL1 = (l1 || "").trim().length > 0;
-    const hasL2 = (l2 || "").trim().length > 0;
-    const hasL3 = (l3 || "").trim().length > 0;
-
-    // 城巴 666 真車布牌特徵：厚實港式楷書／黑體中文配窄身全大楷英文
-    const zhFam = getEffectiveZhFontFamily('"DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", serif');
-    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif');
-    const zhW = getEffectivePageWeight("zh", page);
-    const enW = getEffectivePageWeight("en", page);
-
-    if (hasL1 && hasL2 && hasL3) {
-      const zhFontPx = Math.max(14, Math.round(destH * 0.43));
-      const en1FontPx = Math.max(9, Math.round(destH * 0.19));
-      const en2FontPx = Math.max(9, Math.round(destH * 0.19));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.29 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.64 + offsetY, maxTextW, `${enW} ${en1FontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
-      drawScreenPrintedClothText(ctx, l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW, `${enW} ${en2FontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
-    } else if (hasL1 && hasL2) {
-      const zhFontPx = Math.max(16, Math.round(destH * 0.56));
-      const enFontPx = Math.max(10, Math.round(destH * 0.24));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.37 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
-    } else if (hasL1) {
-      const zhFontPx = Math.max(20, Math.round(destH * 0.74));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, clothPal.text, clothPal.inkBleed);
-    } else if (hasL2) {
-      const enFontPx = Math.max(14, Math.round(destH * 0.42));
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, clothPal.text, clothPal.inkBleed);
-    }
-    ctx.restore();
-  };
-
-  if (blindRollProgress < 1.0) {
-    const shift = blindRollProgress * destH;
-    drawClothContent(blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, -shift);
-    drawClothContent(page.line1, page.line2, page.line3 || "", destH - shift);
-  } else {
-    drawClothContent(page.line1, page.line2, page.line3 || "", 0);
-  }
-}
-
-// ==================== 完全重整：新巴 VA23 / 城巴 / 中巴「全捲動布牌」真車雙布捲箱結構 ====================
-function getFullBlindThemeColors(theme) {
-  if (theme === "ctb_full") {
-    return {
-      brandType: "ctb",
-      destBg: "#0f291e",
-      destMid: "#163829",
-      destText: "#f8fafc",
-      numBoxBg: "#0b1e16",
-      numBoxMid: "#112b20",
-      numText: "#facc15"
-    };
-  }
-  if (theme === "cmb_classic") {
-    return {
-      brandType: "none",
-      destBg: "#111215",
-      destMid: "#191b20",
-      destText: "#f8fafc",
-      numBoxBg: "#0d0e11",
-      numBoxMid: "#14161a",
-      numText: "#f8fafc"
-    };
-  }
-  if (theme === "red_express") {
-    return {
-      brandType: "nwfb",
-      destBg: "#691015",
-      destMid: "#82151b",
-      destText: "#ffffff",
-      numBoxBg: "#450a0a",
-      numBoxMid: "#5c0e0e",
-      numText: "#fde047"
-    };
-  }
-  // 預設：新巴 VA23 利蘭奧林比克全布牌（真實炭黑啞光膠布＋新巴標誌布頭＋右側獨立白字數字捲軸）
-  return {
-    brandType: "nwfb",
-    destBg: "#181a1f",
-    destMid: "#22252c",
-    destText: "#f8fafc",
-    numBoxBg: "#121418",
-    numBoxMid: "#1a1d23",
-    numText: "#f8fafc"
-  };
-}
-
-function drawNwfbWaveLogo(ctx, x, y, w, h) {
-  ctx.save();
-  ctx.fillStyle = "#f8fafc";
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(3, h * 0.14));
-  else ctx.rect(x, y, w, h);
-  ctx.fill();
-  ctx.clip();
-
-  const leftMarkW = Math.min(h * 1.32, w * 0.33);
-  ctx.fillStyle = "#ea580c";
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + leftMarkW * 0.85, y);
-  ctx.quadraticCurveTo(x + leftMarkW * 0.55, y + h * 0.5, x + leftMarkW * 0.95, y + h);
-  ctx.lineTo(x, y + h);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#15803d";
-  ctx.beginPath();
-  ctx.moveTo(x + leftMarkW * 0.65, y + h);
-  ctx.quadraticCurveTo(x + leftMarkW * 0.85, y + h * 0.45, x + leftMarkW * 1.15, y + h * 0.35);
-  ctx.lineTo(x + leftMarkW * 1.15, y + h);
-  ctx.closePath();
-  ctx.fill();
-
-  const textCenterX = x + leftMarkW + (w - leftMarkW) * 0.5;
-  ctx.fillStyle = "#0f172a";
+  const remH = (by + bh + offsetY) - contentStartY;
+  const maxTextW = bw * 0.92;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `900 ${Math.max(10, Math.round(h * 0.48))}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
-  ctx.fillText("新巴", textCenterX, y + h * 0.36, (w - leftMarkW) * 0.9);
-  ctx.fillStyle = "#c2410c";
-  ctx.font = `900 ${Math.max(7, Math.round(h * 0.27))}px "Arial Black", sans-serif`;
-  ctx.fillText("FIRST BUS", textCenterX, y + h * 0.76, (w - leftMarkW) * 0.92);
+  ctx.shadowColor = "rgba(0,0,0,0.65)";
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = "#f4f4f0";
 
+  const hasL3 = l3 && l3.trim().length > 0;
+  if (hasL3) {
+    if (l1 && l1.trim().length > 0) {
+      const zhFontPx = Math.max(16, Math.round(remH * 0.40));
+      ctx.font = `900 ${zhFontPx}px "DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+      ctx.fillText(l1.trim(), bx + bw / 2, contentStartY + remH * 0.25, maxTextW);
+    }
+    if (l2 && l2.trim().length > 0) {
+      const enFontPx = Math.max(11, Math.round(remH * 0.19));
+      ctx.font = `800 ${enFontPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(l2.trim(), bx + bw / 2, contentStartY + remH * 0.58, maxTextW);
+    }
+    const en2FontPx = Math.max(10, Math.round(remH * 0.16));
+    ctx.font = `800 ${en2FontPx}px "Arial", "Helvetica Neue", sans-serif`;
+    ctx.fillText(l3.trim(), bx + bw / 2, contentStartY + remH * 0.80, maxTextW);
+  } else {
+    if (l1 && l1.trim().length > 0) {
+      const zhFontPx = Math.max(18, Math.round(remH * (l2 && l2.trim() ? 0.54 : 0.68)));
+      ctx.font = `900 ${zhFontPx}px "DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+      const zhY = contentStartY + remH * (l2 && l2.trim() ? 0.35 : 0.48);
+      ctx.fillText(l1.trim(), bx + bw / 2, zhY, maxTextW);
+    }
+    if (l2 && l2.trim().length > 0) {
+      const enFontPx = Math.max(12, Math.round(remH * 0.23));
+      ctx.font = `800 ${enFontPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(l2.trim(), bx + bw / 2, contentStartY + remH * 0.76, maxTextW);
+    }
+  }
   ctx.restore();
 }
 
-function renderFullBlindDisplay(ctx, canvasW, canvasH) {
+function drawHybridBlindSign(ctx, w, h) {
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+  ensureFlipDotBuffers(w, h, nightLight);
+
+  const canvas = ctx.canvas;
+  const totalW = w * dotPitch;
+  const totalH = h * dotPitch;
+  if (canvas.width !== totalW || canvas.height !== totalH) {
+    canvas.width = totalW;
+    canvas.height = totalH;
+  }
+
+  ctx.drawImage(flipStaticCanvas, 0, 0);
+  const splitCol = getHybridSplitCol();
+  for (let y = 0; y < h; y++) {
+    for (let x = splitCol; x < w; x++) {
+      const val = currentFlipState[y][x];
+      if (val > 0.001 && val < 0.999) {
+        drawSingleFlipDot(ctx, x, y, val, nightLight);
+      }
+    }
+  }
+
+  const blindPixelW = splitCol * dotPitch - 3;
+  const page = signPages[activePageIdx] || signPages[0];
+  const logoText = document.getElementById("blindLogoInput").value;
+  const theme = document.getElementById("blindThemeSelect").value;
+  const routeStr = document.getElementById("routeInput").value.trim();
+
+  if (blindRollProgress < 1.0) {
+    const shiftY = blindRollProgress * totalH;
+    drawSingleBlindClothSheet(ctx, 0, 0, blindPixelW, totalH, routeStr, page.line1, page.line2, page.line3, logoText, theme, -totalH + shiftY);
+    drawSingleBlindClothSheet(ctx, 0, 0, blindPixelW, totalH, blindPrevState.route, blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, blindPrevState.logo, theme, shiftY);
+  } else {
+    drawSingleBlindClothSheet(ctx, 0, 0, blindPixelW, totalH, routeStr, page.line1, page.line2, page.line3, logoText, theme, 0);
+  }
+
+  const topShadow = ctx.createLinearGradient(0, 0, 0, totalH * 0.12);
+  topShadow.addColorStop(0, "rgba(0,0,0,0.68)");
+  topShadow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(0, 0, blindPixelW, totalH * 0.12);
+
+  const botShadow = ctx.createLinearGradient(0, totalH * 0.88, 0, totalH);
+  botShadow.addColorStop(0, "rgba(0,0,0,0)");
+  botShadow.addColorStop(1, "rgba(0,0,0,0.72)");
+  ctx.fillStyle = botShadow;
+  ctx.fillRect(0, totalH * 0.88, blindPixelW, totalH * 0.12);
+
+  if (nightLight) {
+    const tubeGlow = ctx.createLinearGradient(0, 0, 0, totalH * 0.42);
+    tubeGlow.addColorStop(0, "rgba(255, 250, 225, 0.18)");
+    tubeGlow.addColorStop(1, "rgba(255, 250, 225, 0)");
+    ctx.fillStyle = tubeGlow;
+    ctx.fillRect(0, 0, totalW, totalH * 0.42);
+  }
+
+  const divX = splitCol * dotPitch - 3;
+  ctx.fillStyle = "#2b303a";
+  ctx.fillRect(divX, 0, 6, totalH);
+  ctx.fillStyle = "#525b6d";
+  ctx.fillRect(divX + 1, 0, 2, totalH);
+  ctx.strokeStyle = "#181b20";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, totalW, totalH);
+}
+
+function drawNwfbWaveHeader(ctx, bx, by, bw, barH) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, barH, Math.round(barH * 0.22));
+  ctx.clip();
+
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(bx, by, bw, barH * 0.52);
+
+  ctx.fillStyle = "#16a34a";
+  ctx.beginPath();
+  ctx.moveTo(bx, by + barH * 0.42);
+  ctx.bezierCurveTo(bx + bw * 0.32, by + barH * 0.25, bx + bw * 0.68, by + barH * 0.65, bx + bw, by + barH * 0.42);
+  ctx.lineTo(bx + bw, by + barH);
+  ctx.lineTo(bx, by + barH);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = Math.max(2, barH * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(bx, by + barH * 0.42);
+  ctx.bezierCurveTo(bx + bw * 0.32, by + barH * 0.25, bx + bw * 0.68, by + barH * 0.65, bx + bw, by + barH * 0.42);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 2;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const fontPx = Math.max(10, Math.round(barH * 0.56));
+  ctx.font = `900 ${fontPx}px "PingFang HK", "Microsoft JhengHei", Arial, sans-serif`;
+  ctx.fillText("新巴 FIRST BUS", bx + bw / 2, by + barH * 0.53, bw * 0.92);
+  ctx.restore();
+}
+
+function drawFullBlindDestHalf(ctx, bx, by, bw, bh, l1, l2, l3, theme, offsetY = 0) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bx, by, bw, bh);
+  ctx.clip();
+
+  let clothTop = "#1b1d20", clothMid = "#24272c", clothBot = "#141618";
+  if (theme === "ctb_full") {
+    clothTop = "#0d291a"; clothMid = "#143b25"; clothBot = "#081c11";
+  } else if (theme === "red_express") {
+    clothTop = "#691212"; clothMid = "#851818"; clothBot = "#4a0b0b";
+  }
+
+  const bgGrad = ctx.createLinearGradient(0, by, 0, by + bh);
+  bgGrad.addColorStop(0, clothTop);
+  bgGrad.addColorStop(0.5, clothMid);
+  bgGrad.addColorStop(1, clothBot);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(bx, by, bw, bh);
+
+  ctx.fillStyle = "rgba(255,255,255,0.025)";
+  for (let y = by; y < by + bh; y += 3) ctx.fillRect(bx, y, bw, 1);
+
+  let contentStartY = by + offsetY;
+  const barH = Math.round(bh * 0.16);
+  const barW = Math.round(bw * 0.78);
+  const barX = bx + Math.round((bw - barW) / 2);
+  const barY = by + Math.round(bh * 0.045) + offsetY;
+
+  if (theme === "nwfb_dark") {
+    drawNwfbWaveHeader(ctx, barX, barY, barW, barH);
+    contentStartY = barY + barH;
+  } else if (theme === "ctb_full") {
+    ctx.fillStyle = "#eab308";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, Math.round(barH * 0.28));
+    ctx.fill();
+    ctx.fillStyle = "#b91c1c";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `900 ${Math.max(10, Math.round(barH * 0.68))}px "Arial Black", "PingFang HK", sans-serif`;
+    ctx.fillText("CITYBUS 城巴", bx + bw / 2, barY + barH * 0.53, barW * 0.92);
+    contentStartY = barY + barH;
+  }
+
+  const remH = (by + bh + offsetY) - contentStartY;
+  const maxTextW = bw * 0.92;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0,0,0,0.65)";
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = "#f5f5f2";
+
+  const hasL3 = l3 && l3.trim().length > 0;
+  if (hasL3) {
+    if (l1 && l1.trim().length > 0) {
+      const zhFontPx = Math.max(16, Math.round(remH * 0.40));
+      ctx.font = `900 ${zhFontPx}px "DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+      ctx.fillText(l1.trim(), bx + bw / 2, contentStartY + remH * 0.25, maxTextW);
+    }
+    if (l2 && l2.trim().length > 0) {
+      const enFontPx = Math.max(11, Math.round(remH * 0.19));
+      ctx.font = `800 ${enFontPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(l2.trim(), bx + bw / 2, contentStartY + remH * 0.58, maxTextW);
+    }
+    const en2FontPx = Math.max(10, Math.round(remH * 0.16));
+    ctx.font = `800 ${en2FontPx}px "Arial", "Helvetica Neue", sans-serif`;
+    ctx.fillText(l3.trim(), bx + bw / 2, contentStartY + remH * 0.80, maxTextW);
+  } else {
+    if (l1 && l1.trim().length > 0) {
+      const zhFontPx = Math.max(18, Math.round(remH * (l2 && l2.trim() ? 0.54 : 0.68)));
+      ctx.font = `900 ${zhFontPx}px "DFKai-SB", "BiauKai", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+      const zhY = contentStartY + remH * (l2 && l2.trim() ? 0.35 : 0.48);
+      ctx.fillText(l1.trim(), bx + bw / 2, zhY, maxTextW);
+    }
+    if (l2 && l2.trim().length > 0) {
+      const enFontPx = Math.max(12, Math.round(remH * 0.23));
+      ctx.font = `800 ${enFontPx}px "Arial", "Helvetica Neue", sans-serif`;
+      ctx.fillText(l2.trim(), bx + bw / 2, contentStartY + remH * 0.76, maxTextW);
+    }
+  }
+  ctx.restore();
+}
+
+function drawFullBlindNumberRollers(ctx, rx, ry, rw, rh, routeStr, slotsCount, theme, offsetY = 0) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rx, ry, rw, rh);
+  ctx.clip();
+
+  let clothTop = "#1b1d20", clothMid = "#24272c", clothBot = "#141618";
+  if (theme === "ctb_full") {
+    clothTop = "#0d291a"; clothMid = "#143b25"; clothBot = "#081c11";
+  } else if (theme === "red_express") {
+    clothTop = "#691212"; clothMid = "#851818"; clothBot = "#4a0b0b";
+  }
+
+  const slotGap = 3;
+  const slotW = (rw - slotGap * (slotsCount - 1)) / slotsCount;
+  const cleanRoute = routeStr.toUpperCase().slice(0, slotsCount);
+
+  for (let i = 0; i < slotsCount; i++) {
+    const sx = rx + i * (slotW + slotGap);
+    const bgGrad = ctx.createLinearGradient(0, ry, 0, ry + rh);
+    bgGrad.addColorStop(0, clothTop);
+    bgGrad.addColorStop(0.5, clothMid);
+    bgGrad.addColorStop(1, clothBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(sx, ry, slotW, rh);
+
+    ctx.fillStyle = "rgba(255,255,255,0.025)";
+    for (let y = ry; y < ry + rh; y += 3) ctx.fillRect(sx, y, slotW, 1);
+
+    const ch = cleanRoute[i] || "";
+    if (ch) {
+      ctx.fillStyle = "#f5f5f2";
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 2;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const digitFontPx = Math.round(rh * 0.74);
+      ctx.font = `900 ${digitFontPx}px "Arial Narrow", "Impact", "Arial Black", sans-serif`;
+      ctx.fillText(ch, sx + slotW / 2, ry + rh * 0.52 + offsetY, slotW * 0.92);
+    }
+
+    if (i < slotsCount - 1) {
+      ctx.fillStyle = "#0a0c0e";
+      ctx.fillRect(sx + slotW, ry, slotGap, rh);
+    }
+  }
+  ctx.restore();
+}
+
+function drawFullBlindSign(ctx, w, h) {
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+  const canvas = ctx.canvas;
+  const totalW = w * dotPitch;
+  const totalH = h * dotPitch;
+  if (canvas.width !== totalW || canvas.height !== totalH) {
+    canvas.width = totalW;
+    canvas.height = totalH;
+  }
+
   const splitCol = getFullBlindSplitCol();
-  const dividerW = 10;
-  const leftW = splitCol * dotPitch - Math.floor(dividerW / 2);
-  const rightX = leftW + dividerW;
-  const rightW = canvasW - rightX;
+  const leftW = splitCol * dotPitch - 3;
+  const rightX = splitCol * dotPitch + 3;
+  const rightW = totalW - rightX;
 
   const page = signPages[activePageIdx] || signPages[0];
   const theme = document.getElementById("fullBlindThemeSelect").value;
-  const colors = getFullBlindThemeColors(theme);
-  const digitSlots = parseInt(document.getElementById("fullBlindDigitsSelect").value) || 3;
-  const routeStr = (document.getElementById("routeInput").value || "").trim().toUpperCase();
-
-  // 1. 左側獨立地點布牌箱
-  drawRealisticRollerBox(ctx, 0, 0, leftW, canvasH, {
-    base: colors.destBg,
-    midTone: colors.destMid,
-    rollerDark: "#030405",
-    tubeGlow: "rgba(255, 250, 235, 0.13)",
-    text: colors.destText
-  });
-
-  const innerMarginX = Math.max(10, Math.round(leftW * 0.045));
-  const innerMarginY = Math.max(8, Math.round(canvasH * 0.065));
-  let topBandH = 0;
-
-  if (colors.brandType === "nwfb") {
-    topBandH = Math.round(canvasH * 0.23);
-    drawNwfbWaveLogo(ctx, innerMarginX, innerMarginY, leftW - innerMarginX * 2, Math.max(14, topBandH - innerMarginY * 0.6));
-  } else if (colors.brandType === "ctb") {
-    topBandH = Math.round(canvasH * 0.23);
-    const bw = leftW - innerMarginX * 2;
-    const bh = Math.max(14, topBandH - innerMarginY * 0.6);
-    ctx.fillStyle = "#eab308";
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(innerMarginX, innerMarginY, bw, bh, Math.max(3, bh * 0.18));
-    else ctx.rect(innerMarginX, innerMarginY, bw, bh);
-    ctx.fill();
-    ctx.fillStyle = "#991b1b";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `900 ${Math.max(10, Math.round(bh * 0.70))}px "Arial Black", "PingFang HK", sans-serif`;
-    ctx.fillText("CITYBUS 城巴", leftW / 2, innerMarginY + bh * 0.53, bw * 0.90);
-  }
-
-  const destTop = (colors.brandType !== "none" ? (innerMarginY + topBandH) : innerMarginY) + 2;
-  const destH = canvasH - destTop - innerMarginY;
-  const maxTextW = leftW - innerMarginX * 2.2;
-
-  const drawLeftDestText = (l1, l2, l3, offsetY) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(innerMarginX, destTop, leftW - innerMarginX * 2, destH);
-    ctx.clip();
-
-    const hasL1 = (l1 || "").trim().length > 0;
-    const hasL2 = (l2 || "").trim().length > 0;
-    const hasL3 = (l3 || "").trim().length > 0;
-
-    const zhFam = getEffectiveZhFontFamily('"PingFang HK", "Microsoft JhengHei", "Heiti TC", sans-serif');
-    const enFam = getEffectiveEnFontFamily('"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif');
-    const zhW = getEffectivePageWeight("zh", page);
-    const enW = getEffectivePageWeight("en", page);
-    const bleed = "rgba(255,255,255,0.18)";
-
-    if (hasL1 && hasL2 && hasL3) {
-      const zhFontPx = Math.max(14, Math.round(destH * 0.43));
-      const en1FontPx = Math.max(9, Math.round(destH * 0.19));
-      const en2FontPx = Math.max(9, Math.round(destH * 0.19));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.29 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.64 + offsetY, maxTextW, `${enW} ${en1FontPx}px ${enFam}`, colors.destText, bleed);
-      drawScreenPrintedClothText(ctx, l3, leftW / 2, destTop + destH * 0.87 + offsetY, maxTextW, `${enW} ${en2FontPx}px ${enFam}`, colors.destText, bleed);
-    } else if (hasL1 && hasL2) {
-      const zhFontPx = Math.max(16, Math.round(destH * 0.56));
-      const enFontPx = Math.max(10, Math.round(destH * 0.24));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.37 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.78 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, colors.destText, bleed);
-    } else if (hasL1) {
-      const zhFontPx = Math.max(20, Math.round(destH * 0.74));
-      drawScreenPrintedClothText(ctx, l1, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${zhW} ${zhFontPx}px ${zhFam}`, colors.destText, bleed);
-    } else if (hasL2) {
-      const enFontPx = Math.max(14, Math.round(destH * 0.42));
-      drawScreenPrintedClothText(ctx, l2, leftW / 2, destTop + destH * 0.51 + offsetY, maxTextW, `${enW} ${enFontPx}px ${enFam}`, colors.destText, bleed);
-    }
-    ctx.restore();
-  };
+  const slotsCount = parseInt(document.getElementById("fullBlindDigitsSelect").value) || 3;
+  const routeStr = document.getElementById("routeInput").value.trim();
 
   if (blindRollProgress < 1.0) {
-    const shift = blindRollProgress * destH;
-    drawLeftDestText(blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, -shift);
-    drawLeftDestText(page.line1, page.line2, page.line3 || "", destH - shift);
+    const shiftY = blindRollProgress * totalH;
+    drawFullBlindDestHalf(ctx, 0, 0, leftW, totalH, page.line1, page.line2, page.line3, theme, -totalH + shiftY);
+    drawFullBlindDestHalf(ctx, 0, 0, leftW, totalH, blindPrevState.l1, blindPrevState.l2, blindPrevState.l3, theme, shiftY);
+    drawFullBlindNumberRollers(ctx, rightX, 0, rightW, totalH, routeStr, slotsCount, theme, -totalH + shiftY);
+    drawFullBlindNumberRollers(ctx, rightX, 0, rightW, totalH, blindPrevState.route, slotsCount, theme, shiftY);
   } else {
-    drawLeftDestText(page.line1, page.line2, page.line3 || "", 0);
+    drawFullBlindDestHalf(ctx, 0, 0, leftW, totalH, page.line1, page.line2, page.line3, theme, 0);
+    drawFullBlindNumberRollers(ctx, rightX, 0, rightW, totalH, routeStr, slotsCount, theme, 0);
   }
 
-  // 2. 中央車身金屬隔柱（分隔地點布箱與路線號碼布箱）
-  const pillarGrad = ctx.createLinearGradient(leftW, 0, rightX, 0);
-  pillarGrad.addColorStop(0, "#090a0d");
-  pillarGrad.addColorStop(0.35, "#262b34");
-  pillarGrad.addColorStop(0.65, "#1a1e24");
-  pillarGrad.addColorStop(1, "#07080a");
-  ctx.fillStyle = pillarGrad;
-  ctx.fillRect(leftW, 0, dividerW, canvasH);
+  const topShadow = ctx.createLinearGradient(0, 0, 0, totalH * 0.13);
+  topShadow.addColorStop(0, "rgba(0,0,0,0.72)");
+  topShadow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(0, 0, totalW, totalH * 0.13);
 
-  // 3. 右側獨立路線號碼布牌箱
-  drawRealisticRollerBox(ctx, rightX, 0, rightW, canvasH, {
-    base: colors.numBoxBg,
-    midTone: colors.numBoxMid,
-    rollerDark: "#020304",
-    tubeGlow: "rgba(255, 250, 235, 0.14)",
-    text: colors.numText
-  });
+  const botShadow = ctx.createLinearGradient(0, totalH * 0.87, 0, totalH);
+  botShadow.addColorStop(0, "rgba(0,0,0,0)");
+  botShadow.addColorStop(1, "rgba(0,0,0,0.75)");
+  ctx.fillStyle = botShadow;
+  ctx.fillRect(0, totalH * 0.87, totalW, totalH * 0.13);
 
-  const framePadX = Math.max(8, Math.round(rightW * 0.05));
-  const framePadY = Math.max(10, Math.round(canvasH * 0.08));
-  const innerX = rightX + framePadX;
-  const innerY = framePadY;
-  const innerW = rightW - framePadX * 2;
-  const innerH = canvasH - framePadY * 2;
-  const cellW = innerW / digitSlots;
+  if (nightLight) {
+    const tubeGlow = ctx.createLinearGradient(0, 0, 0, totalH * 0.45);
+    tubeGlow.addColorStop(0, "rgba(255, 250, 225, 0.20)");
+    tubeGlow.addColorStop(1, "rgba(255, 250, 225, 0)");
+    ctx.fillStyle = tubeGlow;
+    ctx.fillRect(0, 0, totalW, totalH * 0.45);
+  }
 
-  const drawDigitReel = (str, offsetY) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(innerX, innerY, innerW, innerH);
-    ctx.clip();
+  const divX = splitCol * dotPitch - 3;
+  ctx.fillStyle = "#262a33";
+  ctx.fillRect(divX, 0, 6, totalH);
+  ctx.fillStyle = "#4b5262";
+  ctx.fillRect(divX + 1, 0, 2, totalH);
+  ctx.strokeStyle = "#181b20";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, totalW, totalH);
+}
 
-    const chars = str.slice(0, digitSlots).split("");
-    const numFontPx = Math.max(22, Math.round(innerH * 0.88));
-    const fontSpec = `900 ${numFontPx}px "Arial Narrow", "Impact", "Helvetica Neue", sans-serif`;
+function drawFlipDotBoard(ctx, w, h) {
+  const nightLight = document.getElementById("flipDotNightLightChk").checked;
+  ensureFlipDotBuffers(w, h, nightLight);
 
-    for (let i = 0; i < digitSlots; i++) {
-      const ch = chars[i] || "";
-      if (ch) {
-        const cx = innerX + (i + 0.5) * cellW;
-        drawScreenPrintedClothText(
-          ctx,
-          ch,
-          cx,
-          innerY + innerH * 0.52 + offsetY,
-          cellW * 0.88,
-          fontSpec,
-          colors.numText,
-          "rgba(255,255,255,0.20)"
-        );
+  const canvas = ctx.canvas;
+  const totalW = w * dotPitch;
+  const totalH = h * dotPitch;
+  if (canvas.width !== totalW || canvas.height !== totalH) {
+    canvas.width = totalW;
+    canvas.height = totalH;
+  }
+
+  ctx.drawImage(flipStaticCanvas, 0, 0);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const val = currentFlipState[y][x];
+      if (val > 0.001 && val < 0.999) {
+        drawSingleFlipDot(ctx, x, y, val, nightLight);
       }
     }
-    ctx.restore();
-  };
-
-  if (blindRollProgress < 1.0) {
-    const shift = blindRollProgress * innerH;
-    drawDigitReel((blindPrevState.route || "").toUpperCase(), -shift);
-    drawDigitReel(routeStr, innerH - shift);
-  } else {
-    drawDigitReel(routeStr, 0);
   }
 
-  // 獨立布捲之間的細微布邊重疊縫隙線
-  for (let i = 1; i < digitSlots; i++) {
-    const sx = Math.round(innerX + i * cellW);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-    ctx.fillRect(sx - 1, 5, 2, canvasH - 10);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
-    ctx.fillRect(sx + 1, 5, 1, canvasH - 10);
+  if (nightLight) {
+    const grad = ctx.createLinearGradient(0, 0, 0, totalH * 0.55);
+    grad.addColorStop(0, "rgba(255, 248, 210, 0.17)");
+    grad.addColorStop(0.5, "rgba(255, 248, 210, 0.05)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, totalW, totalH * 0.55);
   }
 }
 
-// ==================== 畫布互動 ====================
-let isPointerDown = false;
-let dragTarget = null;
-let dragStartGrid = { x: 0, y: 0 };
-let dragOrigOffset = { x: 0, y: 0 };
-let paintMode = 1;
-const ledCanvasEl = document.getElementById("ledCanvas");
+function drawGorbaLcdBoard(ctx, grid, w, h, forcedPitch = null) {
+  ensureGorbaBuffers(w, h);
+  const backlight = document.getElementById("gorbaBacklightChk").checked;
+  const showSeams = document.getElementById("gorbaGridLinesChk").checked;
+  const sunAged = document.getElementById("gorbaSunAgedChk").checked;
+  const pal = getEffectivePalette();
+  const canvas = ctx.canvas;
+
+  const pitchX = forcedPitch || (h >= 48 ? 5 : (h >= 32 ? 6 : 9));
+  const pitchY = forcedPitch ? Math.round(forcedPitch * 1.35) : (h >= 48 ? 7 : (h >= 32 ? 9 : 13));
+  const totalW = w * pitchX;
+  const totalH = h * pitchY;
+  if (canvas.width !== totalW || canvas.height !== totalH) {
+    canvas.width = totalW;
+    canvas.height = totalH;
+  }
+
+  let glassBg = pal.custom
+    ? pal.bg
+    : (sunAged
+        ? (backlight ? "#1b280b" : "#111609")
+        : (backlight ? "#0c2a0d" : "#071408"));
+
+  ctx.fillStyle = glassBg;
+  ctx.fillRect(0, 0, totalW, totalH);
+
+  const gapX = pitchX >= 6 ? 1.1 : 0.8;
+  const gapY = pitchY >= 9 ? 1.1 : 0.8;
+  const segW = pitchX - gapX;
+  const segH = pitchY - gapY;
+
+  const [bgR, bgG, bgB] = pal.custom
+    ? pal.bgRgb
+    : (sunAged
+        ? (backlight ? [32, 46, 15] : [18, 24, 11])
+        : (backlight ? [16, 48, 17] : [9, 24, 10]));
+  const [fgR, fgG, fgB] = pal.custom
+    ? pal.fgRgb
+    : (backlight ? [196, 238, 22] : [96, 128, 16]);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const val = (currentGorbaState && currentGorbaState[y] && currentGorbaState[y][x] !== undefined)
+        ? currentGorbaState[y][x]
+        : (grid[y][x] ? 1 : 0);
+
+      const px = x * pitchX + gapX * 0.5;
+      const py = y * pitchY + gapY * 0.5;
+
+      if (val <= 0.02) {
+        ctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+        ctx.fillRect(px, py, segW, segH);
+      } else {
+        const r = Math.round(bgR + (fgR - bgR) * val);
+        const g = Math.round(bgG + (fgG - bgG) * val);
+        const b = Math.round(bgB + (fgB - bgB) * val);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(px, py, segW, segH);
+
+        if (backlight && val > 0.7 && pitchX >= 5) {
+          ctx.fillStyle = `rgba(240, 255, 160, ${0.18 * val})`;
+          ctx.fillRect(px + 0.5, py + 0.5, segW - 1, segH - 1);
+        }
+      }
+    }
+  }
+
+  if (showSeams && w >= 64) {
+    const panels = 4;
+    const panelCols = Math.floor(w / panels);
+    for (let p = 1; p < panels; p++) {
+      const seamX = p * panelCols * pitchX;
+      ctx.fillStyle = backlight ? "#041205" : "#020802";
+      ctx.fillRect(seamX - 2, 0, 4, totalH);
+      ctx.fillStyle = backlight ? "rgba(155, 205, 45, 0.22)" : "rgba(90, 120, 30, 0.15)";
+      ctx.fillRect(seamX - 3, 0, 1, totalH);
+      ctx.fillRect(seamX + 2, 0, 1, totalH);
+    }
+  }
+
+  if (backlight) {
+    const rad = ctx.createRadialGradient(totalW * 0.5, totalH * 0.5, totalH * 0.1, totalW * 0.5, totalH * 0.5, totalW * 0.65);
+    rad.addColorStop(0, "rgba(210, 255, 70, 0.08)");
+    rad.addColorStop(1, "rgba(0, 18, 2, 0.24)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, totalW, totalH);
+  }
+}
+
+function drawLedBoard(ctx, grid, w, h, pitch) {
+  const pal = getEffectivePalette();
+  const tech = document.getElementById("ledColor").value;
+  const isGorbaLed = tech === "gorbaled";
+  const canvas = ctx.canvas;
+  const totalW = w * pitch;
+  const totalH = h * pitch;
+  if (canvas.width !== totalW || canvas.height !== totalH) {
+    canvas.width = totalW;
+    canvas.height = totalH;
+  }
+
+  ctx.fillStyle = pal.custom ? pal.bg : (isGorbaLed ? "#0c0a08" : "#0b0c0e");
+  ctx.fillRect(0, 0, totalW, totalH);
+
+  const onColor = pal.fg;
+  const offColor = pal.custom ? "#1d1f24" : (isGorbaLed ? "#1e160e" : "#181a1f");
+  const glowColor = pal.custom ? pal.fg : (isGorbaLed ? "rgba(255, 148, 0, 0.50)" : "rgba(255, 157, 0, 0.45)");
+  const radius = isGorbaLed ? pitch * 0.34 : pitch * 0.38;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const cx = x * pitch + pitch / 2;
+      const cy = y * pitch + pitch / 2;
+      const isOn = grid[y][x] === 1;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      if (isOn) {
+        ctx.fillStyle = onColor;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = pitch * (isGorbaLed ? 0.55 : 0.7);
+      } else {
+        ctx.fillStyle = offColor;
+        ctx.shadowBlur = 0;
+      }
+      ctx.fill();
+    }
+  }
+  ctx.shadowBlur = 0;
+}
+
+// ==================== 實時錄製「轉牌過場動畫」並匯出 WebM 影片 / GIF ====================
+async function exportTransitionVideo() {
+  if (isAnyBlindMode()) {
+    alert("捲動布牌模式請使用「匯出高清 PNG」或「匯出 GIF」！");
+    return;
+  }
+  const btn = document.getElementById("btnRecordVideo");
+  if (!window.MediaRecorder) {
+    alert("你目前嘅瀏覽器不支援直接錄製影片，請改用旁邊嘅「🎞️ 匯出 GIF」按鈕！");
+    return;
+  }
+
+  const durSec = parseFloat(document.getElementById("videoDurationSelect").value) || 5.5;
+  const origText = btn.innerText;
+  btn.innerText = `⏺ 錄製中 (${durSec}s)...`;
+  btn.disabled = true;
+
+  const canvas = document.getElementById("ledCanvas");
+  const stream = canvas.captureStream(30);
+  let mimeType = "video/webm;codecs=vp9";
+  if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = "video/webm";
+
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3500000 });
+  const chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
+    triggerBlobDownload(blob, `hk_bus_sign_animation_${route}_${durSec}s.webm`);
+    btn.innerText = origText;
+    btn.disabled = false;
+  };
+
+  recorder.start();
+  const totalMs = durSec * 1000;
+  setTimeout(() => confirmAndTriggerTransition(), 350);
+
+  if (signPages.length > 1) {
+    const stepMs = Math.max(1200, Math.floor((totalMs - 900) / signPages.length));
+    for (let i = 1; i < signPages.length; i++) {
+      setTimeout(() => {
+        activePageIdx = (activePageIdx + 1) % signPages.length;
+        loadPageFieldsToUI();
+        confirmAndTriggerTransition();
+      }, 350 + i * stepMs);
+    }
+  }
+
+  setTimeout(() => {
+    if (recorder.state !== "inactive") recorder.stop();
+  }, totalMs);
+}
+
+// ==================== 純前端無依賴 GIF 編碼器 (支援轉牌 GIF 與 走馬燈滾動 GIF) ====================
+function encodeCanvasFramesToGIF(frames, width, height, delayCs = 6) {
+  // 簡單且穩定的 GIF89a 調色盤 + LZW 編碼器
+  const out = [];
+  const writeStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+  const writeU16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+  // 建立 256 色均勻量化調色盤 (6x6x6 = 216 網頁安全色 + 40 灰階)
+  const palette = [];
+  for (let r = 0; r < 6; r++) {
+    for (let g = 0; g < 6; g++) {
+      for (let b = 0; b < 6; b++) {
+        palette.push([r * 51, g * 51, b * 51]);
+      }
+    }
+  }
+  while (palette.length < 256) {
+    const v = Math.round(((palette.length - 216) / 40) * 255);
+    palette.push([v, v, v]);
+  }
+
+  const mapRgbToIdx = (r, g, b) => {
+    const ri = Math.round(r / 51);
+    const gi = Math.round(g / 51);
+    const bi = Math.round(b / 51);
+    return ri * 36 + gi * 6 + bi;
+  };
+
+  writeStr("GIF89a");
+  writeU16(width);
+  writeU16(height);
+  out.push(0xF7, 0x00, 0x00); // Global Color Table 256 colors
+
+  for (let i = 0; i < 256; i++) {
+    out.push(palette[i][0], palette[i][1], palette[i][2]);
+  }
+
+  // Netscape 2.0 Loop Extension (無限循環播放)
+  out.push(0x21, 0xFF, 0x0B);
+  writeStr("NETSCAPE2.0");
+  out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  for (const rgba of frames) {
+    // Graphic Control Extension
+    out.push(0x21, 0xF9, 0x04, 0x00);
+    writeU16(delayCs);
+    out.push(0x00, 0x00);
+
+    // Image Descriptor
+    out.push(0x2C);
+    writeU16(0);
+    writeU16(0);
+    writeU16(width);
+    writeU16(height);
+    out.push(0x00);
+
+    const indexed = new Uint8Array(width * height);
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j++) {
+      indexed[j] = mapRgbToIdx(rgba[i], rgba[i + 1], rgba[i + 2]);
+    }
+
+    // LZW Compression
+    const minCodeSize = 8;
+    out.push(minCodeSize);
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    let dict = new Map();
+
+    const subBlock = [];
+    let bitBuf = 0;
+    let bitCount = 0;
+
+    const emitCode = (code) => {
+      bitBuf |= (code << bitCount);
+      bitCount += codeSize;
+      while (bitCount >= 8) {
+        subBlock.push(bitBuf & 0xFF);
+        bitBuf >>= 8;
+        bitCount -= 8;
+      }
+    };
+
+    emitCode(clearCode);
+    let prefix = indexed[0];
+
+    for (let i = 1; i < indexed.length; i++) {
+      const k = indexed[i];
+      const key = (prefix << 8) | k;
+      if (dict.has(key)) {
+        prefix = dict.get(key);
+      } else {
+        emitCode(prefix);
+        if (nextCode < 4096) {
+          dict.set(key, nextCode++);
+          if (nextCode > (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+        } else {
+          emitCode(clearCode);
+          dict.clear();
+          codeSize = minCodeSize + 1;
+          nextCode = eoiCode + 1;
+        }
+        prefix = k;
+      }
+    }
+
+    emitCode(prefix);
+    emitCode(eoiCode);
+    if (bitCount > 0) subBlock.push(bitBuf & 0xFF);
+
+    for (let i = 0; i < subBlock.length; i += 255) {
+      const chunk = subBlock.slice(i, i + 255);
+      out.push(chunk.length);
+      for (const b of chunk) out.push(b);
+    }
+    out.push(0x00);
+  }
+
+  out.push(0x3B); // GIF Trailer
+  return new Blob([new Uint8Array(out)], { type: "image/gif" });
+}
+
+function captureScaledCanvasRGBA(srcCanvas, targetW, targetH) {
+  const tmp = document.createElement("canvas");
+  tmp.width = targetW;
+  tmp.height = targetH;
+  const tctx = tmp.getContext("2d", { willReadFrequently: true });
+  tctx.drawImage(srcCanvas, 0, 0, targetW, targetH);
+  return tctx.getImageData(0, 0, targetW, targetH).data;
+}
+
+function exportTransitionGIF() {
+  const srcCanvas = document.getElementById("ledCanvas");
+  const scale = Math.min(1, 576 / srcCanvas.width);
+  const gw = Math.max(64, Math.round(srcCanvas.width * scale));
+  const gh = Math.max(16, Math.round(srcCanvas.height * scale));
+  const frames = [];
+
+  const prevGrid = lastCommittedState.grid;
+  const tech = document.getElementById("ledColor").value;
+
+  if (tech === "flipdot" || tech === "hybridblind") {
+    replayFlipDotAnimation(prevGrid);
+    for (let f = 0; f < 16; f++) {
+      flipScanCol = -1 + (f / 14) * (signWidth + 5);
+      for (let y = 0; y < signHeight; y++) {
+        for (let x = 0; x < signWidth; x++) {
+          const target = flipTargetGrid[y][x];
+          const cur = currentFlipState[y][x];
+          if (cur !== target && flipScanCol >= x) {
+            currentFlipState[y][x] = cur < target ? Math.min(1, cur + 0.45) : Math.max(0, cur - 0.45);
+          }
+        }
+      }
+      drawCurrentCanvasFrame();
+      frames.push(captureScaledCanvasRGBA(srcCanvas, gw, gh));
+    }
+    for (let y = 0; y < signHeight; y++) {
+      for (let x = 0; x < signWidth; x++) {
+        currentFlipState[y][x] = flipTargetGrid[y][x];
+      }
+    }
+    drawCurrentCanvasFrame();
+    for (let k = 0; k < 6; k++) frames.push(captureScaledCanvasRGBA(srcCanvas, gw, gh));
+  } else {
+    // 多頁轉頁 GIF
+    const origPage = activePageIdx;
+    const totalPages = Math.max(1, signPages.length);
+    for (let p = 0; p < totalPages; p++) {
+      activePageIdx = p;
+      drawCurrentCanvasFrame();
+      for (let k = 0; k < 10; k++) frames.push(captureScaledCanvasRGBA(srcCanvas, gw, gh));
+    }
+    activePageIdx = origPage;
+    drawCurrentCanvasFrame();
+  }
+
+  const blob = encodeCanvasFramesToGIF(frames, gw, gh, 6);
+  const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
+  triggerBlobDownload(blob, `hk_bus_sign_${route}.gif`);
+}
+
+function exportMarqueeGIF() {
+  const srcCanvas = document.getElementById("ledCanvas");
+  const scale = Math.min(1, 576 / srcCanvas.width);
+  const gw = Math.max(64, Math.round(srcCanvas.width * scale));
+  const gh = Math.max(16, Math.round(srcCanvas.height * scale));
+  const frames = [];
+
+  const wasMarqueeOn = document.getElementById("marqueeEnableChk").checked;
+  document.getElementById("marqueeEnableChk").checked = true;
+
+  const totalSteps = signWidth + 60;
+  for (let s = 0; s < totalSteps; s += 3) {
+    const grid = buildSignMatrix(s);
+    drawCurrentCanvasFrame(grid);
+    frames.push(captureScaledCanvasRGBA(srcCanvas, gw, gh));
+  }
+
+  document.getElementById("marqueeEnableChk").checked = wasMarqueeOn;
+  renderSign();
+
+  const blob = encodeCanvasFramesToGIF(frames, gw, gh, 5);
+  const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
+  triggerBlobDownload(blob, `hk_bus_marquee_${route}.gif`);
+}
+
+function updatePageTimer() {
+  if (pageTimer) { clearInterval(pageTimer); pageTimer = null; }
+  if (isAnyBlindMode()) return;
+
+  const mode = document.getElementById("pageMode").value;
+  const sec = Math.max(0.4, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
+  if (mode === "flip" && signPages.length > 1) {
+    pageTimer = setInterval(() => {
+      activePageIdx = (activePageIdx + 1) % signPages.length;
+      marqueeStep = 0;
+      loadPageFieldsToUI();
+      const nextGrid = buildSignMatrix();
+      const changed = countGridChangedDots(nextGrid);
+      const tech = document.getElementById("ledColor").value;
+      playTransitionSound(tech, getFlipSpeedMultiplier(), changed);
+      renderSign();
+      lastCommittedState.grid = nextGrid;
+    }, sec * 1000);
+  }
+}
+
+function updateMarqueeTimer() {
+  if (marqueeTimer) { clearInterval(marqueeTimer); marqueeTimer = null; }
+  const enabled = document.getElementById("marqueeEnableChk").checked;
+  const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
+  if (enabled) {
+    const intervalMs = Math.max(25, 165 - speed * 14);
+    marqueeTimer = setInterval(() => {
+      marqueeStep += 1;
+      const grid = buildSignMatrix(marqueeStep);
+      const tech = document.getElementById("ledColor").value;
+      if (tech === "flipdot" || tech === "hybridblind") {
+        const changed = countGridChangedDots(grid);
+        if (changed > 0) {
+          playDynamicFlipDotSound(changed, signWidth * signHeight, 2.2);
+        }
+        syncFlipDotTarget(grid);
+      } else {
+        drawCurrentCanvasFrame(grid);
+      }
+    }, intervalMs);
+  } else {
+    marqueeStep = 0;
+    renderSign();
+  }
+}
+
+function toggleFullscreen() {
+  document.body.classList.toggle("fullscreen-mode");
+  if (document.body.classList.contains("fullscreen-mode")) {
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  drawCurrentCanvasFrame();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("fullscreen-mode")) {
+    document.body.classList.remove("fullscreen-mode");
+    drawCurrentCanvasFrame();
+  }
+});
+
+let isDrawing = false;
+let paintValue = 1;
+let isDraggingElem = false;
+let dragTargetKey = null;
+let dragStartGridX = 0;
+let dragStartGridY = 0;
+let dragOrigOffsetX = 0;
+let dragOrigOffsetY = 0;
+
+const ledCanvas = document.getElementById("ledCanvas");
 
 function getGridCoordsFromEvent(e) {
-  const rect = ledCanvasEl.getBoundingClientRect();
-  const scaleX = ledCanvasEl.width / rect.width;
-  const scaleY = ledCanvasEl.height / rect.height;
-  const gx = Math.floor(((e.clientX - rect.left) * scaleX) / dotPitch);
-  const gy = Math.floor(((e.clientY - rect.top) * scaleY) / dotPitch);
+  const rect = ledCanvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const scaleX = ledCanvas.width / rect.width;
+  const scaleY = ledCanvas.height / rect.height;
+
+  const tech = document.getElementById("ledColor").value;
+  if (tech === "gorba") {
+    const pitchX = signHeight >= 48 ? 5 : (signHeight >= 32 ? 6 : 9);
+    const pitchY = signHeight >= 48 ? 7 : (signHeight >= 32 ? 9 : 13);
+    const gx = Math.floor(((clientX - rect.left) * scaleX) / pitchX);
+    const gy = Math.floor(((clientY - rect.top) * scaleY) / pitchY);
+    return { gx, gy };
+  }
+
+  const gx = Math.floor(((clientX - rect.left) * scaleX) / dotPitch);
+  const gy = Math.floor(((clientY - rect.top) * scaleY) / dotPitch);
   return { gx, gy };
 }
 
-function hitTestBounds(gx, gy) {
-  const order = ["image", "routeTop", "route", "line1", "line2", "line3"];
+function hitTestElementAt(gx, gy) {
+  const order = ["image", "routeTop", "route", "line3", "line2", "line1"];
   for (const key of order) {
     const b = elementBounds[key];
-    if (b && gx >= b.x1 - 1 && gx <= b.x2 + 1 && gy >= b.y1 - 1 && gy <= b.y2 + 1) return key;
+    if (b && gx >= b.x1 - 2 && gx <= b.x2 + 2 && gy >= b.y1 - 2 && gy <= b.y2 + 2) {
+      return key;
+    }
   }
   return document.getElementById("moveTargetSelect").value || "line1";
 }
 
-ledCanvasEl.addEventListener("pointerdown", (e) => {
-  if (displayMode === "triview") return;
-  const tool = getCanvasToolMode();
-  if (tool === "view") return;
+ledCanvas.addEventListener("pointerdown", (e) => {
+  const toolMode = getCanvasToolMode();
+  if (toolMode === "view") return;
 
-  isPointerDown = true;
-  ledCanvasEl.setPointerCapture(e.pointerId);
   const { gx, gy } = getGridCoordsFromEvent(e);
+  if (gx < 0 || gx >= signWidth || gy < 0 || gy >= signHeight) return;
 
-  if (tool === "drag") {
-    dragTarget = hitTestBounds(gx, gy);
-    document.getElementById("moveTargetSelect").value = dragTarget;
-    dragStartGrid = { x: gx, y: gy };
-    dragOrigOffset = { ...elementOffsets[dragTarget] };
-    ledCanvasEl.style.cursor = "grabbing";
+  if (toolMode === "drag") {
+    isDraggingElem = true;
+    dragTargetKey = hitTestElementAt(gx, gy);
+    document.getElementById("moveTargetSelect").value = dragTargetKey;
     syncMoveInputs();
-  } else if (tool === "paint") {
-    if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
-      const currentGrid = buildSignMatrix();
-      paintMode = currentGrid[gy][gx] ? 0 : 1;
-      manualDots[`${gx},${gy}`] = paintMode;
-      renderSign();
-    }
+    dragStartGridX = gx;
+    dragStartGridY = gy;
+    dragOrigOffsetX = elementOffsets[dragTargetKey].x;
+    dragOrigOffsetY = elementOffsets[dragTargetKey].y;
+    ledCanvas.style.cursor = "grabbing";
+    return;
+  }
+
+  if (toolMode === "paint") {
+    isDrawing = true;
+    const currentGrid = buildSignMatrix();
+    paintValue = currentGrid[gy][gx] === 1 ? 0 : 1;
+    applyPaintDot(gx, gy);
   }
 });
 
-ledCanvasEl.addEventListener("pointermove", (e) => {
-  if (!isPointerDown || displayMode === "triview") return;
-  const tool = getCanvasToolMode();
-  const { gx, gy } = getGridCoordsFromEvent(e);
-
-  if (tool === "drag" && dragTarget) {
-    elementOffsets[dragTarget].x = dragOrigOffset.x + (gx - dragStartGrid.x);
-    elementOffsets[dragTarget].y = dragOrigOffset.y + (gy - dragStartGrid.y);
+ledCanvas.addEventListener("pointermove", (e) => {
+  if (isDraggingElem && dragTargetKey) {
+    const { gx, gy } = getGridCoordsFromEvent(e);
+    elementOffsets[dragTargetKey].x = dragOrigOffsetX + (gx - dragStartGridX);
+    elementOffsets[dragTargetKey].y = dragOrigOffsetY + (gy - dragStartGridY);
     syncMoveInputs();
     renderSign();
-  } else if (tool === "paint") {
-    if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) {
-      manualDots[`${gx},${gy}`] = paintMode;
-      renderSign();
-    }
+    return;
+  }
+  if (isDrawing) {
+    const { gx, gy } = getGridCoordsFromEvent(e);
+    if (gx >= 0 && gx < signWidth && gy >= 0 && gy < signHeight) applyPaintDot(gx, gy);
   }
 });
 
-ledCanvasEl.addEventListener("pointerup", () => {
-  isPointerDown = false;
-  dragTarget = null;
-  updateCanvasCursor();
+window.addEventListener("pointerup", () => {
+  isDrawing = false;
+  if (isDraggingElem) {
+    isDraggingElem = false;
+    dragTargetKey = null;
+    updateCanvasCursor();
+  }
 });
+
+function applyPaintDot(gx, gy) {
+  const key = `${gx},${gy}`;
+  if (paintValue === 1) manualDots[key] = 1;
+  else delete manualDots[key];
+  renderSign();
+}
 
 function clearManualPaint() {
   manualDots = {};
   renderSign();
 }
 
-function updatePageTimer() {
-  if (pageTimer) clearInterval(pageTimer);
-  const mode = document.getElementById("pageMode").value;
-  const sec = Math.max(0.4, parseFloat(document.getElementById("pageIntervalInput").value) || 2.5);
-  if (mode === "flip" && signPages.length > 1 && !isAnyBlindMode()) {
-    pageTimer = setInterval(() => {
-      const prevGrid = buildSignMatrix();
-      const prevRoute = document.getElementById("routeInput").value;
-      const prevPage = signPages[activePageIdx];
-
-      activePageIdx = (activePageIdx + 1) % signPages.length;
-      marqueeStep = 0;
-      loadPageFieldsToUI();
-      renderSign();
-
-      const tech = document.getElementById("ledColor").value;
-      if (tech === "flipdot") {
-        let diffDots = 0;
-        for (let y = 0; y < signHeight; y++) {
-          for (let x = 0; x < signWidth; x++) {
-            if (prevGrid[y] && prevGrid[y][x] !== undefined && prevGrid[y][x] !== lastCommittedState.grid?.[y]?.[x]) diffDots++;
-          }
-        }
-        playDynamicFlipDotSound(Math.max(45, diffDots), signWidth * signHeight, getFlipSpeedMultiplier());
-        replayFlipDotAnimation(prevGrid);
-      } else if (tech === "gorba") {
-        for (let y = 0; y < signHeight; y++) {
-          for (let x = 0; x < signWidth; x++) {
-            currentGorbaState[y][x] = prevGrid[y][x] ? 1 : 0;
-          }
-        }
-        syncGorbaTarget(buildSignMatrix());
-      }
-      lastCommittedState = {
-        route: prevRoute,
-        line1: prevPage.line1,
-        line2: prevPage.line2,
-        line3: prevPage.line3 || "",
-        grid: buildSignMatrix()
-      };
-    }, sec * 1000);
-  }
-}
-
-function updateMarqueeTimer() {
-  if (marqueeTimer) clearInterval(marqueeTimer);
-  const enabled = document.getElementById("marqueeEnableChk").checked;
-  const speed = parseInt(document.getElementById("marqueeSpeedSlider").value) || 4;
-  marqueeStep = 0;
-  if (enabled && !isAnyBlindMode()) {
-    const intervalMs = Math.max(22, Math.round(145 - speed * 11.5));
-    marqueeTimer = setInterval(() => {
-      marqueeStep++;
-      renderSign();
-    }, intervalMs);
-  } else {
-    renderSign();
-  }
-}
-
-// ==================== 真實 Hanover EG3 / DG3 駕駛室控制器互動 ====================
+// ==================== 真實 Hanover EG3 / DG3 駕駛室控制機互動邏輯 ====================
 let ctrlAmberBacklight = false;
 
 function toggleControllerBacklight() {
   ctrlAmberBacklight = !ctrlAmberBacklight;
-  const scr = document.getElementById("eg3LcdScreen");
-  if (ctrlAmberBacklight) scr.classList.add("amber-lcd");
-  else scr.classList.remove("amber-lcd");
-  playControlKeyBeep(1800, 0.04);
+  const lcd = document.getElementById("eg3LcdScreen");
+  if (ctrlAmberBacklight) lcd.classList.add("amber-lcd");
+  else lcd.classList.remove("amber-lcd");
+  playControlKeyBeep(1850, 0.04);
 }
 
-function updateControllerLCD(statusMsg = null, tagMsg = null) {
-  document.getElementById("ctrlCode").innerText = "CODE: " + (ctrlBuffer || "----") + "_";
-  const curAlpha = CTRL_ALPHABET[ctrlAlphaIdx];
-  document.getElementById("ctrlCharHint").innerText = `ALPHA: [ ${curAlpha} ]`;
-  document.getElementById("btnInsertAlpha").innerText = `輸入 [${curAlpha}]`;
+function updateControllerLCD(statusOverride = null, tagOverride = null) {
+  const codeEl = document.getElementById("ctrlCode");
+  const hintEl = document.getElementById("ctrlCharHint");
+  const btnAlpha = document.getElementById("btnInsertAlpha");
+  const statusEl = document.getElementById("ctrlStatus");
+  const tagEl = document.getElementById("ctrlPresetTag");
+  const dirEl = document.getElementById("ctrlDirBadge");
+  if (!codeEl) return;
 
-  const route = document.getElementById("routeInput").value || "";
-  const isNight = route.startsWith("N");
-  const isExpress = route.endsWith("X") || route.endsWith("P");
-  document.getElementById("ctrlDirBadge").innerText = isNight ? "通宵 NIGHT" : (isExpress ? "特快/特別" : "正常 NORMAL");
+  codeEl.innerText = `CODE: ${ctrlBuffer}_`;
+  const ch = CTRL_ALPHABET[ctrlAlphaIdx];
+  hintEl.innerText = `ALPHA: [ ${ch} ]`;
+  btnAlpha.innerText = `輸入 [${ch}]`;
 
-  if (statusMsg !== null) document.getElementById("ctrlStatus").innerText = statusMsg;
-  if (tagMsg !== null) document.getElementById("ctrlPresetTag").innerText = tagMsg;
+  const p = signPages[activePageIdx] || signPages[0];
+  if (statusOverride) {
+    statusEl.innerText = statusOverride;
+  } else {
+    statusEl.innerText = `DEST: ${(p.line1 || document.getElementById("routeInput").value || "READY").slice(0, 12)}`;
+  }
+  if (tagOverride) {
+    tagEl.innerText = tagOverride;
+  }
+  if (dirEl) {
+    dirEl.innerText = signPages.length > 1 ? `第${activePageIdx + 1}/${signPages.length}頁` : "單頁";
+  }
 }
 
 function pressKey(k) {
-  playControlKeyBeep(1650, 0.04);
-  if (k === 'CLR') {
+  playControlKeyBeep(k === "CLR" ? 1100 : 1750, 0.04);
+  if (k === "CLR") {
     ctrlBuffer = "";
-    updateControllerLCD("DEST: CLEARED", "INPUT");
-    return;
-  } else if (k === 'BACK') {
+  } else if (k === "BACK") {
     ctrlBuffer = ctrlBuffer.slice(0, -1);
-  } else if (ctrlBuffer.length < 6) {
+  } else if (ctrlBuffer.length < 10) {
     ctrlBuffer += k;
   }
-  updateControllerLCD("DEST: READY", "EDIT");
+  updateControllerLCD(null, "INPUT");
 }
 
 function cycleCtrlAlpha(dir) {
-  playControlKeyBeep(1400, 0.035);
+  playControlKeyBeep(1550, 0.035);
   ctrlAlphaIdx = (ctrlAlphaIdx + dir + CTRL_ALPHABET.length) % CTRL_ALPHABET.length;
   updateControllerLCD();
 }
 
 function insertCtrlAlpha() {
-  playControlKeyBeep(1750, 0.04);
-  if (ctrlBuffer.length < 6) {
+  playControlKeyBeep(1880, 0.045);
+  if (ctrlBuffer.length < 10) {
     ctrlBuffer += CTRL_ALPHABET[ctrlAlphaIdx];
-    updateControllerLCD("DEST: READY", "EDIT");
+    updateControllerLCD(null, "INPUT");
   }
 }
 
-function applyControllerCode() {
-  if (!ctrlBuffer) return;
-  if (helenLoadedRoutes[ctrlBuffer]) {
-    document.getElementById("helenRouteSelect").value = ctrlBuffer;
-    selectHelenDbRoute(ctrlBuffer);
-    return;
-  }
-  // 先檢查「我的路線簿」記憶體有無完全符合嘅 code
-  const memMatchKey = Object.keys(savedRoutesBook).find(k => (savedRoutesBook[k].code || "").toUpperCase() === ctrlBuffer.toUpperCase());
-  if (memMatchKey) {
-    document.getElementById("savedRoutesSelect").value = memMatchKey;
-    loadSavedRouteFromMemory(memMatchKey);
-    return;
-  }
-  if (presetRoutes[ctrlBuffer]) {
-    loadPresetRoute(ctrlBuffer);
-  } else {
-    document.getElementById("routeInput").value = ctrlBuffer;
-    updateControllerLCD(`DEST: ${signPages[0]?.line1 || ctrlBuffer}`, "SENT");
-    confirmAndTriggerTransition();
-  }
-}
-
-const presetRoutes = {
+const ROUTE_PRESETS = {
   "110": {
     route: "110",
     tech: "gorba",
-    pages: [{ routeTopText: "", line1: "筲箕灣", line2: "SHAU KEI WAN", line3: "" }]
+    w: 192, h: 32,
+    pages: [
+      { routeTopText: "", line1: "筲箕灣", line2: "SHAU KEI WAN", line3: "" },
+      { routeTopText: "", line1: "經：九龍灣、紅磡海底隧道", line2: "VIA KOWLOON BAY & C.H.T.", line3: "" }
+    ]
   },
   "50K": {
     route: "50K",
     tech: "amber",
-    pages: [{ routeTopText: "特別線 SPECIAL", line1: "青山醫院", line2: "CASTLE PEAK HOSPITAL", line3: "屯門特別接駁線" }]
-  },
-  "2D": {
-    route: "2D",
-    tech: "gorba",
-    pages: [{ routeTopText: "", line1: "東頭邨", line2: "TUNG TAU ESTATE", line3: "" }]
+    w: 144, h: 32,
+    pages: [
+      { routeTopText: "特別線", line1: "青山醫院", line2: "CASTLE PEAK HOSPITAL", line3: "[WC] VIA TUEN MUN STATION" },
+      { routeTopText: "SPECIAL", line1: "屯門站 [MTR]", line2: "TUEN MUN STATION", line3: "CIRCULAR 循環線 [LOOP]" }
+    ]
   },
   "967X": {
     route: "967X",
     tech: "hybridblind",
-    logo: "CITYBUS 城巴",
-    theme: "ctb_charcoal",
-    pages: [{ routeTopText: "", line1: "天水圍(北)", line2: "TIN SHUI WAI (NORTH)", line3: "" }]
+    w: 144, h: 32,
+    pages: [
+      { routeTopText: "", line1: "天水圍（北）", line2: "TIN SHUI WAI (NORTH)", line3: "" }
+    ]
   },
   "38": {
     route: "38",
     tech: "fullblind",
-    fullDigits: "3",
-    fullTheme: "nwfb_dark",
-    pages: [{ routeTopText: "", line1: "北 角", line2: "NORTH POINT", line3: "" }]
+    w: 144, h: 32,
+    pages: [
+      { routeTopText: "", line1: "北  角", line2: "NORTH POINT", line3: "" }
+    ]
+  },
+  "2D": {
+    route: "2D",
+    tech: "gorba",
+    w: 192, h: 32,
+    pages: [
+      { routeTopText: "", line1: "東頭邨", line2: "TUNG TAU ESTATE", line3: "" }
+    ]
+  },
+  "968": {
+    route: "968",
+    tech: "amber",
+    w: 144, h: 32,
+    pages: [
+      { routeTopText: "特快", line1: "元朗(西)", line2: "YUEN LONG (WEST)", line3: "VIA WESTERN HARBOUR CROSSING" },
+      { routeTopText: "EXPRESS", line1: "經：西區海底隧道", line2: "VIA WEST HARBOUR TUNNEL", line3: "" }
+    ]
   },
   "101": {
     route: "101",
     tech: "amber",
+    w: 144, h: 32,
     pages: [
-      { routeTopText: "", line1: "觀塘(裕民坊)", line2: "KWUN TONG (YUE MAN SQUARE)", line3: "" },
-      { routeTopText: "紅隧", line1: "經紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", line3: "" }
+      { routeTopText: "", line1: "堅尼地城", line2: "KENNEDY TOWN", line3: "" },
+      { routeTopText: "", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", line3: "" }
     ]
   },
   "111P": {
     route: "111P",
     tech: "amber",
-    pages: [{ routeTopText: "繁忙時間", line1: "彩福", line2: "CHOI FOOK", line3: "經彩虹道 / 紅隧" }]
-  },
-  "680A": {
-    route: "680A",
-    tech: "amber",
-    pages: [{ routeTopText: "特快", line1: "金鐘(東)", line2: "ADMIRALTY (EAST)", line3: "經東區走廊" }]
-  },
-  "N968": {
-    route: "N968",
-    tech: "amber",
-    pages: [{ routeTopText: "通宵線", line1: "元朗(西)", line2: "YUEN LONG (WEST)", line3: "經西區海底隧道" }]
+    w: 144, h: 32,
+    pages: [
+      { routeTopText: "晨早特別線", line1: "彩福", line2: "CHOI FOOK", line3: "VIA CROSS HARBOUR TUNNEL" }
+    ]
   }
 };
 
-function loadPresetRoute(code) {
-  const data = presetRoutes[code];
-  if (!data) return;
+function applyControllerCode() {
+  const code = ctrlBuffer.trim().toUpperCase();
+  if (!code) return;
 
-  ctrlBuffer = code;
-  document.getElementById("routeInput").value = data.route;
-
-  if (data.tech) {
-    document.getElementById("ledColor").value = data.tech;
-    if (data.tech === "hybridblind") {
-      if (data.logo !== undefined) document.getElementById("blindLogoInput").value = data.logo;
-      if (data.theme) document.getElementById("blindThemeSelect").value = data.theme;
-    } else if (data.tech === "fullblind") {
-      if (data.fullDigits) document.getElementById("fullBlindDigitsSelect").value = data.fullDigits;
-      if (data.fullTheme) document.getElementById("fullBlindThemeSelect").value = data.fullTheme;
-    }
-    onDisplayTechChange();
+  // 先檢查「我的路線簿記憶體」有冇對應路線編號
+  const memMatchKey = Object.keys(savedRoutesBook).find(k => (savedRoutesBook[k].code || "").toUpperCase() === code);
+  if (memMatchKey) {
+    loadSavedRouteFromMemory(memMatchKey);
+    updateControllerLCD(`LOADED: ${code}`, "MEMORY OK");
+    return;
   }
 
-  signPages = data.pages.map(p => ({
+  if (ROUTE_PRESETS[code]) {
+    loadPresetRoute(code);
+    updateControllerLCD(`LOADED: ${code}`, "PRESET OK");
+    return;
+  }
+
+  const smallMode = isSmallRatioSign();
+  document.getElementById("routeInput").value = smallMode ? code.replace(/[^A-Za-z0-9]/g, "") : code;
+  confirmAndTriggerTransition();
+  updateControllerLCD(`CODE: ${code}`, "SENT");
+}
+
+function loadPresetRoute(code) {
+  const preset = ROUTE_PRESETS[code];
+  if (!preset) return;
+  ctrlBuffer = code;
+  document.getElementById("routeInput").value = preset.route;
+  if (preset.tech) {
+    document.getElementById("ledColor").value = preset.tech;
+  }
+  if (preset.w && preset.h) {
+    baseWidth = preset.w;
+    baseHeight = preset.h;
+    const key = `${preset.w}x${preset.h}`;
+    const sel = document.getElementById("sizePreset");
+    if (Array.from(sel.options).some(o => o.value === key)) sel.value = key;
+  }
+
+  signPages = preset.pages.map(p => ({
     routeTopText: p.routeTopText || "",
-    routeTopSize: p.routeTopSize || "auto",
+    routeTopSize: "auto",
     line1: p.line1,
     line2: p.line2,
     line3: p.line3 || "",
@@ -5087,156 +5335,147 @@ function loadPresetRoute(code) {
   activePageIdx = 0;
   marqueeStep = 0;
   loadPageFieldsToUI();
+  onDisplayTechChange();
+  applyCurrentSizeDirectly();
   updatePageTimer();
-  updateControllerLCD(`DEST: ${data.pages[0].line1}`, "LOADED");
   confirmAndTriggerTransition();
 }
 
-// ==================== 舊版 Hanover Helen 3.3 .BIN / .LST / .JSON 資料庫匯入 ====================
+// ==================== 舊版 Hanover Helen 3.3 .BIN 讀取器 ====================
 function importBinFile(e) {
   const file = e.target.files[0];
   if (!file) return;
-
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const buf = reader.result;
       const bytes = new Uint8Array(buf);
-      if (bytes.length < 32) {
-        alert("⚠️ 讀取失敗：檔案過小，並非有效的 Hanover Helen 3.3 資料庫檔案。");
+      const parsed = parseLegacyHelenBin(bytes, file.name);
+      if (!parsed || parsed.routes.length === 0) {
+        alert(
+          "⚠️ 讀取舊版 Hanover Helen 3.3 .BIN 失敗！\n\n" +
+          "可能原因：\n" +
+          "1. 此檔案為新版 Helen 4.x 或加密格式（本工具僅支援舊版 Helen 3.3）。\n" +
+          "2. 檔案內無可識別的路線編碼或點陣資料。"
+        );
         return;
       }
 
-      if (bytes[0] === 0x7B) {
-        const text = new TextDecoder("utf-8").decode(bytes);
-        const json = JSON.parse(text);
-        if (json.signPages) {
-          applyLoadedProjectData(json);
-          return;
-        }
-      }
-
-      const asciiText = new TextDecoder("latin1").decode(bytes);
-      if (asciiText.includes("HELEN 4") || asciiText.includes("HELEN4") || asciiText.includes("SQLite format 3")) {
-        alert("⚠️ 讀取失敗：偵測到此檔案為新版 Hanover Helen 4.x 或 SQLite 加密格式！\n本模擬器僅支援舊版 Hanover Helen 3.3 未加密資料庫。");
-        return;
-      }
-
-      const parsedRoutes = parseLegacyHelen33Binary(bytes);
-      const keys = Object.keys(parsedRoutes);
-
-      if (keys.length === 0) {
-        alert("⚠️ 讀取失敗：無法在此 .BIN 檔案中辨識出舊版 Hanover Helen 3.3 點陣路線資料。\n（原因可能是新版加密格式、非標準行列長度或檔案損壞，系統已保留您目前的電牌畫面。）");
-        return;
-      }
-
-      helenLoadedRoutes = parsedRoutes;
+      helenLoadedRoutes = {};
       const sel = document.getElementById("helenRouteSelect");
       sel.innerHTML = "";
-      keys.forEach(k => {
+
+      parsed.routes.forEach((rt, idx) => {
+        const key = `helen_${idx}`;
+        helenLoadedRoutes[key] = rt;
         const opt = document.createElement("option");
-        opt.value = k;
-        opt.innerText = `[Code ${k}] ${parsedRoutes[k].label}`;
+        opt.value = key;
+        opt.innerText = `[${rt.code}] ${rt.title || "點陣路線頁面"} (${rt.w}×${rt.h})`;
         sel.appendChild(opt);
       });
 
       document.getElementById("helenDbPanel").style.display = "flex";
-      document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 已載入 (${keys.length} 條路線)`;
-      selectHelenDbRoute(keys[0]);
-      alert(`✅ 成功讀取舊版 Hanover Helen 3.3 資料庫！共解析出 ${keys.length} 個目的地頁面。`);
+      document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 舊版路線庫 (${parsed.routes.length} 條路線)`;
+      selectHelenDbRoute("helen_0");
+      alert(`✅ 已嘗試解析舊版 Hanover Helen 3.3 資料庫，共讀出 ${parsed.routes.length} 組路線資料！\n（若部分字元或點陣因版本差異出現錯位，屬正常現象。）`);
     } catch (err) {
-      alert("⚠️ 讀取失敗：解析 .BIN 檔案時發生錯誤（可能為新版格式或不支援的編碼），已保留現有畫面。");
+      alert("⚠️ 讀取 .BIN 時發生錯誤（可能為不支援的版本或格式）。");
     }
   };
   reader.readAsArrayBuffer(file);
   e.target.value = "";
 }
 
-function parseLegacyHelen33Binary(bytes) {
-  const routes = {};
-  const textLatin = new TextDecoder("latin1").decode(bytes);
-
-  const labelMatches = [];
-  const regex = /([0-9]{1,4}[A-Z]{0,2})[\s\x00\-_:]{1,6}([A-Z][A-Z0-9\s\(\)\/\-\.]{3,32})/g;
-  let m;
-  while ((m = regex.exec(textLatin)) !== null) {
-    const code = m[1].trim();
-    const enDest = m[2].trim();
-    if (code.length >= 1 && enDest.length >= 3) {
-      labelMatches.push({ offset: m.index, code, enDest });
-    }
-    if (labelMatches.length >= 60) break;
+function parseLegacyHelenBin(bytes, filename) {
+  let ascii = "";
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    ascii += (b >= 32 && b <= 126) ? String.fromCharCode(b) : "\n";
   }
 
-  const bytesPerCol32 = 4;
-  const block32Len = 144 * bytesPerCol32;
-  let foundBitmapCount = 0;
+  let detectedW = 144, detectedH = 32;
+  const dimMatch = ascii.match(/\b(96|112|128|144|160|192|224|256|288)[xX*](16|24|32|48)\b/);
+  if (dimMatch) {
+    detectedW = parseInt(dimMatch[1]);
+    detectedH = parseInt(dimMatch[2]);
+  }
 
-  for (let i = 0; i < bytes.length - block32Len; i += 16) {
-    let nonZero = 0;
-    for (let j = 0; j < block32Len; j += 4) {
-      if (bytes[i + j] !== 0 || bytes[i + j + 1] !== 0) nonZero++;
-    }
-    const density = nonZero / 144;
-    if (density > 0.15 && density < 0.85) {
-      const mat = Array.from({ length: 32 }, () => Array(144).fill(0));
-      for (let col = 0; col < 144; col++) {
-        for (let b = 0; b < 4; b++) {
-          const byteVal = bytes[i + col * 4 + b];
-          for (let bit = 0; bit < 8; bit++) {
-            const row = b * 8 + bit;
-            if (row < 32) {
-              mat[row][col] = (byteVal & (1 << bit)) ? 1 : 0;
-            }
-          }
+  const tokens = ascii.split(/\n+/).map(s => s.trim()).filter(s => s.length >= 2);
+  const routes = [];
+  const seenCodes = new Set();
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const codeMatch = t.match(/^([0-9]{1,3}[A-Z]{0,2}|[A-Z][0-9]{1,3}[A-Z]?)$/);
+    if (codeMatch && !seenCodes.has(codeMatch[1])) {
+      const code = codeMatch[1];
+      seenCodes.add(code);
+      let destEn = "";
+      for (let j = i + 1; j < Math.min(tokens.length, i + 5); j++) {
+        if (/^[A-Z0-9\s\(\)\-\/\.]{4,}$/.test(tokens[j]) && !/^[0-9]{1,3}[A-Z]{0,2}$/.test(tokens[j])) {
+          destEn = tokens[j];
+          break;
         }
       }
-      foundBitmapCount++;
-      const nearMeta = labelMatches.find(meta => Math.abs(meta.offset - i) < 1024);
-      const codeKey = nearMeta ? nearMeta.code : String(100 + foundBitmapCount);
-      const labelText = nearMeta ? `${nearMeta.code} - ${nearMeta.enDest}` : `點陣頁面 #${foundBitmapCount} (Offset 0x${i.toString(16)})`;
-
-      if (!routes[codeKey]) {
-        routes[codeKey] = {
-          code: codeKey,
-          label: labelText,
-          enDest: nearMeta ? nearMeta.enDest : `HELEN BIN #${foundBitmapCount}`,
-          bitmap: mat
-        };
-      }
-      i += block32Len - 16;
-      if (foundBitmapCount >= 40) break;
+      routes.push({
+        code,
+        title: destEn || `路線 ${code}`,
+        enText: destEn || `ROUTE ${code}`,
+        w: detectedW,
+        h: detectedH,
+        bitmap: null
+      });
     }
   }
 
-  if (Object.keys(routes).length === 0 && labelMatches.length > 0) {
-    labelMatches.forEach(item => {
-      if (!routes[item.code]) {
-        routes[item.code] = {
-          code: item.code,
-          label: `${item.code} - ${item.enDest}`,
-          enDest: item.enDest,
-          bitmap: null
-        };
+  const colBytes = Math.ceil(detectedH / 8);
+  const frameBytes = detectedW * colBytes;
+  if (bytes.length >= frameBytes + 64) {
+    let bestOffset = -1;
+    let bestDensity = 0;
+    for (let off = 0; off <= Math.min(bytes.length - frameBytes, 16384); off += 16) {
+      let setBits = 0;
+      for (let k = 0; k < frameBytes; k++) {
+        let v = bytes[off + k];
+        while (v) { setBits += v & 1; v >>= 1; }
       }
-    });
+      const density = setBits / (detectedW * detectedH);
+      if (density > 0.08 && density < 0.55 && density > bestDensity) {
+        bestDensity = density;
+        bestOffset = off;
+      }
+    }
+    if (bestOffset >= 0) {
+      const mat = Array.from({ length: detectedH }, () => Array(detectedW).fill(0));
+      for (let x = 0; x < detectedW; x++) {
+        for (let y = 0; y < detectedH; y++) {
+          const byteVal = bytes[bestOffset + x * colBytes + Math.floor(y / 8)];
+          const bit = (byteVal >> (y % 8)) & 1;
+          mat[y][x] = bit;
+        }
+      }
+      if (routes.length === 0) {
+        routes.push({ code: "BIN", title: filename.replace(/\.bin$/i, ""), enText: "", w: detectedW, h: detectedH, bitmap: mat });
+      } else {
+        routes[0].bitmap = mat;
+      }
+    }
   }
 
-  return routes;
+  return { routes: routes.slice(0, 60) };
 }
 
-function selectHelenDbRoute(codeKey) {
-  const item = helenLoadedRoutes[codeKey];
-  if (!item) return;
-
-  ctrlBuffer = item.code;
-  document.getElementById("routeInput").value = item.code;
+function selectHelenDbRoute(key) {
+  const rt = helenLoadedRoutes[key];
+  if (!rt) return;
+  document.getElementById("routeInput").value = rt.code;
+  ctrlBuffer = rt.code;
 
   signPages = [{
     routeTopText: "",
     routeTopSize: "auto",
-    line1: item.bitmap ? "" : item.code,
-    line2: item.enDest || "",
+    line1: rt.title || rt.code,
+    line2: rt.enText || "",
     line3: "",
     zhSize: "global",
     enSize: "global",
@@ -5250,133 +5489,143 @@ function selectHelenDbRoute(codeKey) {
     imgThresh: 180,
     imgInvert: false,
     imgHideText: false,
-    rawBitmap: item.bitmap || null
+    rawBitmap: rt.bitmap || null
   }];
-
   activePageIdx = 0;
-  marqueeStep = 0;
   loadPageFieldsToUI();
-  updateControllerLCD(`BIN: ${item.label}`, "HELEN33");
   confirmAndTriggerTransition();
 }
 
 function unloadHelenDatabase() {
   helenLoadedRoutes = {};
   document.getElementById("helenDbPanel").style.display = "none";
-  if (signPages[0]) signPages[0].rawBitmap = null;
-  renderPageTabs();
-  renderSign();
 }
 
-// ==================== 單字點陣編輯器 ====================
-const charEditorCanvas = document.getElementById("charEditorCanvas");
-const charEditorCtx = charEditorCanvas.getContext("2d");
-let editorGrid = [];
-let editorSize = 16;
+// ==================== 單字點陣微調編輯器 ====================
+const charCanvas = document.getElementById("charEditorCanvas");
+const charCtx = charCanvas.getContext("2d");
+let editorGridSize = 16;
+let editorMatrix = Array.from({ length: 16 }, () => Array(16).fill(0));
 
-function loadCharToEditor() {
-  const ch = document.getElementById("editCharInput").value || "邨";
-  editorSize = parseInt(document.getElementById("editCharSize").value) || 16;
-  const key = `${ch}_${editorSize}`;
+function drawEditorGrid() {
+  const cell = Math.floor(168 / editorGridSize);
+  charCanvas.width = cell * editorGridSize;
+  charCanvas.height = cell * editorGridSize;
 
-  if (builtInGlyphs[key]) {
-    editorGrid = builtInGlyphs[key].map(r => r.split('').map(Number));
-  } else {
-    extractSystemCharToEditor(false);
-    return;
-  }
-  drawCharEditor();
-}
+  charCtx.fillStyle = "#0d0d0d";
+  charCtx.fillRect(0, 0, charCanvas.width, charCanvas.height);
 
-function extractSystemCharToEditor(redraw = true) {
-  const ch = document.getElementById("editCharInput").value || "邨";
-  editorSize = parseInt(document.getElementById("editCharSize").value) || 16;
-  const prevPrefer = document.getElementById("preferCustomFont").checked;
-  const prevFam = document.getElementById("fontFamilySelect").value;
-  document.getElementById("preferCustomFont").checked = false;
-  if (prevFam.startsWith("HANOVER_")) {
-    document.getElementById("fontFamilySelect").value = '"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
-  }
-  clearFontCache();
-  const bmp = getCharBitmap(ch, editorSize);
-  document.getElementById("preferCustomFont").checked = prevPrefer;
-  document.getElementById("fontFamilySelect").value = prevFam;
-  clearFontCache();
-
-  editorGrid = Array.from({ length: editorSize }, (_, y) =>
-    Array.from({ length: editorSize }, (_, x) => (bmp[y] && bmp[y][x]) ? 1 : 0)
-  );
-  if (redraw) drawCharEditor();
-}
-
-function drawCharEditor() {
-  const size = charEditorCanvas.width;
-  const cell = size / editorSize;
-  charEditorCtx.fillStyle = "#0d0d0d";
-  charEditorCtx.fillRect(0, 0, size, size);
-
-  for (let y = 0; y < editorSize; y++) {
-    for (let x = 0; x < editorSize; x++) {
-      charEditorCtx.fillStyle = editorGrid[y][x] ? "#ff9d00" : "#1f1f1f";
-      charEditorCtx.fillRect(x * cell + 1, y * cell + 1, cell - 1.5, cell - 1.5);
+  for (let y = 0; y < editorGridSize; y++) {
+    for (let x = 0; x < editorGridSize; x++) {
+      charCtx.fillStyle = editorMatrix[y][x] ? "#ff9d00" : "#1c1f24";
+      charCtx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
     }
   }
 }
 
-charEditorCanvas.addEventListener("pointerdown", (e) => {
-  const rect = charEditorCanvas.getBoundingClientRect();
-  const cell = rect.width / editorSize;
-  const x = Math.floor((e.clientX - rect.left) / cell);
-  const y = Math.floor((e.clientY - rect.top) / cell);
-  if (x >= 0 && x < editorSize && y >= 0 && y < editorSize) {
-    editorGrid[y][x] = editorGrid[y][x] ? 0 : 1;
-    drawCharEditor();
+charCanvas.addEventListener("pointerdown", (e) => {
+  const rect = charCanvas.getBoundingClientRect();
+  const cell = charCanvas.width / editorGridSize;
+  const x = Math.floor(((e.clientX - rect.left) * (charCanvas.width / rect.width)) / cell);
+  const y = Math.floor(((e.clientY - rect.top) * (charCanvas.height / rect.height)) / cell);
+  if (x >= 0 && x < editorGridSize && y >= 0 && y < editorGridSize) {
+    editorMatrix[y][x] = editorMatrix[y][x] ? 0 : 1;
+    drawEditorGrid();
   }
 });
 
-function saveEditedChar() {
-  const ch = document.getElementById("editCharInput").value;
+function loadCharToEditor() {
+  const ch = document.getElementById("editCharInput").value.trim();
+  editorGridSize = parseInt(document.getElementById("editCharSize").value) || 16;
   if (!ch) return;
-  const key = `${ch}_${editorSize}`;
-  builtInGlyphs[key] = editorGrid.map(row => row.join(''));
-  try {
-    localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs));
-  } catch (e) {}
-  clearFontCache();
-  renderSign();
-  alert(`已將「${ch}」(${editorSize}x${editorSize}) 儲存至本地字庫！`);
+  const key = `${ch}_${editorGridSize}`;
+  if (builtInGlyphs[key]) {
+    editorMatrix = builtInGlyphs[key].map(r => r.split('').map(Number));
+  } else {
+    extractSystemCharToEditor();
+    return;
+  }
+  drawEditorGrid();
 }
 
-// ==================== 匯出 PNG / BMP / 轉牌動畫影片 (WebM & GIF) ====================
+function extractSystemCharToEditor() {
+  const ch = document.getElementById("editCharInput").value.trim();
+  editorGridSize = parseInt(document.getElementById("editCharSize").value) || 16;
+  if (!ch) return;
+  const offCanvas = document.getElementById("offscreenCanvas");
+  offCanvas.width = editorGridSize;
+  offCanvas.height = editorGridSize;
+  const octx = offCanvas.getContext("2d", { willReadFrequently: true });
+  octx.clearRect(0, 0, editorGridSize, editorGridSize);
+  const zhFam = getEffectiveZhFontFamily();
+  const zhWeight = getEffectivePageWeight("zh");
+  octx.font = `${zhWeight} ${Math.round(editorGridSize * 0.94)}px ${zhFam}`;
+  octx.fillStyle = "#FFF";
+  octx.textBaseline = "middle";
+  octx.textAlign = "center";
+  octx.fillText(ch, editorGridSize / 2, editorGridSize / 2 + 1);
+
+  const imgData = octx.getImageData(0, 0, editorGridSize, editorGridSize).data;
+  const thresh = parseInt(document.getElementById("thresholdSlider").value) || 120;
+  editorMatrix = [];
+  for (let y = 0; y < editorGridSize; y++) {
+    const row = [];
+    for (let x = 0; x < editorGridSize; x++) {
+      row.push(imgData[(y * editorGridSize + x) * 4 + 3] >= thresh ? 1 : 0);
+    }
+    editorMatrix.push(row);
+  }
+  drawEditorGrid();
+}
+
+function saveEditedChar() {
+  const ch = document.getElementById("editCharInput").value.trim();
+  if (!ch) return;
+  const key = `${ch}_${editorGridSize}`;
+  builtInGlyphs[key] = editorMatrix.map(r => r.join(''));
+  try {
+    localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs));
+  } catch(e) {}
+  clearFontCache();
+  renderSign();
+  alert(`已儲存「${ch}」(${editorGridSize}x${editorGridSize}) 至本地字庫！`);
+}
+
 function exportPNG() {
-  drawCurrentCanvasFrame();
   const canvas = document.getElementById("ledCanvas");
-  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
+  const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
   canvas.toBlob((blob) => {
-    if (blob) triggerBlobDownload(blob, `hk_bus_sign_${route}.png`);
+    if (blob) {
+      triggerBlobDownload(blob, `hk_bus_sign_${route}_${signWidth}x${signHeight}.png`);
+    }
   }, "image/png");
 }
 
 function exportBMP() {
+  if (isAnyBlindMode() || displayMode === "triview") {
+    alert("布牌模式與全車三牌模式為多層材質效果，請按旁邊的「🖼️ 匯出高清 PNG」！點陣 1:1 BMP 適用於 LED / 磁翻板 / Gorba 模式。");
+    return;
+  }
   const grid = buildSignMatrix();
   const w = signWidth;
   const h = signHeight;
-  const rowBytes = Math.ceil((w * 3) / 4) * 4;
-  const pixelDataSize = rowBytes * h;
-  const fileSize = 54 + pixelDataSize;
+  const rowSize = Math.floor((24 * w + 31) / 32) * 4;
+  const pixelArraySize = rowSize * h;
+  const fileSize = 54 + pixelArraySize;
 
   const buffer = new ArrayBuffer(fileSize);
   const view = new DataView(buffer);
 
-  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+  view.setUint16(0, 0x4D42, true);
   view.setUint32(2, fileSize, true);
   view.setUint32(10, 54, true);
+
   view.setUint32(14, 40, true);
   view.setInt32(18, w, true);
   view.setInt32(22, h, true);
   view.setUint16(26, 1, true);
   view.setUint16(28, 24, true);
-  view.setUint32(34, pixelDataSize, true);
+  view.setUint32(34, pixelArraySize, true);
 
   const pal = getEffectivePalette();
   const [rOn, gOn, bOn] = pal.fgRgb;
@@ -5390,247 +5639,22 @@ function exportBMP() {
       view.setUint8(offset + x * 3 + 1, isOn ? gOn : gOff);
       view.setUint8(offset + x * 3 + 2, isOn ? rOn : rOff);
     }
-    offset += rowBytes;
+    offset += rowSize;
   }
 
   const blob = new Blob([buffer], { type: "image/bmp" });
-  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-  triggerBlobDownload(blob, `hk_bus_${route}_${w}x${h}.bmp`);
+  const route = (document.getElementById("routeInput").value || "bus").replace(/[^A-Za-z0-9_-]/g, "") || "bus";
+  triggerBlobDownload(blob, `hk_bus_sign_${route}_${w}x${h}.bmp`);
 }
-
-function exportTransitionVideo() {
-  const canvas = document.getElementById("ledCanvas");
-  if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
-    alert("此瀏覽器不支援直接錄製 WebM 影片，請改用旁邊的「🎞️ 轉牌 GIF」按鈕！");
-    return;
-  }
-
-  const btn = document.getElementById("btnRecordVideo");
-  const origText = btn.innerText;
-  const totalSec = parseFloat(document.getElementById("videoDurationSelect")?.value) || 5.5;
-  btn.disabled = true;
-  btn.innerText = `⏺️ 錄製 ${totalSec}s 中...`;
-
-  const stream = canvas.captureStream(30);
-  let mimeType = "video/webm;codecs=vp9";
-  if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = "video/webm";
-
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4500000 });
-  const chunks = [];
-
-  recorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
-  };
-
-  recorder.onstop = () => {
-    const blob = new Blob(chunks, { type: "video/webm" });
-    const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-    triggerBlobDownload(blob, `hk_bus_${route}_${totalSec}s.webm`);
-    btn.disabled = false;
-    btn.innerText = origText;
-  };
-
-  recorder.start();
-
-  const totalMs = totalSec * 1000;
-  setTimeout(() => {
-    confirmAndTriggerTransition();
-  }, Math.min(600, totalMs * 0.12));
-
-  setTimeout(() => {
-    if (recorder.state !== "inactive") recorder.stop();
-  }, totalMs);
-}
-
-function encodeCanvasFramesToGIF(frames, width, height, delayCs) {
-  const out = [];
-  const writeStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
-  const writeU16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
-
-  const palette = [];
-  for (let r = 0; r < 6; r++) {
-    for (let g = 0; g < 6; g++) {
-      for (let b = 0; b < 6; b++) {
-        palette.push([Math.round(r * 51), Math.round(g * 51), Math.round(b * 51)]);
-      }
-    }
-  }
-  while (palette.length < 256) palette.push([0, 0, 0]);
-
-  writeStr("GIF89a");
-  writeU16(width);
-  writeU16(height);
-  out.push(0xF7, 0x00, 0x00);
-
-  for (let i = 0; i < 256; i++) {
-    out.push(palette[i][0], palette[i][1], palette[i][2]);
-  }
-
-  out.push(0x21, 0xFF, 0x0B);
-  writeStr("NETSCAPE2.0");
-  out.push(0x03, 0x01, 0x00, 0x00, 0x00);
-
-  for (const rgba of frames) {
-    out.push(0x21, 0xF9, 0x04, 0x00);
-    writeU16(delayCs);
-    out.push(0x00, 0x00);
-
-    out.push(0x2C);
-    writeU16(0); writeU16(0);
-    writeU16(width); writeU16(height);
-    out.push(0x00);
-
-    const indices = new Uint8Array(width * height);
-    for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
-      const rIdx = Math.min(5, Math.round(rgba[i] / 51));
-      const gIdx = Math.min(5, Math.round(rgba[i + 1] / 51));
-      const bIdx = Math.min(5, Math.round(rgba[i + 2] / 51));
-      indices[p] = rIdx * 36 + gIdx * 6 + bIdx;
-    }
-
-    const minCodeSize = 8;
-    out.push(minCodeSize);
-    const subBlock = [];
-    const flushBlock = () => {
-      if (subBlock.length > 0) {
-        out.push(subBlock.length);
-        for (let b of subBlock) out.push(b);
-        subBlock.length = 0;
-      }
-    };
-
-    let bitBuf = 0, bitCount = 0;
-    const emitCode = (code, bits) => {
-      bitBuf |= (code << bitCount);
-      bitCount += bits;
-      while (bitCount >= 8) {
-        subBlock.push(bitBuf & 0xff);
-        if (subBlock.length === 255) flushBlock();
-        bitBuf >>= 8;
-        bitCount -= 8;
-      }
-    };
-
-    const clearCode = 256;
-    const endCode = 257;
-    let codeSize = 9;
-    let nextCode = 258;
-    let dict = new Map();
-
-    emitCode(clearCode, codeSize);
-    let prefix = indices[0];
-
-    for (let i = 1; i < indices.length; i++) {
-      const k = indices[i];
-      const key = (prefix << 8) | k;
-      if (dict.has(key)) {
-        prefix = dict.get(key);
-      } else {
-        emitCode(prefix, codeSize);
-        if (nextCode < 4096) {
-          dict.set(key, nextCode++);
-          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
-        } else {
-          emitCode(clearCode, codeSize);
-          dict.clear();
-          codeSize = 9;
-          nextCode = 258;
-        }
-        prefix = k;
-      }
-    }
-
-    emitCode(prefix, codeSize);
-    emitCode(endCode, codeSize);
-    if (bitCount > 0) subBlock.push(bitBuf & 0xff);
-    flushBlock();
-    out.push(0x00);
-  }
-
-  out.push(0x3B);
-  return new Blob([new Uint8Array(out)], { type: "image/gif" });
-}
-
-function captureResizedCanvasRGBA(srcCanvas, targetW, targetH) {
-  const tmp = document.createElement("canvas");
-  tmp.width = targetW;
-  tmp.height = targetH;
-  const tctx = tmp.getContext("2d", { willReadFrequently: true });
-  tctx.drawImage(srcCanvas, 0, 0, targetW, targetH);
-  return tctx.getImageData(0, 0, targetW, targetH).data;
-}
-
-function exportTransitionGIF() {
-  const canvas = document.getElementById("ledCanvas");
-  const targetW = Math.min(540, canvas.width);
-  const targetH = Math.max(40, Math.round(canvas.height * (targetW / canvas.width)));
-  const frames = [];
-
-  confirmAndTriggerTransition();
-
-  const totalFrames = 22;
-  let captured = 0;
-  const timer = setInterval(() => {
-    frames.push(captureResizedCanvasRGBA(canvas, targetW, targetH));
-    captured++;
-    if (captured >= totalFrames) {
-      clearInterval(timer);
-      const gifBlob = encodeCanvasFramesToGIF(frames, targetW, targetH, 6);
-      const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-      triggerBlobDownload(gifBlob, `hk_bus_transition_${route}.gif`);
-    }
-  }, 55);
-}
-
-function exportMarqueeGIF() {
-  const canvas = document.getElementById("ledCanvas");
-  const targetW = Math.min(540, canvas.width);
-  const targetH = Math.max(40, Math.round(canvas.height * (targetW / canvas.width)));
-  const frames = [];
-
-  const totalFrames = 28;
-  const stepJump = Math.max(2, Math.floor((signWidth + 20) / totalFrames));
-  for (let i = 0; i < totalFrames; i++) {
-    const grid = buildSignMatrix(i * stepJump);
-    drawCurrentCanvasFrame(grid);
-    frames.push(captureResizedCanvasRGBA(canvas, targetW, targetH));
-  }
-  renderSign();
-
-  const gifBlob = encodeCanvasFramesToGIF(frames, targetW, targetH, 7);
-  const route = (document.getElementById("routeInput").value || "sign").replace(/[^A-Za-z0-9_-]/g, "") || "sign";
-  triggerBlobDownload(gifBlob, `hk_bus_marquee_${route}.gif`);
-}
-
-function toggleFullscreen() {
-  document.body.classList.toggle("fullscreen-mode");
-  if (document.body.classList.contains("fullscreen-mode") && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  } else if (!document.body.classList.contains("fullscreen-mode") && document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  }
-}
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("fullscreen-mode")) {
-    document.body.classList.remove("fullscreen-mode");
-  }
-});
-
-document.addEventListener("fullscreenchange", () => {
-  if (!document.fullscreenElement) {
-    document.body.classList.remove("fullscreen-mode");
-  }
-});
 
 // 初始化啟動
 initSavedRoutesBook();
 loadPageFieldsToUI();
-updateOffsetSummary();
-updateFlipSpeedLabel();
-loadCharToEditor();
-applyCurrentSizeDirectly();
+updateDimInfo();
+renderSign();
+lastCommittedState.grid = buildSignMatrix();
 updateControllerLCD("DEST: 筲箕灣", "READY");
+loadCharToEditor();
 </script>
 </body>
 </html>
