@@ -320,6 +320,44 @@
   }
   .helen-mini-btn:hover { background: #334155; border-color: #38bdf8; }
 
+
+/* ===== Added route / controller / announcement module ===== */
+#routeSuite { margin:22px 0 30px; padding:16px; border:1px solid #334155; border-radius:16px; background:linear-gradient(145deg,#101827,#0b1220); color:#e5e7eb; }
+#routeSuite * { box-sizing:border-box; }
+#routeSuite h2 { margin:0 0 8px; font-size:1.25rem; color:#f8fafc; }
+#routeSuite .suite-intro { color:#94a3b8; font-size:.88rem; margin:0 0 14px; }
+#routeSuite .suite-tabs { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
+#routeSuite button, #routeSuite input, #routeSuite select, #routeSuite textarea { font:inherit; }
+#routeSuite button { border:1px solid #475569; border-radius:9px; padding:9px 12px; color:#e2e8f0; background:#1e293b; cursor:pointer; }
+#routeSuite button.active { background:#075985; border-color:#38bdf8; color:#fff; }
+#routeSuite button.primary { background:#0369a1; border-color:#38bdf8; }
+#routeSuite button:disabled { opacity:.45; cursor:not-allowed; }
+#routeSuite .suite-panel { display:none; }
+#routeSuite .suite-panel.active { display:block; }
+#routeSuite .suite-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#routeSuite .suite-card { min-width:0; padding:13px; border:1px solid #334155; border-radius:12px; background:#111c2d; }
+#routeSuite .suite-card h3 { margin:0 0 10px; font-size:1rem; color:#bae6fd; }
+#routeSuite .suite-field { display:flex; flex-direction:column; gap:5px; margin:8px 0; min-width:0; }
+#routeSuite .suite-field label { color:#cbd5e1; font-size:.82rem; }
+#routeSuite input, #routeSuite select, #routeSuite textarea { width:100%; min-width:0; border:1px solid #475569; border-radius:8px; padding:9px; color:#f8fafc; background:#0b1220; }
+#routeSuite textarea { min-height:88px; resize:vertical; }
+#routeSuite .suite-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#routeSuite .suite-row > * { flex:1 1 120px; }
+#routeSuite .suite-display { border:1px solid #475569; border-radius:10px; background:#05080d; color:#fbbf24; padding:14px; font-weight:700; min-height:65px; white-space:pre-wrap; }
+#routeSuite .suite-stoplist { margin:8px 0; padding-left:22px; color:#e2e8f0; }
+#routeSuite .suite-stoplist li { padding:3px 0; }
+#routeSuite .suite-muted { color:#94a3b8; font-size:.8rem; }
+#routeSuite .suite-status { min-height:1.4em; color:#7dd3fc; font-size:.85rem; margin-top:8px; }
+#routeSuite .suite-combined { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#routeSuite .suite-combined .suite-card:first-child { grid-column:1/-1; }
+@media(max-width:700px) {
+  #routeSuite { padding:11px; margin:14px 0; }
+  #routeSuite .suite-grid, #routeSuite .suite-combined { grid-template-columns:1fr; }
+  #routeSuite .suite-combined .suite-card:first-child { grid-column:auto; }
+  #routeSuite .suite-tabs button { flex:1 1 calc(50% - 7px); }
+  #routeSuite .suite-row > * { flex:1 1 100%; }
+}
+
 </style>
 </head>
 <body>
@@ -1020,7 +1058,6 @@
           <label>系統預設中文字體 (連動中/英/路線數字風格)</label>
           <select id="fontFamilySelect" onchange="clearFontCache(); renderSign();">
             <option value="HANOVER_CTB" selected>Hanover 城巴字體 (CH16粗黑中文 + 高身Super X數字 + 飽滿英文)</option>
-            <option value="HANOVER_CTB_BOLD">Hanover 城巴特粗字體 (加闊筆劃 + 飽滿英數字)</option>
             <option value="HANOVER_KMB">Hanover 九巴字體 (明體襯線中文 + 圓弧緊湊數字 + 窄體英文)</option>
             <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>系統黑體 (蘋方 / 微軟正黑)</option>
             <option value='"Heiti TC", "SimHei", sans-serif'>粗黑體 (Heiti / SimHei)</option>
@@ -1738,7 +1775,6 @@ const HANOVER_CTB_CONDENSED_9X26 = {
 function getHanoverFontVariant() {
   const val = document.getElementById("fontFamilySelect").value;
   if (val === "HANOVER_CTB") return "ctb";
-  if (val === "HANOVER_CTB_BOLD") return "ctbBold";
   if (val === "HANOVER_KMB") return "kmb";
   return null;
 }
@@ -1802,19 +1838,6 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
   }
   if (!base) return null;
 
-  // Correct the Citybus N: continuous diagonal joins both full-height stems,
-  // rather than the short, broken diagonal in the previous bitmap.
-  if ((variant === "ctb" || variant === "ctbBold") && upCh === "N") {
-    base = Array.from({ length: 26 }, (_, y) => {
-      const row = Array(13).fill("0");
-      for (let x = 0; x < 3; x++) row[x] = "1";
-      for (let x = 10; x < 13; x++) row[x] = "1";
-      const dx = Math.round((y / 25) * 8);
-      for (let x = Math.max(0, dx); x < Math.min(13, dx + 3); x++) row[x] = "1";
-      return row.join("");
-    });
-  }
-
   const srcH = base.length;
   const srcW = base[0].length;
   let mat = Array.from({ length: targetH }, () => Array(targetW).fill(0));
@@ -1827,8 +1850,7 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
     }
   }
 
-  const renderWeight = variant === "ctbBold" ? Math.max(900, numWeight) : numWeight;
-  mat = applyBitmapWeightMorphology(mat, renderWeight);
+  mat = applyBitmapWeightMorphology(mat, numWeight);
   hanoverRouteGlyphMemo[memoKey] = mat;
   return mat;
 }
@@ -1932,15 +1954,16 @@ function getEffectiveZhFontFamily(defaultFallback = null) {
   if (customLoadedFontName && document.getElementById("useCustomFontZhChk").checked) {
     return `"${customLoadedFontName}", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
   }
+  if (isAnyGorbaTech() && !defaultFallback) {
+    return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", serif';
+  }
   const variant = getHanoverFontVariant();
-  if (variant === "ctb" || variant === "ctbBold") {
+  if (variant === "ctb") {
     return '"Noto Sans HK", "Heiti TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
   }
   if (variant === "kmb") {
     return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", "DFKai-SB", serif';
   }
-  // For every ordinary/system font option, Chinese, English and route numbers
-  // must use the same selected family instead of silently switching fonts.
   return defaultFallback || document.getElementById("fontFamilySelect").value;
 }
 
@@ -1948,15 +1971,10 @@ function getEffectiveEnFontFamily(defaultFallback = '"Arial", "Helvetica Neue", 
   if (customLoadedFontName && document.getElementById("useCustomFontEnChk").checked) {
     return `"${customLoadedFontName}", ${defaultFallback}`;
   }
-  const variant = getHanoverFontVariant();
-  if (variant === "ctb" || variant === "ctbBold") {
-    return '"Arial", "Helvetica Neue", "Roboto", sans-serif';
-  }
-  if (variant === "kmb" || isAnyGorbaTech()) {
+  if (isAnyGorbaTech() || getHanoverFontVariant() === "kmb") {
     return '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
   }
-  // Ordinary/system font options control Chinese, English and route numbers together.
-  return document.getElementById("fontFamilySelect").value;
+  return defaultFallback;
 }
 
 function getFlipSpeedMultiplier() {
@@ -3363,7 +3381,7 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   if (isRouteNum) {
     charW = Math.max(6, Math.round(targetSize * 0.50 * compressWidthFactor));
   } else if (isAscii) {
-    const variantWidthScale = hanoverVariant === "kmb" ? 0.88 : (hanoverVariant === "ctbBold" ? 1.12 : (hanoverVariant === "ctb" ? 1.04 : 1.0));
+    const variantWidthScale = hanoverVariant === "kmb" ? 0.88 : (hanoverVariant === "ctb" ? 1.04 : 1.0);
     charW = char === " "
       ? Math.max(2, Math.floor(targetSize * 0.35))
       : Math.max(4, Math.round(targetSize * enWidthPct * variantWidthScale));
@@ -5949,5 +5967,266 @@ extractSystemCharToEditor();
 lastCommittedState.grid = buildSignMatrix();
 updateControllerLCD("DEST: 筲箕灣", "READY");
 </script>
+
+<section id="routeSuite">
+  <h2>路線、控制器及報站系統</h2>
+  <p class="suite-intro">新增模組：保留原有電牌編輯器，路線資料可自行建立及儲存；選取路線後會同步更新電牌文字及報站站序。</p>
+  <div class="suite-tabs" role="tablist" aria-label="功能頁面">
+    <button type="button" class="active" data-suite-tab="display">電牌</button>
+    <button type="button" data-suite-tab="announce">報站</button>
+    <button type="button" data-suite-tab="controller">路線／控制器</button>
+    <button type="button" data-suite-tab="combined">三合一</button>
+  </div>
+
+  <div class="suite-panel active" data-suite-panel="display">
+    <div class="suite-grid">
+      <div class="suite-card">
+        <h3>目前電牌資料</h3>
+        <div class="suite-field"><label for="suiteRouteNo">路線編號</label><input id="suiteRouteNo" placeholder="例如：968"></div>
+        <div class="suite-field"><label for="suiteDestination">目的地（中文）</label><input id="suiteDestination" placeholder="輸入目的地"></div>
+        <div class="suite-field"><label for="suiteDestinationEn">目的地（英文）</label><input id="suiteDestinationEn" placeholder="Destination"></div>
+        <button type="button" class="primary" id="suiteApplyDisplay">套用到原有電牌</button>
+        <p class="suite-muted">只更新原有電牌的路線編號及目的地文字；字體、顯示模式、尺寸及其他設定仍由原編輯器控制。</p>
+      </div>
+      <div class="suite-card">
+        <h3>電牌預覽資料</h3>
+        <div class="suite-display" id="suiteDisplayPreview">路線編號　目的地</div>
+        <p class="suite-muted">實際顯示效果仍以頁面上方原有電牌畫布為準。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="suite-panel" data-suite-panel="announce">
+    <div class="suite-grid">
+      <div class="suite-card">
+        <h3>報站控制</h3>
+        <div class="suite-display" id="suiteAnnouncement">尚未選擇路線</div>
+        <div class="suite-row" style="margin-top:10px">
+          <button type="button" id="suitePrevStop">上一站</button>
+          <button type="button" class="primary" id="suiteNextStop">下一站</button>
+          <button type="button" id="suiteRepeatStop">重播</button>
+        </div>
+        <div class="suite-field"><label for="suiteAutoSeconds">自動報站間隔（秒）</label><input id="suiteAutoSeconds" type="number" min="2" max="3600" value="15"></div>
+        <div class="suite-row">
+          <button type="button" id="suiteAutoStart">開始自動報站</button>
+          <button type="button" id="suiteAutoStop">停止</button>
+        </div>
+        <div class="suite-status" id="suiteAnnounceStatus"></div>
+      </div>
+      <div class="suite-card">
+        <h3>行車進度</h3>
+        <div id="suiteProgress">請先到「路線／控制器」選擇或建立路線。</div>
+        <ol class="suite-stoplist" id="suiteStopList"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="suite-panel" data-suite-panel="controller">
+    <div class="suite-grid">
+      <div class="suite-card">
+        <h3>控制器類型</h3>
+        <div class="suite-field"><label for="suiteOperator">巴士公司</label>
+          <select id="suiteOperator"><option value="citybus">城巴 Citybus</option><option value="kmb">九巴 KMB</option></select>
+        </div>
+        <div class="suite-field"><label for="suiteControllerType">控制器介面</label>
+          <select id="suiteControllerType"><option value="t-head">城巴 T 字頭控制器風格</option><option value="ddu">DDU 報站／電牌控制器</option><option value="kmb">九巴控制器風格</option></select>
+        </div>
+        <div class="suite-display" id="suiteControllerScreen">READY<br>請選擇路線</div>
+        <p class="suite-muted">T 字頭介面先以可操作的簡化控制器方式加入，未有足夠實物參考前不會冒稱完全還原某一款真機。</p>
+      </div>
+      <div class="suite-card">
+        <h3>選擇或建立路線</h3>
+        <div class="suite-field"><label for="suiteSavedRoutes">已儲存路線</label><select id="suiteSavedRoutes"><option value="">-- 選擇路線 --</option></select></div>
+        <div class="suite-row">
+          <button type="button" id="suiteLoadRoute">載入</button>
+          <button type="button" id="suiteDeleteRoute">刪除已選路線</button>
+        </div>
+        <div class="suite-field"><label for="suiteNewRouteNo">路線編號</label><input id="suiteNewRouteNo" placeholder="例如：968"></div>
+        <div class="suite-field"><label for="suiteNewDest">目的地（中文）</label><input id="suiteNewDest" placeholder="目的地"></div>
+        <div class="suite-field"><label for="suiteNewDestEn">目的地（英文）</label><input id="suiteNewDestEn" placeholder="Destination"></div>
+        <div class="suite-field"><label for="suiteNewStops">沿途車站（每行一站，按次序輸入）</label><textarea id="suiteNewStops" placeholder="第一站&#10;第二站&#10;第三站"></textarea></div>
+        <div class="suite-row">
+          <button type="button" class="primary" id="suiteSaveRoute">儲存／更新路線</button>
+          <button type="button" id="suiteClearRouteForm">清空表格</button>
+        </div>
+        <div class="suite-row" style="margin-top:8px">
+          <button type="button" id="suiteExportRoutes">匯出路線 JSON</button>
+          <label style="display:block; flex:1 1 120px; border:1px solid #475569; border-radius:9px; padding:9px 12px; background:#1e293b; color:#e2e8f0; text-align:center; cursor:pointer">匯入路線 JSON<input type="file" id="suiteImportRoutes" accept=".json,application/json" style="display:none"></label>
+        </div>
+        <p class="suite-muted">路線只儲存在目前瀏覽器；可匯出 JSON 備份，亦可匯入其他裝置建立的路線。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="suite-panel" data-suite-panel="combined">
+    <div class="suite-combined">
+      <div class="suite-card">
+        <h3>電牌同步</h3><div class="suite-display" id="suiteCombinedDisplay">未載入路線</div>
+      </div>
+      <div class="suite-card">
+        <h3>控制器狀態</h3><div class="suite-display" id="suiteCombinedController">READY</div>
+      </div>
+      <div class="suite-card">
+        <h3>報站內容</h3><div class="suite-display" id="suiteCombinedAnnouncement">尚未開始</div>
+        <div class="suite-row" style="margin-top:10px">
+          <button type="button" id="suiteCombinedPrev">上一站</button>
+          <button type="button" class="primary" id="suiteCombinedNext">下一站</button>
+          <button type="button" id="suiteCombinedRepeat">重播</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  "use strict";
+  const KEY = "hkBusRouteSuite_v1";
+  let routes = [];
+  let currentRoute = null;
+  let currentStopIndex = 0;
+  let autoTimer = null;
+  const $ = id => document.getElementById(id);
+  const safeText = v => String(v || "").trim();
+  try { routes = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(routes)) routes=[]; } catch(e) { routes=[]; }
+
+  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(routes)); } catch(e) { status("瀏覽器儲存空間不足，未能儲存路線。"); } }
+  function status(msg){ $("suiteAnnounceStatus").textContent = msg || ""; }
+  function setTab(name){
+    document.querySelectorAll("#routeSuite [data-suite-tab]").forEach(b=>b.classList.toggle("active",b.dataset.suiteTab===name));
+    document.querySelectorAll("#routeSuite [data-suite-panel]").forEach(p=>p.classList.toggle("active",p.dataset.suitePanel===name));
+  }
+  document.querySelectorAll("#routeSuite [data-suite-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.suiteTab)));
+  function fillRouteSelect(){
+    const sel=$("suiteSavedRoutes"), old=sel.value;
+    sel.innerHTML='<option value="">-- 選擇路線 --</option>';
+    routes.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=(r.operator==="kmb"?"九巴 ":"城巴 ")+r.no+" — "+r.destination;sel.appendChild(o);});
+    if(routes.some(r=>r.id===old))sel.value=old;
+  }
+  function formRoute(){
+    const no=safeText($("suiteNewRouteNo").value);
+    const destination=safeText($("suiteNewDest").value);
+    const destinationEn=safeText($("suiteNewDestEn").value);
+    const stops=$("suiteNewStops").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    if(!no || !destination || !stops.length){alert("請至少填寫路線編號、中文目的地及一個車站。");return null;}
+    return {id:"route_"+Date.now(),operator:$("suiteOperator").value,no,destination,destinationEn,controller:$("suiteControllerType").value,stops};
+  }
+  function updateProgress(){
+    const r=currentRoute;
+    if(!r){$("suiteProgress").textContent="請先選擇路線。";$("suiteStopList").innerHTML="";return;}
+    const stop=r.stops[Math.min(currentStopIndex,r.stops.length-1)] || "";
+    $("suiteProgress").textContent=`${r.no}　${r.destination}｜目前：${stop}（${currentStopIndex+1}/${r.stops.length}）`;
+    $("suiteStopList").innerHTML="";
+    r.stops.forEach((s,i)=>{const li=document.createElement("li");li.textContent=(i===currentStopIndex?"▶ ":"")+s;$("suiteStopList").appendChild(li);});
+  }
+  function updateAnnouncement(){
+    if(!currentRoute){$("suiteAnnouncement").textContent="尚未選擇路線";$("suiteCombinedAnnouncement").textContent="尚未開始";updateProgress();return;}
+    const stop=currentRoute.stops[currentStopIndex] || currentRoute.destination;
+    const msg=`下一站：${stop}`;
+    $("suiteAnnouncement").textContent=msg;
+    $("suiteCombinedAnnouncement").textContent=msg;
+    $("suiteCombinedController").textContent=`${$("suiteOperator").selectedOptions[0].textContent}｜${$("suiteControllerType").selectedOptions[0].textContent}\n${currentRoute.no}　${currentRoute.destination}`;
+    updateProgress();
+  }
+  function syncDisplay(){
+    if(!currentRoute)return;
+    $("suiteRouteNo").value=currentRoute.no;
+    $("suiteDestination").value=currentRoute.destination;
+    $("suiteDestinationEn").value=currentRoute.destinationEn || "";
+    $("suiteDisplayPreview").textContent=`${currentRoute.no}　${currentRoute.destination}${currentRoute.destinationEn?"\n"+currentRoute.destinationEn:""}`;
+    $("suiteCombinedDisplay").textContent=$("suiteDisplayPreview").textContent;
+    $("suiteControllerScreen").textContent=`${currentRoute.no}\n${currentRoute.destination}\nROUTE LOADED`;
+    try {
+      const routeInput=$("routeInput");
+      if(routeInput){routeInput.value=currentRoute.no; if(typeof ctrlBuffer!=="undefined")ctrlBuffer=currentRoute.no;}
+      if(typeof signPages!=="undefined" && signPages[0]){
+        signPages[0].line1=currentRoute.destination;
+        signPages[0].line2=currentRoute.destinationEn || "";
+        if(typeof loadPageToInputs==="function")loadPageToInputs(0);
+        if(typeof renderSign==="function")renderSign(true);
+        if(typeof updateControllerLCD==="function")updateControllerLCD("DEST: "+currentRoute.destination,"ROUTE");
+      }
+    } catch(e){ console.warn("原有電牌同步未能完成",e); }
+    updateAnnouncement();
+  }
+  function loadRoute(id){
+    const r=routes.find(x=>x.id===id); if(!r)return;
+    currentRoute=r;currentStopIndex=0;
+    $("suiteOperator").value=r.operator || "citybus";
+    $("suiteControllerType").value=r.controller || (r.operator==="kmb"?"kmb":"t-head");
+    $("suiteNewRouteNo").value=r.no;$("suiteNewDest").value=r.destination;
+    $("suiteNewDestEn").value=r.destinationEn || "";$("suiteNewStops").value=r.stops.join("\n");
+    syncDisplay();
+    status("已載入路線 "+r.no+"。");
+  }
+  $("suiteSaveRoute").addEventListener("click",()=>{
+    const r=formRoute();if(!r)return;
+    const idx=routes.findIndex(x=>x.no===r.no && x.operator===r.operator);
+    if(idx>=0){r.id=routes[idx].id;routes[idx]=r;}else routes.unshift(r);
+    persist();fillRouteSelect();$("suiteSavedRoutes").value=r.id;loadRoute(r.id);
+    status("路線已儲存。");
+  });
+  $("suiteLoadRoute").addEventListener("click",()=>loadRoute($("suiteSavedRoutes").value));
+  $("suiteDeleteRoute").addEventListener("click",()=>{
+    const id=$("suiteSavedRoutes").value;if(!id)return;
+    if(!confirm("確定刪除這條已儲存路線？"))return;
+    routes=routes.filter(r=>r.id!==id);persist();fillRouteSelect();
+    if(currentRoute && currentRoute.id===id){currentRoute=null;updateAnnouncement();}
+    status("已刪除路線。");
+  });
+  $("suiteClearRouteForm").addEventListener("click",()=>{$("suiteNewRouteNo").value="";$("suiteNewDest").value="";$("suiteNewDestEn").value="";$("suiteNewStops").value="";});
+  $("suiteExportRoutes").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify({format:"hkBusRouteSuite",version:1,routes},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="hk_bus_routes.json";a.click();URL.revokeObjectURL(url);
+  });
+  $("suiteImportRoutes").addEventListener("change",async ev=>{
+    const file=ev.target.files && ev.target.files[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      const incoming=Array.isArray(data)?data:data.routes;
+      if(!Array.isArray(incoming))throw new Error("格式不正確");
+      const valid=incoming.filter(r=>r && safeText(r.no) && safeText(r.destination) && Array.isArray(r.stops) && r.stops.length);
+      if(!valid.length)throw new Error("找不到有效路線");
+      valid.forEach(r=>{r.id=r.id || ("route_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));r.operator=r.operator==="kmb"?"kmb":"citybus";r.stops=r.stops.map(s=>safeText(s)).filter(Boolean);});
+      if(!confirm(`找到 ${valid.length} 條有效路線。匯入並合併到現有路線？`))return;
+      valid.forEach(r=>{const i=routes.findIndex(x=>x.no===r.no && x.operator===r.operator);if(i>=0){r.id=routes[i].id;routes[i]=r;}else routes.unshift(r);});
+      persist();fillRouteSelect();status(`已匯入 ${valid.length} 條路線。`);
+    }catch(err){alert("匯入失敗："+err.message);}finally{ev.target.value="";}
+  });
+  $("suiteApplyDisplay").addEventListener("click",()=>{
+    const no=safeText($("suiteRouteNo").value),dest=safeText($("suiteDestination").value),en=safeText($("suiteDestinationEn").value);
+    if(!no || !dest){alert("請填寫路線編號及中文目的地。");return;}
+    try{
+      $("routeInput").value=no;if(typeof ctrlBuffer!=="undefined")ctrlBuffer=no;
+      if(typeof signPages!=="undefined" && signPages[0]){signPages[0].line1=dest;signPages[0].line2=en;if(typeof loadPageToInputs==="function")loadPageToInputs(0);if(typeof renderSign==="function")renderSign(true);}
+      $("suiteDisplayPreview").textContent=`${no}　${dest}${en?"\n"+en:""}`;
+      $("suiteCombinedDisplay").textContent=$("suiteDisplayPreview").textContent;
+      status("已套用到原有電牌。");
+    }catch(e){alert("同步原有電牌時出現問題，請檢查原電牌編輯器。");}
+  });
+  function moveStop(delta){
+    if(!currentRoute || !currentRoute.stops.length)return;
+    currentStopIndex=Math.max(0,Math.min(currentRoute.stops.length-1,currentStopIndex+delta));
+    updateAnnouncement();
+  }
+  $("suitePrevStop").addEventListener("click",()=>moveStop(-1));
+  $("suiteNextStop").addEventListener("click",()=>moveStop(1));
+  $("suiteRepeatStop").addEventListener("click",updateAnnouncement);
+  $("suiteCombinedPrev").addEventListener("click",()=>moveStop(-1));
+  $("suiteCombinedNext").addEventListener("click",()=>moveStop(1));
+  $("suiteCombinedRepeat").addEventListener("click",updateAnnouncement);
+  $("suiteAutoStart").addEventListener("click",()=>{
+    if(!currentRoute){status("請先載入路線。");return;}
+    const sec=Math.max(2,Math.min(3600,Number($("suiteAutoSeconds").value)||15));
+    if(autoTimer)clearInterval(autoTimer);
+    autoTimer=setInterval(()=>{if(currentStopIndex<currentRoute.stops.length-1)moveStop(1);else{clearInterval(autoTimer);autoTimer=null;status("已到路線終點，自動報站停止。");}},sec*1000);
+    status(`自動報站已開始，每 ${sec} 秒更新一次。`);
+  });
+  $("suiteAutoStop").addEventListener("click",()=>{if(autoTimer)clearInterval(autoTimer);autoTimer=null;status("自動報站已停止。");});
+  $("suiteOperator").addEventListener("change",()=>{if(currentRoute){currentRoute.operator=$("suiteOperator").value;updateAnnouncement();}});
+  $("suiteControllerType").addEventListener("change",()=>{if(currentRoute){currentRoute.controller=$("suiteControllerType").value;updateAnnouncement();}});
+  fillRouteSelect();updateAnnouncement();
+})();
+</script>
+
 </body>
 </html>
