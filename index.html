@@ -1020,6 +1020,7 @@
           <label>系統預設中文字體 (連動中/英/路線數字風格)</label>
           <select id="fontFamilySelect" onchange="clearFontCache(); renderSign();">
             <option value="HANOVER_CTB" selected>Hanover 城巴字體 (CH16粗黑中文 + 高身Super X數字 + 飽滿英文)</option>
+            <option value="HANOVER_CTB_BOLD">Hanover 城巴特粗字體 (加闊筆劃 + 飽滿英數字)</option>
             <option value="HANOVER_KMB">Hanover 九巴字體 (明體襯線中文 + 圓弧緊湊數字 + 窄體英文)</option>
             <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>系統黑體 (蘋方 / 微軟正黑)</option>
             <option value='"Heiti TC", "SimHei", sans-serif'>粗黑體 (Heiti / SimHei)</option>
@@ -1737,6 +1738,7 @@ const HANOVER_CTB_CONDENSED_9X26 = {
 function getHanoverFontVariant() {
   const val = document.getElementById("fontFamilySelect").value;
   if (val === "HANOVER_CTB") return "ctb";
+  if (val === "HANOVER_CTB_BOLD") return "ctbBold";
   if (val === "HANOVER_KMB") return "kmb";
   return null;
 }
@@ -1800,6 +1802,19 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
   }
   if (!base) return null;
 
+  // Correct the Citybus N: continuous diagonal joins both full-height stems,
+  // rather than the short, broken diagonal in the previous bitmap.
+  if ((variant === "ctb" || variant === "ctbBold") && upCh === "N") {
+    base = Array.from({ length: 26 }, (_, y) => {
+      const row = Array(13).fill("0");
+      for (let x = 0; x < 3; x++) row[x] = "1";
+      for (let x = 10; x < 13; x++) row[x] = "1";
+      const dx = Math.round((y / 25) * 8);
+      for (let x = Math.max(0, dx); x < Math.min(13, dx + 3); x++) row[x] = "1";
+      return row.join("");
+    });
+  }
+
   const srcH = base.length;
   const srcW = base[0].length;
   let mat = Array.from({ length: targetH }, () => Array(targetW).fill(0));
@@ -1812,7 +1827,8 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
     }
   }
 
-  mat = applyBitmapWeightMorphology(mat, numWeight);
+  const renderWeight = variant === "ctbBold" ? Math.max(900, numWeight) : numWeight;
+  mat = applyBitmapWeightMorphology(mat, renderWeight);
   hanoverRouteGlyphMemo[memoKey] = mat;
   return mat;
 }
@@ -1917,7 +1933,7 @@ function getEffectiveZhFontFamily(defaultFallback = null) {
     return `"${customLoadedFontName}", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
   }
   const variant = getHanoverFontVariant();
-  if (variant === "ctb") {
+  if (variant === "ctb" || variant === "ctbBold") {
     return '"Noto Sans HK", "Heiti TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
   }
   if (variant === "kmb") {
@@ -1933,23 +1949,14 @@ function getEffectiveEnFontFamily(defaultFallback = '"Arial", "Helvetica Neue", 
     return `"${customLoadedFontName}", ${defaultFallback}`;
   }
   const variant = getHanoverFontVariant();
-  if (variant === "ctb") {
+  if (variant === "ctb" || variant === "ctbBold") {
     return '"Arial", "Helvetica Neue", "Roboto", sans-serif';
   }
-  if (variant === "kmb") {
+  if (variant === "kmb" || isAnyGorbaTech()) {
     return '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
   }
-  // System font selection also controls English and route-number glyphs.
+  // Ordinary/system font options control Chinese, English and route numbers together.
   return document.getElementById("fontFamilySelect").value;
-}
-function getEffectiveEnFontFamily(defaultFallback = '"Arial", "Helvetica Neue", "Roboto", sans-serif') {
-  if (customLoadedFontName && document.getElementById("useCustomFontEnChk").checked) {
-    return `"${customLoadedFontName}", ${defaultFallback}`;
-  }
-  if (isAnyGorbaTech() || getHanoverFontVariant() === "kmb") {
-    return '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
-  }
-  return defaultFallback;
 }
 
 function getFlipSpeedMultiplier() {
@@ -3356,7 +3363,7 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   if (isRouteNum) {
     charW = Math.max(6, Math.round(targetSize * 0.50 * compressWidthFactor));
   } else if (isAscii) {
-    const variantWidthScale = hanoverVariant === "kmb" ? 0.88 : (hanoverVariant === "ctb" ? 1.04 : 1.0);
+    const variantWidthScale = hanoverVariant === "kmb" ? 0.88 : (hanoverVariant === "ctbBold" ? 1.12 : (hanoverVariant === "ctb" ? 1.04 : 1.0));
     charW = char === " "
       ? Math.max(2, Math.floor(targetSize * 0.35))
       : Math.max(4, Math.round(targetSize * enWidthPct * variantWidthScale));
