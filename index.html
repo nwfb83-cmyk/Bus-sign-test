@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 ( 路線記憶體)</title>
+<title>香港巴士電牌模擬器 ( 新字體)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -3527,9 +3527,45 @@ function renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compress
   return out;
 }
 
-function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct) {
+function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 800) {
+  // For small/medium English text (<= 12 dots), use crisp 1-dot-stroke 5x7 LED matrix
+  // so strokes never break or squish into 3px blobs.
+  if (!isRouteNum && targetSize <= 12 && PIXEL_FONT_5X7[ch] !== undefined) {
+    const raw = PIXEL_FONT_5X7[ch];
+    let rows = raw.map(r => r.split("").map(Number));
+    if (effectiveWeight >= 900) {
+      rows = rows.map(r => {
+        const w = r.length;
+        const widened = Array(w + 1).fill(0);
+        for (let x = 0; x < w; x++) {
+          if (r[x]) { widened[x] = 1; widened[x + 1] = 1; }
+        }
+        return widened;
+      });
+    }
+    const srcH = rows.length;
+    const srcW = rows[0].length;
+    if (targetSize <= srcH) {
+      const out = [];
+      for (let y = 0; y < targetSize; y++) {
+        const sy = Math.min(srcH - 1, Math.floor((y * srcH) / targetSize));
+        out.push([...rows[sy]]);
+      }
+      return out;
+    }
+    const hasDescender = /^[gjpqy]$/.test(ch);
+    const baseTop = Math.floor((targetSize - srcH) / 2);
+    const padTop = hasDescender ? Math.min(targetSize - srcH, baseTop + (targetSize >= 10 ? 2 : 1)) : baseTop;
+    const out = Array.from({ length: targetSize }, () => Array(srcW).fill(0));
+    for (let y = 0; y < srcH; y++) {
+      out[padTop + y] = [...rows[y]];
+    }
+    return out;
+  }
+
+  const naturalEnWidth = enWidthPct / 0.68;
   if (/^[a-z]$/.test(ch)) {
-    const lowercase = renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct);
+    const lowercase = renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compressWidthFactor, naturalEnWidth);
     if (lowercase) return lowercase;
   }
   const key = String(ch).toUpperCase();
@@ -3542,7 +3578,7 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   // stretching every glyph to fill the whole line box.
   const glyphHeightRatio = /^[0-9]$/.test(key) ? 0.807 : 0.682;
   const glyphH = Math.max(1, Math.min(targetSize, Math.round(targetSize * glyphHeightRatio)));
-  const widthControl = isRouteNum ? compressWidthFactor : enWidthPct;
+  const widthControl = isRouteNum ? compressWidthFactor : naturalEnWidth;
   const glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl));
   const top = Math.floor((targetSize - glyphH) / 2);
 
@@ -3595,7 +3631,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // This avoids re-rasterising the already dot-matrix OTF through a tiny canvas,
   // which was causing neighbouring dots to merge and strokes to break.
   if (hanoverVariant === "ctb" && isAsciiText(char) && /^[0-9A-Za-z]$/.test(char)) {
-    const traced = renderCitybusHanoverDotGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct);
+    const traced = renderCitybusHanoverDotGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
     if (traced) {
       fontCache[cacheKey] = traced;
       return traced;
