@@ -269,8 +269,22 @@
 
   .char-grid-wrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
   canvas#charEditorCanvas {
-    background: #0d0d0d; border: 1px solid var(--accent); cursor: pointer; image-rendering: pixelated;
+    width: min( min(78vw, 360px), 100% ); height: auto; aspect-ratio: 1 / 1;
+    background: #0d0d0d; border: 2px solid var(--accent); border-radius: 8px;
+    cursor: crosshair; image-rendering: pixelated; touch-action: none;
   }
+  /* 手機版字體編輯器改回上下排列，避免控制區擠在畫布右側 */
+  @media (max-width: 700px) {
+    .char-grid-wrap { flex-direction: column; align-items: stretch; }
+    .char-grid-wrap > canvas#charEditorCanvas {
+      width: min(100%, 360px); max-width: 100%; align-self: center;
+    }
+    .char-grid-wrap > .col { width: 100%; min-width: 0; }
+    .char-grid-wrap .row { flex-wrap: wrap; }
+    .char-grid-wrap .glyph-file-tools { width: 100%; }
+  }
+  .glyph-editor-help { color:#94a3b8; font-size:.78rem; line-height:1.5; margin:5px 0; }
+  .glyph-file-tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #334155; }
   .badge { background: #2b303a; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; color: var(--accent); }
   .notice-pill {
     background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
@@ -794,9 +808,19 @@
         <div style="font-weight:700;color:#fbbf24;margin-bottom:8px;">Hanover 字形比例微調</div>
         <div class="row">
           <div class="col">
-            <label>全部字形高度拉伸：<b id="hanoverGlobalHeightVal">100%</b></label>
-            <input type="range" id="hanoverGlobalHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('globalHeight',this.value)">
+            <label>全部數字高度拉伸：<b id="hanoverNumberHeightVal">100%</b></label>
+            <input type="range" id="hanoverNumberHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('numberHeight',this.value)">
           </div>
+          <div class="col">
+            <label>全部英文字母高度拉伸：<b id="hanoverEnglishHeightVal">100%</b></label>
+            <input type="range" id="hanoverEnglishHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('englishHeight',this.value)">
+          </div>
+          <div class="col">
+            <label>全部中文字高度拉伸：<b id="hanoverChineseHeightVal">100%</b></label>
+            <input type="range" id="hanoverChineseHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('chineseHeight',this.value)">
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
           <div class="col">
             <label>全部字形闊度／壓縮：<b id="hanoverGlobalWidthVal">100%</b></label>
             <input type="range" id="hanoverGlobalWidth" min="50" max="150" value="100" oninput="updateHanoverGlyphControls('globalWidth',this.value)">
@@ -822,7 +846,7 @@
           </div>
           <button type="button" class="secondary" onclick="resetHanoverSingleGlyph()" style="margin-top:6px;">重設所選字形</button>
         </div>
-        <div style="font-size:0.78rem;color:#94a3b8;">整體比例會套用到全部中文字、英文字母及數字；單字設定會額外作用於指定字形。設定會跟隨本機儲存及 JSON 匯出。</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">數字、英文字母及中文字的高度可分開調整；字形闊度及單字設定獨立保留。設定會跟隨本機儲存及 JSON 匯出。</div>
       </div>
     </div>
 
@@ -1249,8 +1273,9 @@
           </div>
           <div class="row">
             <button onclick="extractSystemCharToEditor()">從系統字體抓取</button>
-            <button class="primary" onclick="saveEditedChar()">儲存至字庫</button>
+            <button class="primary" onclick="saveEditedChar()">儲存此字</button>
           </div>
+          <div class="glyph-editor-help">編輯畫布已放大；直接點格仔可開／關像素。選擇字形及尺寸後按「讀取」，修改完成再儲存。</div>
           <div class="helen-editor-toolbar">
             <span style="font-size:0.72rem; color:#38bdf8; font-weight:700;">Helen 編輯器：</span>
             <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,-1)" title="上移1格">▲</button>
@@ -1270,6 +1295,17 @@
             <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[LOOP]')">🔄</button>
             <button type="button" class="helen-mini-btn" onclick="applyEditorMatrixAsSignBitmap()" style="background:#14532d; border-color:#22c55e; color:#dcfce7; margin-left:auto;">📲 套用至電牌畫面</button>
           </div>
+          <div class="glyph-file-tools">
+            <select id="savedGlyphSetSelect" aria-label="已儲存字庫" style="min-width:150px;flex:1;"><option value="">選擇已儲存字庫</option></select>
+            <button type="button" onclick="loadNamedGlyphSet()">載入字庫</button>
+            <button type="button" onclick="saveGlyphSetAsNew()" style="background:#6d28d9;border-color:#a78bfa;color:#fff;">另存為新字庫</button>
+            <button type="button" onclick="exportGlyphSetJSON()" style="background:#1e3a5f;border-color:#38bdf8;color:#fff;">匯出字庫 JSON</button>
+            <button type="button" onclick="restoreDefaultGlyphLibrary()" style="background:#7f1d1d;border-color:#ef4444;color:#fff;">恢復預設字庫</button>
+            <label class="button" style="background:#1e3a5f;padding:6px 10px;border-radius:4px;border:1px solid #38bdf8;cursor:pointer;color:#e0f2fe;font-weight:700;">匯入字庫 JSON<input type="file" accept=".json,application/json" style="display:none;" onchange="importGlyphSetJSON(event)"></label>
+            <button type="button" onclick="exportEditedGlyphPNG()" style="background:#15803d;border-color:#22c55e;color:#fff;">此字 PNG</button>
+            <button type="button" onclick="exportEditedGlyphBMP()" style="background:#0e7490;border-color:#22d3ee;color:#fff;">此字 BMP</button>
+          </div>
+          <div class="glyph-editor-help">JSON 可保存整套字庫並日後重新匯入繼續編輯；PNG／BMP 匯出目前選取的單一字形圖片。原有瀏覽器自動儲存仍然保留。</div>
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
             <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
@@ -2642,6 +2678,9 @@ const builtInGlyphs = {
   "士_16": ["0000000100000000","0000000100000000","0000000100000000","0000000100000000","0111111111111100","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0011111111111000","0000000000000000","0000000000000000","0000000000000000","0000000000000000","0000000000000000"]
 };
 
+// 保留程式內置字庫快照，供使用者明確確認後恢復預設。
+const defaultBuiltInGlyphs = JSON.parse(JSON.stringify(builtInGlyphs));
+
 try {
   const saved = localStorage.getItem("hk_bus_custom_glyphs_v2") || localStorage.getItem("hk_bus_custom_glyphs");
   if (saved) {
@@ -3620,17 +3659,22 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
 // This preserves the traced Hanover contours while allowing global and per-character tuning.
 const hanoverGlyphAdjustments = {};
 let hanoverGlobalGlyphWidth = 100;
-let hanoverGlobalGlyphHeight = 100;
+let hanoverGlobalNumberHeight = 100;
+let hanoverGlobalEnglishHeight = 100;
+let hanoverGlobalChineseHeight = 100;
 try {
   const savedHanoverAdjustments = JSON.parse(localStorage.getItem("citybus_hanover_glyph_adjustments_v1") || "null");
   if (savedHanoverAdjustments && typeof savedHanoverAdjustments === "object") {
     hanoverGlobalGlyphWidth = Math.max(50, Math.min(150, parseInt(savedHanoverAdjustments.globalWidth) || 100));
-    hanoverGlobalGlyphHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.globalHeight) || 100));
+    const legacyHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.globalHeight) || 100));
+    hanoverGlobalNumberHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.numberHeight) || legacyHeight));
+    hanoverGlobalEnglishHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.englishHeight) || legacyHeight));
+    hanoverGlobalChineseHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.chineseHeight) || legacyHeight));
     if (savedHanoverAdjustments.glyphs && typeof savedHanoverAdjustments.glyphs === "object") Object.assign(hanoverGlyphAdjustments, savedHanoverAdjustments.glyphs);
   }
 } catch(e) {}
 function persistHanoverGlyphAdjustments() {
-  try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,globalHeight:hanoverGlobalGlyphHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
+  try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,numberHeight:hanoverGlobalNumberHeight,englishHeight:hanoverGlobalEnglishHeight,chineseHeight:hanoverGlobalChineseHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
 }
 function resizeGlyphMatrix(source, widthPct, heightPct) {
   if (!source || !source.length || !source[0].length) return source;
@@ -3658,14 +3702,25 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   if (!raw || !raw.length || char === ' ' || getHanoverFontVariant() !== "ctb") return raw;
   const key = String(char);
   const local = hanoverGlyphAdjustments[key] || {width:100,height:100};
+  let categoryHeight = 100;
+  if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
+  else if (/^[A-Za-z]$/.test(key)) categoryHeight = hanoverGlobalEnglishHeight;
+  else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
   return resizeGlyphMatrix(raw,
     hanoverGlobalGlyphWidth * (local.width / 100),
-    hanoverGlobalGlyphHeight * (local.height / 100));
+    categoryHeight * (local.height / 100));
 }
 function updateHanoverGlyphControls(which, value) {
   const v = String(value);
   if (which === 'globalWidth') { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(v)||100)); document.getElementById('hanoverGlobalWidthVal').textContent=hanoverGlobalGlyphWidth+'%'; }
-  if (which === 'globalHeight') { hanoverGlobalGlyphHeight = Math.max(50,Math.min(180,parseInt(v)||100)); document.getElementById('hanoverGlobalHeightVal').textContent=hanoverGlobalGlyphHeight+'%'; }
+  if (which === 'numberHeight' || which === 'englishHeight' || which === 'chineseHeight') {
+    const value = Math.max(50,Math.min(180,parseInt(v)||100));
+    if (which === 'numberHeight') hanoverGlobalNumberHeight = value;
+    if (which === 'englishHeight') hanoverGlobalEnglishHeight = value;
+    if (which === 'chineseHeight') hanoverGlobalChineseHeight = value;
+    const prefix = which === 'numberHeight' ? 'hanoverNumberHeight' : which === 'englishHeight' ? 'hanoverEnglishHeight' : 'hanoverChineseHeight';
+    document.getElementById(prefix+'Val').textContent=value+'%';
+  }
   if (which === 'target') { syncHanoverSingleGlyphControls(); return; }
   if (which === 'singleWidth' || which === 'singleHeight') {
     const ch = (document.getElementById('hanoverGlyphTarget').value || '').trim();
@@ -5581,11 +5636,113 @@ function saveEditedChar() {
   renderSign();
 }
 
+function persistGlyphLibrary() {
+  try { localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs)); }
+  catch(e) { alert("瀏覽器儲存空間不足，請先匯出 JSON 備份。"); }
+}
+function restoreDefaultGlyphLibrary() {
+  const ok = confirm(
+    "確定要恢復字體編輯器的預設字庫嗎？\n\n" +
+    "按「確定」：目前正在使用的自訂字形會被預設字形取代。\n" +
+    "按「取消」：不會作出任何改動。\n\n" +
+    "已另存的字庫、巴士路線及其他顯示設定不會被刪除。"
+  );
+  if (!ok) return;
+
+  Object.keys(builtInGlyphs).forEach(k => delete builtInGlyphs[k]);
+  Object.assign(builtInGlyphs, JSON.parse(JSON.stringify(defaultBuiltInGlyphs)));
+  persistGlyphLibrary();
+  clearFontCache();
+  const chInput = document.getElementById("editCharInput");
+  const sizeSelect = document.getElementById("editCharSize");
+  if (chInput && sizeSelect) loadCharToEditor();
+  renderSign();
+  alert("已恢復字體編輯器的預設字庫。");
+}
+
+function saveGlyphSetAsNew() {
+  const name = prompt("請為新字庫命名：", "我的 Hanover 字庫");
+  if (!name || !name.trim()) return;
+  let sets = {};
+  try { sets = JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1") || "{}"); } catch(e) {}
+  sets[name.trim()] = JSON.parse(JSON.stringify(builtInGlyphs));
+  try {
+    localStorage.setItem("hk_bus_named_glyph_sets_v1", JSON.stringify(sets));
+    refreshNamedGlyphSets(name.trim());
+    alert("已另存新字庫「" + name.trim() + "」。字庫保存在此瀏覽器；建議同時匯出 JSON 備份。");
+  } catch(e) { alert("儲存失敗：瀏覽器空間可能不足，請先匯出 JSON。"); }
+}
+function refreshNamedGlyphSets(selectName="") {
+  const select=document.getElementById("savedGlyphSetSelect"); if(!select) return;
+  let sets={}; try{sets=JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1")||"{}");}catch(e){}
+  select.innerHTML='<option value="">選擇已儲存字庫</option>';
+  Object.keys(sets).forEach(name=>{const opt=document.createElement("option");opt.value=name;opt.textContent=name;select.appendChild(opt);});
+  if(selectName && sets[selectName]) select.value=selectName;
+}
+function loadNamedGlyphSet() {
+  const select=document.getElementById("savedGlyphSetSelect"), name=select.value;
+  if(!name) { alert("請先選擇已儲存字庫。"); return; }
+  let sets={}; try{sets=JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1")||"{}");}catch(e){}
+  if(!sets[name] || typeof sets[name]!=="object") { alert("找不到此字庫存檔。"); refreshNamedGlyphSets(); return; }
+  if(!confirm("載入「"+name+"」會取代目前正在使用的字庫，是否繼續？")) return;
+  Object.keys(builtInGlyphs).forEach(k=>delete builtInGlyphs[k]);
+  Object.assign(builtInGlyphs,JSON.parse(JSON.stringify(sets[name])));
+  persistGlyphLibrary(); clearFontCache(); renderSign(); alert("已載入字庫：「"+name+"」。");
+}
+document.addEventListener("DOMContentLoaded",()=>refreshNamedGlyphSets());
+function exportGlyphSetJSON() {
+  const payload = {format:"hk-bus-glyph-library",version:1,exportedAt:new Date().toISOString(),glyphs:builtInGlyphs};
+  const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  triggerBlobDownload(blob,"HKBus_GlyphLibrary_"+new Date().toISOString().slice(0,10)+".json");
+}
+function importGlyphSetJSON(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const incoming = data && data.glyphs && typeof data.glyphs === "object" ? data.glyphs : data;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw new Error("格式不正確");
+      const keys = Object.keys(incoming).filter(k => /_\d+$/.test(k) || !k.includes("_"));
+      if (!keys.length) throw new Error("找不到有效字形資料");
+      const replace = confirm("按「確定」會以匯入字庫取代目前字庫；按「取消」會合併字形（同名字形以匯入版本為準）。");
+      if (replace) Object.keys(builtInGlyphs).forEach(k => delete builtInGlyphs[k]);
+      keys.forEach(k => {
+        const rows = incoming[k];
+        if (Array.isArray(rows) && rows.length && rows.every(r => typeof r === "string" && /^[01]+$/.test(r))) builtInGlyphs[k.includes("_") ? k : `${k}_16`] = rows.slice();
+      });
+      persistGlyphLibrary(); clearFontCache(); renderSign();
+      alert("字庫匯入完成。" + (replace ? "已取代目前字庫。" : "已合併字形。"));
+    } catch(err) { alert("匯入失敗：" + err.message); }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+}
+function makeEditedGlyphCanvas(scale=16) {
+  const c=document.createElement("canvas"); c.width=editorSize*scale; c.height=editorSize*scale;
+  const ctx=c.getContext("2d");
+  // Transparent background for PNG; unset pixels remain transparent.
+  ctx.fillStyle="#ffb000";
+  for(let y=0;y<editorSize;y++) for(let x=0;x<editorSize;x++) if(editorGrid[y][x]) ctx.fillRect(x*scale,y*scale,scale,scale);
+  return c;
+}
+function exportEditedGlyphPNG() {
+  const c=makeEditedGlyphCanvas(24); c.toBlob(blob=>{if(blob) triggerBlobDownload(blob,`glyph_${(document.getElementById("editCharInput").value||"custom")}_${editorSize}px.png`);},"image/png");
+}
+function exportEditedGlyphBMP() {
+  const c=makeEditedGlyphCanvas(1), w=c.width, h=c.height, stride=Math.floor((w*3+3)/4)*4, size=54+stride*h;
+  const data=c.getContext("2d").getImageData(0,0,w,h).data, buf=new ArrayBuffer(size), v=new DataView(buf);
+  v.setUint8(0,66);v.setUint8(1,77);v.setUint32(2,size,true);v.setUint32(10,54,true);v.setUint32(14,40,true);v.setInt32(18,w,true);v.setInt32(22,h,true);v.setUint16(26,1,true);v.setUint16(28,24,true);v.setUint32(34,stride*h,true);
+  let off=54; for(let y=h-1;y>=0;y--){for(let x=0;x<w;x++){const i=(y*w+x)*4;v.setUint8(off++,data[i+2]);v.setUint8(off++,data[i+1]);v.setUint8(off++,data[i]);}while((off-54)%stride!==0)v.setUint8(off++,0);}
+  triggerBlobDownload(new Blob([buf],{type:"image/bmp"}),`glyph_${(document.getElementById("editCharInput").value||"custom")}_${editorSize}px.bmp`);
+}
+
 charCanvas.addEventListener("pointerdown", (e) => {
   const rect = charCanvas.getBoundingClientRect();
-  const cell = 168 / editorSize;
-  const x = Math.floor((e.clientX - rect.left) / cell);
-  const y = Math.floor((e.clientY - rect.top) / cell);
+  const scaleX = 168 / rect.width, scaleY = 168 / rect.height;
+  const x = Math.floor((e.clientX - rect.left) * scaleX / (168 / editorSize));
+  const y = Math.floor((e.clientY - rect.top) * scaleY / (168 / editorSize));
   if (x >= 0 && x < editorSize && y >= 0 && y < editorSize) {
     editorGrid[y][x] = editorGrid[y][x] ? 0 : 1;
     drawEditorGrid();
@@ -5607,7 +5764,7 @@ function saveProjectJSON() {
     suffixHeight: document.getElementById("suffixHeightSlider").value,
     routeCompressRule: document.getElementById("routeCompressRule").value,
     routeWidthSlider: document.getElementById("routeWidthSlider").value,
-    hanoverGlobalGlyphWidth, hanoverGlobalGlyphHeight, hanoverGlyphAdjustments,
+    hanoverGlobalGlyphWidth, hanoverGlobalNumberHeight, hanoverGlobalEnglishHeight, hanoverGlobalChineseHeight, hanoverGlyphAdjustments,
     flipSpeedSlider: document.getElementById("flipSpeedSlider").value,
     blindLogo: document.getElementById("blindLogoInput").value,
     blindTheme: document.getElementById("blindThemeSelect").value,
@@ -5698,7 +5855,14 @@ function loadProjectJSON(e) {
         if (spacingNumber) spacingNumber.value = data.routeWidthSlider;
       }
       if (data.hanoverGlobalGlyphWidth) { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(data.hanoverGlobalGlyphWidth)||100)); document.getElementById("hanoverGlobalWidth").value=hanoverGlobalGlyphWidth; document.getElementById("hanoverGlobalWidthVal").textContent=hanoverGlobalGlyphWidth+"%"; }
-      if (data.hanoverGlobalGlyphHeight) { hanoverGlobalGlyphHeight = Math.max(50,Math.min(180,parseInt(data.hanoverGlobalGlyphHeight)||100)); document.getElementById("hanoverGlobalHeight").value=hanoverGlobalGlyphHeight; document.getElementById("hanoverGlobalHeightVal").textContent=hanoverGlobalGlyphHeight+"%"; }
+      const legacyHeight = Math.max(50,Math.min(180,parseInt(data.hanoverGlobalGlyphHeight)||100));
+      for (const [field,id,label] of [["hanoverGlobalNumberHeight","hanoverNumberHeight","hanoverNumberHeightVal"],["hanoverGlobalEnglishHeight","hanoverEnglishHeight","hanoverEnglishHeightVal"],["hanoverGlobalChineseHeight","hanoverChineseHeight","hanoverChineseHeightVal"]]) {
+        const value = Math.max(50,Math.min(180,parseInt(data[field]) || legacyHeight));
+        if (field === "hanoverGlobalNumberHeight") hanoverGlobalNumberHeight=value;
+        else if (field === "hanoverGlobalEnglishHeight") hanoverGlobalEnglishHeight=value;
+        else hanoverGlobalChineseHeight=value;
+        document.getElementById(id).value=value; document.getElementById(label).textContent=value+"%";
+      }
       if (data.hanoverGlyphAdjustments && typeof data.hanoverGlyphAdjustments === "object") Object.assign(hanoverGlyphAdjustments, data.hanoverGlyphAdjustments);
       if (data.flipSpeedSlider) {
         document.getElementById("flipSpeedSlider").value = data.flipSpeedSlider;
