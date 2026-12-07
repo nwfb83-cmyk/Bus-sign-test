@@ -768,16 +768,20 @@
         <div class="col">
           <label>路線號碼壓縮規則</label>
           <select id="routeCompressRule" onchange="clearFontCache(); renderSign();">
-            <option value="off">永不壓縮 (一律標準飽滿闊度)</option>
-            <option value="always">強制壓縮 (1位至4位以上一律收窄)</option>
+            <option value="off">原闊度（不收窄）</option>
+            <option value="always" selected>所有路線號碼收窄</option>
             <option value="len2">2位或以上壓縮 (如 1A / 42 / 101)</option>
             <option value="len3">3位或以上壓縮 (如 101 / 681 / 968)</option>
-            <option value="len4" selected>4位或以上壓縮 (城巴 970X / 962X / 111P)</option>
+            <option value="len4">4位或以上收窄 (城巴 970X / 962X / 111P)</option>
           </select>
         </div>
         <div class="col">
-          <label>路線號碼壓縮闊度 (50%最窄 — 100%標準): <span id="routeWidthVal">74%</span></label>
-          <input type="range" id="routeWidthSlider" min="50" max="100" value="74" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; clearFontCache(); renderSign();">
+          <label>路線字形闊度收窄：<span id="routeWidthVal">85%</span></label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="range" id="routeWidthSlider" min="50" max="100" value="85" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; document.getElementById('routeSpacingNumber').value=this.value; clearFontCache(); renderSign();" style="flex:1;">
+            <input type="number" id="routeSpacingNumber" min="50" max="100" step="1" value="85" aria-label="路線字形闊度百分比" oninput="setRouteSpacingNumber(this.value)" style="width:76px;padding:7px;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
+          </div>
+          <small style="color:#94a3b8;">100% = 原本闊度；85% = 輕微收窄；50% = 明顯收窄。只調整字形左右闊度，字與字之間保留原有空位。</small>
         </div>
       </div>
       <div class="row" style="margin-top:8px;">
@@ -3702,6 +3706,40 @@ function measureTextWidth(text, size, isRouteNum = false, compressWidthFactor = 
   return totalW;
 }
 
+function setRouteSpacingNumber(value) {
+  const n = Math.max(50, Math.min(100, parseInt(value, 10) || 100));
+  const slider = document.getElementById("routeWidthSlider");
+  const number = document.getElementById("routeSpacingNumber");
+  slider.value = n;
+  number.value = n;
+  document.getElementById("routeWidthVal").textContent = n + "%";
+  clearFontCache();
+  renderSign();
+}
+
+// Give naturally narrow Hanover glyphs (especially 1 and I) a proper character cell.
+// Blank side-bearing is added around the original bitmap; the actual strokes are untouched.
+function addHanoverNarrowGlyphSideBearing(bitmap, char, lineHeight) {
+  if (!bitmap || !bitmap.length || !bitmap[0]) return bitmap;
+  const width = bitmap[0].length;
+  const targetCellWidth = Math.max(width, Math.round(lineHeight * 0.28));
+  if (width >= targetCellWidth) return bitmap;
+  const left = Math.floor((targetCellWidth - width) / 2);
+  const out = Array.from({length: bitmap.length}, () => Array(targetCellWidth).fill(0));
+  for (let y = 0; y < bitmap.length; y++) {
+    for (let x = 0; x < width; x++) out[y][left + x] = bitmap[y][x] ? 1 : 0;
+  }
+  return out;
+}
+
+function getHanoverRoutePairGap(leftGlyph, rightGlyph, lineHeight, spacingFactor) {
+  const baseGap = Math.max(1, Math.round(lineHeight * 0.08 * spacingFactor));
+  const narrowLeft = leftGlyph && leftGlyph.isNarrow ? 1 : 0;
+  const narrowRight = rightGlyph && rightGlyph.isNarrow ? 1 : 0;
+  // Narrow characters get extra breathing room instead of being crowded by neighbours.
+  return baseGap + Math.max(narrowLeft, narrowRight);
+}
+
 function buildRouteBitmap(routeStr, mainHeight, compressFactor) {
   if (!routeStr) return { bitmap: [], width: 0, height: mainHeight };
   const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
@@ -5656,6 +5694,8 @@ function loadProjectJSON(e) {
       if (data.routeWidthSlider) {
         document.getElementById("routeWidthSlider").value = data.routeWidthSlider;
         document.getElementById("routeWidthVal").innerText = data.routeWidthSlider + "%";
+        const spacingNumber = document.getElementById("routeSpacingNumber");
+        if (spacingNumber) spacingNumber.value = data.routeWidthSlider;
       }
       if (data.hanoverGlobalGlyphWidth) { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(data.hanoverGlobalGlyphWidth)||100)); document.getElementById("hanoverGlobalWidth").value=hanoverGlobalGlyphWidth; document.getElementById("hanoverGlobalWidthVal").textContent=hanoverGlobalGlyphWidth+"%"; }
       if (data.hanoverGlobalGlyphHeight) { hanoverGlobalGlyphHeight = Math.max(50,Math.min(180,parseInt(data.hanoverGlobalGlyphHeight)||100)); document.getElementById("hanoverGlobalHeight").value=hanoverGlobalGlyphHeight; document.getElementById("hanoverGlobalHeightVal").textContent=hanoverGlobalGlyphHeight+"%"; }
