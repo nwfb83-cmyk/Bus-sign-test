@@ -660,7 +660,7 @@
           <button type="button" class="sym-btn" onclick="insertBusSymbol('[NIGHT]')" title="通宵線月亮">🌙 通宵</button>
           <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARR_L]')" title="城巴箭咀">⬅ 箭咀</button>
           <button type="button" class="sym-btn" onclick="insertBusSymbol('[LRT]')" title="鐵路/輕鐵圓標">⊖ 鐵路</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARCH]')" title="九廣鐵路標誌">🚆 九鐵</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARCH]')" title="九鐵 / 九巴標誌">🚆 九鐵(九巴)</button>
           <button type="button" class="sym-btn" onclick="insertBusSymbol('[SOCCER]')" title="大球場/足球">⚽ 球場</button>
         </div>
 
@@ -4321,8 +4321,9 @@ function renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compress
   const capRows = 11;
   const descRows = 2;
   const srcW = source[0].length;
-  const capH = Math.max(1, Math.min(targetSize, Math.round(targetSize * 0.682)));
-  const top = Math.floor((targetSize - capH) / 2);
+  const capRatio = (targetSize >= 9 && targetSize <= 12) ? 0.78 : 0.682;
+  const capH = Math.max(1, Math.min(targetSize, Math.round(targetSize * capRatio)));
+  const top = (targetSize >= 9 && targetSize <= 12) ? 0 : Math.floor((targetSize - capH) / 2);
   const availBottom = Math.max(0, targetSize - (top + capH));
   const descH = Math.min(availBottom, Math.max(availBottom > 0 ? 1 : 0, Math.round(capH * (descRows / capRows))));
   const widthControl = isRouteNum ? compressWidthFactor : enWidthPct;
@@ -4349,7 +4350,7 @@ function renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compress
 function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 800) {
   // For small/medium English text (<= 12 dots), use crisp 1-dot-stroke 5x7 LED matrix
   // so strokes never break or squish into 3px blobs.
-  if (!isRouteNum && targetSize <= 12 && PIXEL_FONT_5X7[ch] !== undefined) {
+  if (!isRouteNum && targetSize <= 8 && PIXEL_FONT_5X7[ch] !== undefined) {
     const raw = PIXEL_FONT_5X7[ch];
     let rows = raw.map(r => r.split("").map(Number));
     if (effectiveWeight >= 900) {
@@ -4395,12 +4396,12 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   const srcW = source[0].length;
   // Match the original OTF's cap-height / numeral-height metrics rather than
   // stretching every glyph to fill the whole line box.
-  const glyphHeightRatio = isRouteNum ? 0.92 : (/^[0-9]$/.test(key) ? 0.807 : 0.682);
+  const glyphHeightRatio = isRouteNum ? 0.92 : (/^[0-9]$/.test(key) ? 0.807 : ((targetSize >= 9 && targetSize <= 12) ? 0.78 : 0.682));
   const glyphH = Math.max(1, Math.min(targetSize, Math.round(targetSize * glyphHeightRatio)));
   const widthControl = isRouteNum ? compressWidthFactor : naturalEnWidth;
   let glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl));
   if ((key === "M" || key === "W") && glyphH >= 9) glyphW = Math.max(8, glyphW);
-  const top = Math.floor((targetSize - glyphH) / 2);
+  const top = (!isRouteNum && targetSize >= 9 && targetSize <= 12) ? 0 : Math.floor((targetSize - glyphH) / 2);
 
   const out = Array.from({ length: targetSize }, () => Array(glyphW).fill(0));
   for (let y = 0; y < glyphH; y++) {
