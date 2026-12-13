@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 ( 路線記憶體)</title>
+<title>香港巴士電牌模擬器 V30 ( 路線記憶體)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -677,6 +677,31 @@
 
         <div class="row" style="background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
           <div class="col">
+            <label style="color:#38bdf8;font-weight:700;">本頁字體（每頁獨立）</label>
+            <select id="pageFontVariantSelect" onchange="saveCurrentPageFontSettings()">
+              <option value="global">跟隨全域字體</option>
+              <option value="kmb">九巴 Hanover</option>
+              <option value="ctb_bold">城巴英文粗體</option>
+              <option value="ctb_thin">城巴英文幼體</option>
+            </select>
+          </div>
+          <div class="col">
+            <label style="color:#38bdf8;font-weight:700;">本頁路線號碼高度（LED 格）</label>
+            <select id="pageRouteNumSizeSelect" onchange="saveCurrentPageFontSettings()">
+              <option value="global">跟隨自動高度</option>
+              <option value="10">10 格</option><option value="12">12 格</option><option value="14">14 格</option>
+              <option value="16">16 格</option><option value="18">18 格</option><option value="20">20 格</option>
+              <option value="22">22 格</option><option value="24">24 格</option><option value="26">26 格</option><option value="28">28 格</option>
+            </select>
+          </div>
+          <div class="col">
+            <label style="color:#38bdf8;font-weight:700;">本頁路線號碼粗幼</label>
+            <input type="number" id="pageRouteNumWeightInput" min="100" max="900" step="50" placeholder="跟隨全域" oninput="saveCurrentPageFontSettings()">
+          </div>
+        </div>
+
+        <div class="row" style="background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
+          <div class="col">
             <label style="color:#38bdf8; font-weight:700;">✒️ 本頁中文粗幼 (每頁獨立可調)</label>
             <div class="row" style="gap:4px;">
               <select id="pageZhWeightSelect" style="flex:1;" onchange="onPageWeightSelectChange('zh')">
@@ -684,7 +709,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="700">標準粗體 (700)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體 (300)</option>
+                <option value="300">幼體（城巴新幼體）(300)</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="pageZhWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('zh')">
@@ -698,7 +723,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="800">標準粗體 (800)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體 (300)</option>
+                <option value="300">城巴幼體英文（獨立字體）(300)</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="pageEnWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('en')">
@@ -924,8 +949,10 @@
         </div>
         <div class="row" style="margin-top:8px;">
           <div class="col">
-            <label>全部字形闊度／壓縮：<b id="hanoverGlobalWidthVal">100%</b></label>
+            <label>全部字形闊度／壓縮（包括九巴數字）：<b id="hanoverGlobalWidthVal">100%</b></label>
             <input type="range" id="hanoverGlobalWidth" min="50" max="150" value="100" oninput="updateHanoverGlyphControls('globalWidth',this.value)">
+          </div>
+          <div class="col">
           </div>
         </div>
         <div style="border-top:1px solid #334155;margin:10px 0;padding-top:10px;">
@@ -948,7 +975,7 @@
           </div>
           <button type="button" class="secondary" onclick="resetHanoverSingleGlyph()" style="margin-top:6px;">重設所選字形</button>
         </div>
-        <div style="font-size:0.78rem;color:#94a3b8;">數字、英文字母及中文字的高度可分開調整；字形闊度及單字設定獨立保留。設定會跟隨本機儲存及 JSON 匯出。</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">城巴及九巴字形闊度可調；九巴路線數字亦支援全域及單字收窄／加闊。單字設定獨立保留。設定會跟隨本機儲存及 JSON 匯出。</div>
       </div>
     </div>
 
@@ -2702,8 +2729,11 @@ const HANOVER_CTB_CONDENSED_9X26 = {
   "S": ["001111100","011111110","111000111","110000011","110000000","110000000","111000000","011110000","001111100","000011110","000000111","000000011","000000011","000000011","000000011","000000011","000000011","000000011","000000011","000000011","110000011","110000011","111000111","011111110","001111100","000111000"]
 };
 
+let pageFontVariantOverride = null;
 function getHanoverFontVariant() {
-  const val = document.getElementById("fontFamilySelect").value;
+  const val = pageFontVariantOverride || document.getElementById("fontFamilySelect").value;
+  if (val === "kmb") return "kmb";
+  if (val === "ctb_bold" || val === "ctb_thin") return "ctb";
   if (val === "HANOVER_CTB") return "ctb";
   if (val === "HANOVER_KMB" || val === "REAL_KMB") return "kmb";
   return null;
@@ -2756,7 +2786,7 @@ function applyBitmapWeightMorphology(mat, weight) {
 function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb") {
   const upCh = ch.toUpperCase();
   const isCondensed = (targetW <= Math.round(targetH * 0.40));
-  const memoKey = `${variant}_v5_${isCondensed ? "cond" : "std"}_${upCh}_${targetW}x${targetH}_${numWeight}`;
+  const memoKey = `${variant}_v6_${isCondensed ? "cond" : "std"}_${upCh}_${targetW}x${targetH}_${numWeight}`;
   if (hanoverRouteGlyphMemo[memoKey]) return hanoverRouteGlyphMemo[memoKey];
 
   let base = null;
@@ -2783,6 +2813,85 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
   mat = applyBitmapWeightMorphology(mat, numWeight);
   hanoverRouteGlyphMemo[memoKey] = mat;
   return mat;
+}
+
+// KMB lettering: rasterise a condensed humanist sans face to the LED grid.
+// This avoids the rigid 5x7 block alphabet while retaining a crisp binary bitmap.
+const KMB_TYPEFACE_CACHE = new Map();
+function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = false, widthFactor = 1) {
+  if (!/^[A-Za-z0-9]$/.test(char) || !targetSize) return null;
+  const cacheKey = `${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
+  if (KMB_TYPEFACE_CACHE.has(cacheKey)) return KMB_TYPEFACE_CACHE.get(cacheKey);
+  const canvas = document.createElement('canvas');
+  canvas.width = 640; canvas.height = 420;
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  if (!ctx) return null;
+  const px = 300;
+  const family = 'Arial Narrow, Roboto Condensed, Helvetica Neue, Arial, sans-serif';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.font = `${weight >= 700 ? 700 : 500} ${px}px ${family}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#fff';
+  const m = ctx.measureText(char);
+  if (!m.width) return null;
+  const x = 40 + Math.max(0,m.actualBoundingBoxLeft || 0);
+  const baseline = 330;
+  ctx.fillText(char,x,baseline);
+  // Slightly soften the raster contour before sampling; final cells remain binary.
+  const img = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
+  for(let y=0;y<canvas.height;y++) for(let xx=0;xx<canvas.width;xx++) {
+    if(img[(y*canvas.width+xx)*4+3] > 20) { minX=Math.min(minX,xx);maxX=Math.max(maxX,xx);minY=Math.min(minY,y);maxY=Math.max(maxY,y); }
+  }
+  if(maxX<minX || maxY<minY) return null;
+  const srcW=maxX-minX+1, srcH=maxY-minY+1;
+  const dstH=Math.max(1,Math.round(targetSize*(isRouteNum?0.94:0.88)));
+  const naturalRatio=srcW/srcH;
+  const dstW=Math.max(2,Math.round(naturalRatio*dstH*(isRouteNum?0.90:1.0)*widthFactor));
+  const out=Array.from({length:targetSize},()=>Array(dstW).fill(0));
+  const top=Math.floor((targetSize-dstH)/2);
+  for(let gy=0;gy<dstH;gy++) for(let gx=0;gx<dstW;gx++) {
+    const sx0=minX+gx*srcW/dstW, sx1=minX+(gx+1)*srcW/dstW;
+    const sy0=minY+gy*srcH/dstH, sy1=minY+(gy+1)*srcH/dstH;
+    let sum=0,area=0;
+    for(let sy=Math.floor(sy0);sy<Math.ceil(sy1);sy++) for(let sx=Math.floor(sx0);sx<Math.ceil(sx1);sx++) {
+      if(sx<minX||sx>maxX||sy<minY||sy>maxY) continue;
+      const a=Math.max(0,Math.min(sx1,sx+1)-Math.max(sx0,sx));
+      const b=Math.max(0,Math.min(sy1,sy+1)-Math.max(sy0,sy));
+      const w=a*b; sum+=(img[(sy*canvas.width+sx)*4+3]/255)*w; area+=w;
+    }
+    out[top+gy][gx]=(area && sum/area >= 0.24)?1:0;
+  }
+  KMB_TYPEFACE_CACHE.set(cacheKey,out);
+  return out;
+}
+
+function getKmbLatinBitmap(char, targetSize, weight = 500) {
+  const key = String(char || "").toUpperCase();
+  const raw = PIXEL_FONT_5X7[key];
+  if (!raw || !targetSize) return null;
+  let src = raw.map(row => row.split("").map(Number));
+  // KMB thin lettering uses the original 5x7 cells; bold lettering expands
+  // each lit cell by one neighbour without changing the glyph's identity.
+  if (weight >= 700) {
+    src = src.map(row => {
+      const out = Array(row.length + 1).fill(0);
+      for (let x = 0; x < row.length; x++) if (row[x]) { out[x] = 1; out[x + 1] = 1; }
+      return out;
+    });
+  }
+  const srcH = src.length, srcW = src[0].length;
+  const dstH = Math.max(1, Math.round(targetSize));
+  const dstW = Math.max(1, Math.round(srcW * dstH / srcH));
+  const out = Array.from({length: dstH}, () => Array(dstW).fill(0));
+  for (let y = 0; y < dstH; y++) {
+    const sy = Math.min(srcH - 1, Math.floor((y + 0.5) * srcH / dstH));
+    for (let x = 0; x < dstW; x++) {
+      const sx = Math.min(srcW - 1, Math.floor((x + 0.5) * srcW / dstW));
+      out[y][x] = src[sy][sx];
+    }
+  }
+  return out;
 }
 
 function getPixelFont5x7Bitmap(char, targetSize, enWeight, variant = "ctb") {
@@ -3496,6 +3605,9 @@ let signPages = [
     en2Size: "auto",
     zhWeight: "global",
     enWeight: "global",
+    fontVariant: "global",
+    routeNumSize: "global",
+    routeNumWeight: "",
     imageObj: null,
     imageBitmap: null,
     imgDataUrl: null,
@@ -3920,6 +4032,9 @@ function loadPageToInputs(idx) {
   document.getElementById("pageZhSizeSelect").value = p.zhSize || "global";
   document.getElementById("pageEnSizeSelect").value = p.enSize || "global";
   document.getElementById("pageEn2SizeSelect").value = p.en2Size || "auto";
+  document.getElementById("pageFontVariantSelect").value = p.fontVariant || "global";
+  document.getElementById("pageRouteNumSizeSelect").value = p.routeNumSize || "global";
+  document.getElementById("pageRouteNumWeightInput").value = p.routeNumWeight || "";
 
   const zhW = p.zhWeight !== undefined ? p.zhWeight : "global";
   const enW = p.enWeight !== undefined ? p.enWeight : "global";
@@ -3955,6 +4070,17 @@ function loadPageToInputs(idx) {
   document.getElementById("imgInvertChk").checked = !!p.imgInvert;
   document.getElementById("imgHideTextChk").checked = !!p.imgHideText;
   document.getElementById("imgScrollChk").checked = p.imgScroll !== false;
+}
+
+function saveCurrentPageFontSettings() {
+  const p = signPages[activePageIdx];
+  if (!p) return;
+  p.fontVariant = document.getElementById("pageFontVariantSelect").value || "global";
+  p.routeNumSize = document.getElementById("pageRouteNumSizeSelect").value || "global";
+  const w = document.getElementById("pageRouteNumWeightInput").value.trim();
+  p.routeNumWeight = w === "" ? "" : Math.max(100, Math.min(900, parseInt(w) || 800));
+  clearFontCache();
+  renderSign();
 }
 
 function saveCurrentPageFields() {
@@ -3997,6 +4123,9 @@ function addNewPage() {
     en2Size: cur.en2Size || "auto",
     zhWeight: cur.zhWeight || "global",
     enWeight: cur.enWeight || "global",
+    fontVariant: cur.fontVariant || "global",
+    routeNumSize: cur.routeNumSize || "global",
+    routeNumWeight: cur.routeNumWeight || "",
     imageObj: null,
     imageBitmap: null,
     imgDataUrl: null,
@@ -4519,20 +4648,23 @@ function renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compress
 // This avoids hand-drawn 5x7 substitutions that can make B/X and other
 // letters turn into different characters at common 10-16 cell heights.
 const CITYBUS_HANOVER_OTF_CANVAS_CACHE = new Map();
-function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct) {
+function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 700) {
   // This path is English letters only. Numeric glyphs deliberately remain on
   // the original numeric renderer and are never routed through this function.
   if (!/^[A-Za-z]$/.test(ch) || targetSize === 24) return null;
-  const cacheKey = `otf_v6_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
+  const forcedFace = pageFontVariantOverride;
+  const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight >= 650);
+  const familyKey = useBoldFace ? "bold" : "thin";
+  const cacheKey = `otf_v7_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
   if (CITYBUS_HANOVER_OTF_CANVAS_CACHE.has(cacheKey)) {
     return CITYBUS_HANOVER_OTF_CANVAS_CACHE.get(cacheKey);
   }
 
-  // Use a clean, condensed bold Latin face for Citybus destination letters.
-  // The old decorative Hanover OTF loses distinguishing strokes when reduced
-  // to small LED cells (for example P can read like O). Keep route digits on
-  // their original renderer and use this font only for A-Z/a-z.
-  if (document.fonts && !document.fonts.check('700 288px "Citybus_Clear_English"')) return null;
+  // Citybus uses two distinct English weights: the original Hanover face for
+  // thin lettering and the clear condensed face for bold lettering.
+  const family = useBoldFace ? "Citybus_Clear_English" : "Citybus_Hanover";
+  const cssWeight = family === "Citybus_Clear_English" ? 700 : 400;
+  if (document.fonts && !document.fonts.check(`${cssWeight} 288px "${family}"`)) return null;
 
   const fontCanvas = document.createElement("canvas");
   fontCanvas.width = 768;
@@ -4542,7 +4674,7 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
 
   const fontPx = 288;
   fctx.clearRect(0, 0, fontCanvas.width, fontCanvas.height);
-  fctx.font = `700 ${fontPx}px "Citybus_Clear_English"`;
+  fctx.font = `${cssWeight} ${fontPx}px "${family}"`;
   fctx.textBaseline = "alphabetic";
   fctx.fillStyle = "#fff";
   const metrics = fctx.measureText(ch);
@@ -4550,6 +4682,8 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   const x = 40 + Math.max(0, metrics.actualBoundingBoxLeft || 0);
   const baseline = 360;
   fctx.fillText(ch, x, baseline);
+  // Thin Citybus English uses the separate original Citybus_Hanover regular face.
+  // Do not erode the outline: destructive thinning can break strokes into gaps.
 
   const image = fctx.getImageData(0, 0, fontCanvas.width, fontCanvas.height);
   const data = image.data;
@@ -4611,7 +4745,7 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   // 24-cell signs retain the original OTF rendering. Other practical sizes use
   // an optically corrected LED alphabet so narrow counters and diagonals survive.
   if (/^[A-Za-z]$/.test(ch) && targetSize !== 24) {
-    const originalOTF = renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct);
+    const originalOTF = renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
     if (originalOTF) return originalOTF;
   }
   const key = String(ch).toUpperCase();
@@ -4662,8 +4796,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // KMB-only: render ordinary 0-9 with the dedicated Hanover KMB numeral design.
   // Citybus numeric glyph rendering remains untouched.
   if (hanoverVariant === "kmb" && /^[0-9]$/.test(char)) {
-    const kmbWidth = Math.max(2, Math.round(targetSize * 0.48));
-    const kmbNumeral = renderHanoverRouteGlyph(char, kmbWidth, Math.max(1, targetSize), customWeight ?? getGlobalFontWeight("num"), "kmb");
+    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, customWeight ?? getGlobalFontWeight("num"), true, compressWidthFactor);
     if (kmbNumeral) return kmbNumeral;
   }
 
@@ -4697,10 +4830,18 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   const cacheKey = `${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
+  // KMB English: use a real 5x7 LED-cell alphabet at every requested size.
+  // Nearest-cell scaling keeps the same glyph topology and prevents anti-alias
+  // thresholding from dropping isolated dots in narrow letters.
+  if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
+    const kmbBitmap = renderKmbTypefaceGlyph(char, targetSize, effectiveWeight, false, enWidthPct / 0.68);
+    if (kmbBitmap) { fontCache[cacheKey] = kmbBitmap; return kmbBitmap; }
+  }
+
   // Citybus English only: render A–Z/a–z directly from the supplied OTF.
   // Keep this separate from numbers so the existing 0–9 renderer is untouched.
   if (hanoverVariant === "ctb" && /^[A-Za-z]$/.test(char)) {
-    const englishGlyph = renderCitybusHanoverOTFGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct);
+    const englishGlyph = renderCitybusHanoverOTFGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
     if (englishGlyph) {
       fontCache[cacheKey] = englishGlyph;
       return englishGlyph;
@@ -4887,9 +5028,15 @@ function resizeGlyphMatrix(source, widthPct, heightPct) {
 }
 function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
   const raw = getCharBitmapRaw(char, targetSize, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
-  if (!raw || !raw.length || char === ' ' || getHanoverFontVariant() !== "ctb") return raw;
+  const variant = getHanoverFontVariant();
+  if (!raw || !raw.length || char === ' ' || !variant) return raw;
   const key = String(char);
   const local = hanoverGlyphAdjustments[key] || {width:100,height:100};
+  // KMB route numerals use the shared route-width compression control.
+  if (variant === "kmb" && /^[0-9]$/.test(key)) {
+    return resizeGlyphMatrix(raw, hanoverGlobalGlyphWidth * (local.width / 100), 100);
+  }
+  if (variant !== "ctb") return raw;
   let categoryHeight = 100;
   if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
   else if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
@@ -4985,11 +5132,11 @@ function getHanoverRoutePairGap(leftGlyph, rightGlyph, lineHeight, spacingFactor
   return baseGap + Math.max(narrowLeft, narrowRight);
 }
 
-function buildRouteBitmap(routeStr, mainHeight, compressFactor) {
+function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight = null) {
   if (!routeStr) return { bitmap: [], width: 0, height: mainHeight };
   const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
   const suffixRatio = parseInt(document.getElementById("suffixHeightSlider").value) / 100;
-  const numWeight = getGlobalFontWeight("num");
+  const numWeight = routeNumWeight !== null && routeNumWeight !== "" ? Math.max(100, Math.min(900, parseInt(routeNumWeight) || 800)) : getGlobalFontWeight("num");
 
   const chars = [...routeStr];
   const lastChar = chars[chars.length - 1];
@@ -5096,6 +5243,7 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
   const W = overrideDimensions ? overrideDimensions.w : signWidth;
   const pIdx = overridePageIdx !== null ? overridePageIdx : activePageIdx;
   const page = signPages[pIdx] || signPages[0];
+  pageFontVariantOverride = page.fontVariant && page.fontVariant !== "global" ? page.fontVariant : null;
   const baseH = overrideDimensions ? overrideDimensions.h : signHeight;
   let H = baseH;
   // Keep the physical sign dimensions fixed. Text rows may overlap or be clipped;
@@ -5129,13 +5277,14 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
     routeTopH = rtSel === "auto" ? Math.max(5, Math.min(8, Math.floor(H * 0.24))) : parseInt(rtSel);
   }
 
-  const routeH = isSmallSign
+  const autoRouteH = isSmallSign
     ? Math.max(10, H - 2)
     : (hasRouteTop
         ? Math.max(12, H - routeTopH - 3)
         : Math.max(12, Math.min(H - 2, Math.round(H * 0.84))));
+  const routeH = page.routeNumSize && page.routeNumSize !== "global" ? Math.max(1, Math.min(H, parseInt(page.routeNumSize) || autoRouteH)) : autoRouteH;
 
-  let routeObj = buildRouteBitmap(routeText, routeH, compressFactor);
+  let routeObj = buildRouteBitmap(routeText, routeH, compressFactor, page.routeNumWeight);
   // A narrow sign with three text rows needs room for the destination text.
   // Keep the route number visible, but constrain its column instead of letting it crowd out line 3.
   const hasThirdLine = !!((page.line3 || "").trim());
@@ -6417,6 +6566,9 @@ function normalizeLegacyRouteEntry(raw) {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      fontVariant: p.fontVariant || "global",
+      routeNumSize: p.routeNumSize || "global",
+      routeNumWeight: p.routeNumWeight || "",
       imgDataUrl: p.imgDataUrl || null,
       imgHeight: p.imgHeight || 20,
       imgThresh: p.imgThresh || 180,
@@ -6512,6 +6664,9 @@ function saveCurrentRouteToMemory() {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      fontVariant: p.fontVariant || "global",
+      routeNumSize: p.routeNumSize || "global",
+      routeNumWeight: p.routeNumWeight || "",
       imgDataUrl: p.imgDataUrl || null,
       imgHeight: p.imgHeight || 20,
       imgThresh: p.imgThresh || 180,
@@ -7086,6 +7241,9 @@ function saveProjectJSON() {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      fontVariant: p.fontVariant || "global",
+      routeNumSize: p.routeNumSize || "global",
+      routeNumWeight: p.routeNumWeight || "",
       imgDataUrl: p.imgDataUrl,
       imgHeight: p.imgHeight,
       imgThresh: p.imgThresh,
@@ -7221,6 +7379,9 @@ function loadProjectJSON(e) {
             en2Size: p.en2Size || "auto",
             zhWeight: p.zhWeight || "global",
             enWeight: p.enWeight || "global",
+            fontVariant: p.fontVariant || "global",
+            routeNumSize: p.routeNumSize || "global",
+            routeNumWeight: p.routeNumWeight || "",
             imageObj: null,
             imageBitmap: null,
             imgDataUrl: p.imgDataUrl || null,
@@ -8042,7 +8203,10 @@ updateControllerLCD("DEST: 筲箕灣", "READY");
 <script id="citybus-hanover-font-ready">
 window.addEventListener("load", function () {
   if (!document.fonts || typeof renderSign !== "function") return;
-  document.fonts.load('700 288px "Citybus_Clear_English"').then(function () {
+  Promise.all([
+    document.fonts.load('700 288px "Citybus_Clear_English"'),
+    document.fonts.load('400 288px "Citybus_Hanover"')
+  ]).then(function () {
     CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
     clearFontCache();
     renderSign(false);
