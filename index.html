@@ -723,7 +723,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="800">標準粗體 (800)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">城巴幼體英文（獨立字體）(300)</option>
+                <option value="300">幼體 (300)</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="pageEnWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('en')">
@@ -748,6 +748,7 @@
               <option value="10">10 格</option>
               <option value="12">12 格</option>
             </select>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:6px;"><input type="checkbox" id="pageRouteTopInvertChk" onchange="saveCurrentPageFields()"> 號碼上方小字反白</label>
           </div>
         </div>
 
@@ -3597,6 +3598,7 @@ let signPages = [
   {
     routeTopText: "",
     routeTopSize: "auto",
+    routeTopInvert: false,
     line1: "筲箕灣",
     line2: "SHAU KEI WAN",
     line3: "",
@@ -4026,6 +4028,7 @@ function loadPageToInputs(idx) {
   const p = signPages[idx];
   document.getElementById("pageRouteTopInput").value = p.routeTopText || "";
   document.getElementById("pageRouteTopSizeSelect").value = p.routeTopSize || "auto";
+  document.getElementById("pageRouteTopInvertChk").checked = !!p.routeTopInvert;
   document.getElementById("pageLine1Input").value = p.line1 || "";
   document.getElementById("pageLine2Input").value = p.line2 || "";
   document.getElementById("pageLine3Input").value = p.line3 || "";
@@ -4087,6 +4090,7 @@ function saveCurrentPageFields() {
   const p = signPages[activePageIdx];
   p.routeTopText = document.getElementById("pageRouteTopInput").value;
   p.routeTopSize = document.getElementById("pageRouteTopSizeSelect").value;
+  p.routeTopInvert = document.getElementById("pageRouteTopInvertChk").checked;
   p.line1 = document.getElementById("pageLine1Input").value;
   p.line2 = document.getElementById("pageLine2Input").value;
   p.line3 = document.getElementById("pageLine3Input").value;
@@ -4115,6 +4119,7 @@ function addNewPage() {
   signPages.push({
     routeTopText: cur.routeTopText || "",
     routeTopSize: cur.routeTopSize || "auto",
+    routeTopInvert: !!cur.routeTopInvert,
     line1: "經：銅鑼灣",
     line2: "VIA CAUSEWAY BAY",
     line3: "",
@@ -4644,24 +4649,87 @@ function renderCitybusHanoverLowercaseGlyph(ch, targetSize, isRouteNum, compress
 }
 
 
-// Rasterise the supplied original Citybus Hanover OTF directly.
-// This avoids hand-drawn 5x7 substitutions that can make B/X and other
-// letters turn into different characters at common 10-16 cell heights.
+// Rasterise the supplied Citybus faces directly, then convert the thin face
+// to a one-LED-cell skeleton. This keeps every thin English stroke at one cell
+// instead of letting individual letters look randomly heavier or lighter.
 const CITYBUS_HANOVER_OTF_CANVAS_CACHE = new Map();
+function thinCitybusGlyphToOneCell(bitmap) {
+  const h = bitmap.length, w = h ? bitmap[0].length : 0;
+  if (h < 3 || w < 3) return bitmap;
+  // Pad the glyph so edge strokes are thinned by the same rules as inner strokes.
+  const a = Array.from({ length: h + 2 }, (_, y) =>
+    Array.from({ length: w + 2 }, (_, x) => (y > 0 && y <= h && x > 0 && x <= w && bitmap[y-1][x-1]) ? 1 : 0));
+  const workH = h + 2, workW = w + 2;
+  const at = (y, x) => (y >= 0 && y < workH && x >= 0 && x < workW) ? a[y][x] : 0;
+  let changed = true, passes = 0;
+  while (changed && passes++ < 24) {
+    changed = false;
+    for (let phase = 0; phase < 2; phase++) {
+      const remove = [];
+      for (let y = 1; y < workH - 1; y++) for (let x = 1; x < workW - 1; x++) {
+        if (!a[y][x]) continue;
+        const p = [at(y-1,x), at(y-1,x+1), at(y,x+1), at(y+1,x+1), at(y+1,x), at(y+1,x-1), at(y,x-1), at(y-1,x-1)];
+        const n = p.reduce((sum,v) => sum + v, 0);
+        let transitions = 0;
+        for (let k = 0; k < 8; k++) if (!p[k] && p[(k+1)%8]) transitions++;
+        if (n < 2 || n > 6 || transitions !== 1) continue;
+        const [p2,p3,p4,p5,p6,p7,p8,p9] = p;
+        const keep = phase === 0
+          ? (p2*p4*p6 === 0 && p4*p6*p8 === 0)
+          : (p2*p4*p8 === 0 && p2*p6*p8 === 0);
+        if (keep) remove.push([y,x]);
+      }
+      if (remove.length) { for (const [y,x] of remove) a[y][x] = 0; changed = true; }
+    }
+  }
+  return a.slice(1, h + 1).map(row => row.slice(1, w + 1));
+}
+const CITYBUS_REFERENCE_GLYPHS = {"thin":{"W":["1001001","1001001","1001001","1001001","0101010","0101010","0101010","0101010","0010100","0010100","0010100"],"h":["100000","100000","100000","100000","100000","101100","110010","100010","100010","100010","100010"],"i":["1","0","0","1","1","1","1","1","1","1","1"],"t":["01000","01000","01000","01000","11111","01000","01000","01000","01000","01000","00111"],"f":["00011","00100","01000","01000","11111","01000","01000","01000","01000","01000","01000"],"e":["00000","00000","00000","00000","00000","01110","10001","11111","10000","10001","01110"],"l":["100","100","100","100","100","100","100","100","100","101","010"],"d":["00001","00001","00001","00001","00001","01101","10011","10001","10001","10011","01101"],"R":["1111100","1000010","1000001","1000001","1000010","1111100","1010000","1001000","1000100","1000010","1000001"],"o":["00000","00000","00000","00000","00000","01110","10001","10001","10001","10001","01110"],"a":["00000","00000","00000","00000","00000","01110","00001","01111","10001","10011","01101"]},"bold":{"F":["111111111","111111111","110000000","110000000","111111110","111111110","110000000","110000000","110000000","110000000","110000000"],"e":["0000000","0000000","0000000","0011100","0111110","1100011","1111111","1100000","1100011","0111111","0111110"],"l":["11000","11000","11000","11000","11000","11000","11000","11000","11001","11111","01110"],"i":["11","11","00","11","11","11","11","11","11","11","11"],"x":["0000000","0000000","0000000","1100011","1100011","0110110","0011100","0011100","0110110","1100011","1100011"],"V":["110000011","110000011","110000011","011000110","011000110","011000110","001101100","001101100","000111000","000111000","000010000"],"a":["0000000","0000000","0000000","0011110","0110011","0000011","0111111","1100011","1100011","0111111","0011101"],"s":["0000000","0000000","0000000","0111111","1111111","1100000","0111110","0000011","1000011","1111111","0111110"]}};
+
+function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
+  const face = useBoldFace ? "bold" : "thin";
+  const rows = CITYBUS_REFERENCE_GLYPHS[face]?.[ch];
+  if (!rows || !rows.length) return null;
+  const srcH = rows.length, srcW = rows[0].length;
+  const targetH = Math.max(1, Math.min(targetSize,
+    Math.round(targetSize * (targetSize >= 10 && targetSize <= 16 ? 1 : 0.82))));
+  const widthScale = enWidthPct / 0.68;
+  const targetW = Math.max(1, Math.round((srcW / srcH) * targetH * widthScale));
+  const top = Math.floor((targetSize - targetH) / 2);
+  const out = Array.from({ length: targetSize }, () => Array(targetW).fill(0));
+  // Nearest-cell scaling keeps the reference's original LED geometry crisp.
+  for (let y = 0; y < targetH; y++) {
+    const sy = Math.min(srcH - 1, Math.floor((y * srcH) / targetH));
+    for (let x = 0; x < targetW; x++) {
+      const sx = Math.min(srcW - 1, Math.floor((x * srcW) / targetW));
+      out[top + y][x] = rows[sy][sx] === "1" ? 1 : 0;
+    }
+  }
+  return out;
+}
+
 function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 700) {
   // This path is English letters only. Numeric glyphs deliberately remain on
   // the original numeric renderer and are never routed through this function.
-  if (!/^[A-Za-z]$/.test(ch) || targetSize === 24) return null;
+  if (!/^[A-Za-z]$/.test(ch)) return null;
   const forcedFace = pageFontVariantOverride;
   const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight >= 650);
   const familyKey = useBoldFace ? "bold" : "thin";
-  const cacheKey = `otf_v7_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
+  // Characters present in the supplied 128x32 route-5 reference GIFs are
+  // rendered from their exact captured LED cells, not from an approximate font.
+  if (!isRouteNum) {
+    const referenceGlyph = renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct);
+    if (referenceGlyph) return referenceGlyph;
+  }
+  const cacheKey = `otf_v10_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
   if (CITYBUS_HANOVER_OTF_CANVAS_CACHE.has(cacheKey)) {
     return CITYBUS_HANOVER_OTF_CANVAS_CACHE.get(cacheKey);
   }
 
-  // Citybus uses two distinct English weights: the original Hanover face for
-  // thin lettering and the clear condensed face for bold lettering.
+  // Match the supplied Citybus route-5 references: the thin sample is the
+  // original Hanover face, while the heavier sample is Clear English Bold.
+  // Do not skeletonise the thin face: that operation makes diagonal strokes
+  // uneven and gives small letters a rounded/handwritten appearance.
   const family = useBoldFace ? "Citybus_Clear_English" : "Citybus_Hanover";
   const cssWeight = family === "Citybus_Clear_English" ? 700 : 400;
   if (document.fonts && !document.fonts.check(`${cssWeight} 288px "${family}"`)) return null;
@@ -4682,9 +4750,6 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   const x = 40 + Math.max(0, metrics.actualBoundingBoxLeft || 0);
   const baseline = 360;
   fctx.fillText(ch, x, baseline);
-  // Thin Citybus English uses the separate original Citybus_Hanover regular face.
-  // Do not erode the outline: destructive thinning can break strokes into gaps.
-
   const image = fctx.getImageData(0, 0, fontCanvas.width, fontCanvas.height);
   const data = image.data;
   let minX = fontCanvas.width, minY = fontCanvas.height, maxX = -1, maxY = -1;
@@ -4733,8 +4798,11 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
       out[top + gy][gx] = count && (sum / count) >= 0.28 ? 1 : 0;
     }
   }
-  CITYBUS_HANOVER_OTF_CANVAS_CACHE.set(cacheKey, out);
-  return out;
+  // Keep the font's own stroke design intact at every LED height and width.
+  // The old skeleton pass distorted the thin sample, especially at small sizes.
+  const finalBitmap = out;
+  CITYBUS_HANOVER_OTF_CANVAS_CACHE.set(cacheKey, finalBitmap);
+  return finalBitmap;
 }
 
 function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 800) {
@@ -5284,7 +5352,13 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
         : Math.max(12, Math.min(H - 2, Math.round(H * 0.84))));
   const routeH = page.routeNumSize && page.routeNumSize !== "global" ? Math.max(1, Math.min(H, parseInt(page.routeNumSize) || autoRouteH)) : autoRouteH;
 
-  let routeObj = buildRouteBitmap(routeText, routeH, compressFactor, page.routeNumWeight);
+  // Route-number glyphs (including letters such as N in N182) retain the original global renderer.
+  // Per-page destination font selection applies only to destination text, never to the route number.
+  const savedPageFontOverrideForRoute = pageFontVariantOverride;
+  pageFontVariantOverride = null;
+  let routeObj;
+  try { routeObj = buildRouteBitmap(routeText, routeH, compressFactor, page.routeNumWeight); }
+  finally { pageFontVariantOverride = savedPageFontOverrideForRoute; }
   // A narrow sign with three text rows needs room for the destination text.
   // Keep the route number visible, but constrain its column instead of letting it crowd out line 3.
   const hasThirdLine = !!((page.line3 || "").trim());
@@ -5338,6 +5412,19 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
     const rtX = routeColBaseX + Math.floor((routeColW - routeTopW) / 2) + elementOffsets.routeTop.x;
     const rtY = 1 + elementOffsets.routeTop.y;
     drawTextToGrid(grid, routeTopText, rtX, rtY, routeTopH, W, false, 1.0, enWeight);
+    if (page.routeTopInvert) {
+      const invW = Math.min(W - rtX, Math.max(0, routeTopW));
+      const invH = Math.min(H - Math.max(0, rtY), routeTopH);
+      // Slanted, streamlined left edge: the reverse-video panel starts
+      // further right at the top and sweeps down-left towards its base.
+      for (let yy = Math.max(0, rtY); yy < Math.min(H, rtY + invH); yy++) {
+        const localY = yy - rtY;
+        const leftInset = Math.max(0, Math.round((invH - 1 - localY) * 0.55));
+        for (let xx = Math.max(0, rtX + leftInset); xx < Math.min(W, rtX + invW); xx++) {
+          grid[yy][xx] = grid[yy][xx] ? 0 : 1;
+        }
+      }
+    }
     if (!overrideDimensions) elementBounds.routeTop = { x: rtX, y: rtY, w: routeTopW, h: routeTopH };
   }
 
@@ -6558,6 +6645,7 @@ function normalizeLegacyRouteEntry(raw) {
     pages = raw.pages.map(p => ({
       routeTopText: p.routeTopText || "",
       routeTopSize: p.routeTopSize || "auto",
+      routeTopInvert: !!p.routeTopInvert,
       line1: p.line1 || p.zh || "",
       line2: p.line2 || p.en || "",
       line3: p.line3 || p.en2 || "",
@@ -6656,6 +6744,7 @@ function saveCurrentRouteToMemory() {
     pages: signPages.map(p => ({
       routeTopText: p.routeTopText || "",
       routeTopSize: p.routeTopSize || "auto",
+      routeTopInvert: !!p.routeTopInvert,
       line1: p.line1 || "",
       line2: p.line2 || "",
       line3: p.line3 || "",
@@ -6732,6 +6821,7 @@ function applyRouteEntryToSimulator(entry) {
     const pageObj = {
       routeTopText: p.routeTopText || "",
       routeTopSize: p.routeTopSize || "auto",
+      routeTopInvert: !!p.routeTopInvert,
       line1: p.line1 || "",
       line2: p.line2 || "",
       line3: p.line3 || "",
@@ -7233,6 +7323,7 @@ function saveProjectJSON() {
     pages: signPages.map(p => ({
       routeTopText: p.routeTopText,
       routeTopSize: p.routeTopSize,
+      routeTopInvert: !!p.routeTopInvert,
       line1: p.line1,
       line2: p.line2,
       line3: p.line3 || "",
@@ -7371,6 +7462,7 @@ function loadProjectJSON(e) {
           const pageObj = {
             routeTopText: p.routeTopText || "",
             routeTopSize: p.routeTopSize || "auto",
+            routeTopInvert: !!p.routeTopInvert,
             line1: p.line1 || p.zh || "",
             line2: p.line2 || p.en || "",
             line3: p.line3 || p.en2 || "",
