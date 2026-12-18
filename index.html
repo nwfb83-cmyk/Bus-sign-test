@@ -2847,7 +2847,7 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
   const srcW=maxX-minX+1, srcH=maxY-minY+1;
   const dstH=Math.max(1,Math.round(targetSize*(isRouteNum?0.94:0.88)));
   const naturalRatio=srcW/srcH;
-  const dstW=Math.max(2,Math.round(naturalRatio*dstH*(isRouteNum?0.90:1.0)*widthFactor));
+  const dstW=Math.max(2,Math.round(naturalRatio*dstH*(isRouteNum?1.0:1.0)*(isRouteNum?1.0:widthFactor)));
   const out=Array.from({length:targetSize},()=>Array(dstW).fill(0));
   const top=Math.floor((targetSize-dstH)/2);
   for(let gy=0;gy<dstH;gy++) for(let gx=0;gx<dstW;gx++) {
@@ -4738,8 +4738,11 @@ function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
   const srcH = rows.length;
   const srcW = Math.max(...rows.map(row => row.length));
   const normalized = rows.map(row => row.padEnd(srcW, "0"));
-  const targetH = Math.max(1, Math.min(targetSize,
-    Math.round(targetSize * (targetSize >= 10 && targetSize <= 16 ? 1 : 0.82))));
+  // The reference signs use an 11-row English glyph grid. Keep those LED
+  // rows at their native height whenever the destination line has room;
+  // stretching 11 rows to 16 creates uneven diagonals and makes the letters
+  // look slanted. Only downsample when the requested line is shorter.
+  const targetH = Math.max(1, Math.min(targetSize, srcH));
   // Keep each reference glyph at its traced native aspect ratio here.
   // Global/page width controls are applied later by getCharBitmap(); applying
   // enWidthPct here as well compressed the same glyph twice and made strokes
@@ -4914,7 +4917,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // KMB-only: render ordinary 0-9 with the dedicated Hanover KMB numeral design.
   // Citybus numeric glyph rendering remains untouched.
   if (hanoverVariant === "kmb" && /^[0-9]$/.test(char)) {
-    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, customWeight ?? getGlobalFontWeight("num"), true, compressWidthFactor);
+    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, customWeight ?? getGlobalFontWeight("num"), true, 1.0);
     if (kmbNumeral) return kmbNumeral;
   }
 
@@ -5150,10 +5153,9 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   if (!raw || !raw.length || char === ' ' || !variant) return raw;
   const key = String(char);
   const local = hanoverGlyphAdjustments[key] || {width:100,height:100};
-  // KMB route numerals use the shared route-width compression control.
-  if (variant === "kmb" && /^[0-9]$/.test(key)) {
-    return resizeGlyphMatrix(raw, hanoverGlobalGlyphWidth * (local.width / 100), 100);
-  }
+  // KMB route numerals keep their designed width. Do not apply the shared
+  // route-width slider or global glyph-width adjustment to these digits.
+  if (variant === "kmb" && isRouteNum && /^[0-9]$/.test(key)) return raw;
   if (variant !== "ctb") return raw;
   let categoryHeight = 100;
   if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
@@ -5256,6 +5258,9 @@ function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight =
   const suffixRatio = parseInt(document.getElementById("suffixHeightSlider").value) / 100;
   const numWeight = routeNumWeight !== null && routeNumWeight !== "" ? Math.max(100, Math.min(900, parseInt(routeNumWeight) || 800)) : getGlobalFontWeight("num");
 
+  // KMB Hanover route numerals are fixed-width artwork: route compression
+  // must not squeeze their glyphs or their inter-character spacing.
+  if (getHanoverFontVariant() === "kmb") compressFactor = 1.0;
   const chars = [...routeStr];
   const lastChar = chars[chars.length - 1];
   const hasTrailingAlpha = shrinkSuffix && chars.length >= 2 && /[A-Za-z]/.test(lastChar);
