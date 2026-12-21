@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 V58 (參考電牌點陣字形,搞咗58次啦🥀)</title>
+<title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -479,7 +479,7 @@
     border-color: #38bdf8;
   }
 </style>
-<!-- V53 fixed: Citybus thin 0 width correction with safe font-variant lookup; marquee behavior retained. -->
+<!-- V60: separate verified hardware profiles from illustrative effects; legacy JSON dimensions remain import-compatible. -->
 </head>
 <body>
 
@@ -489,14 +489,14 @@
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
     <span style="font-size:0.83rem; color:var(--text-muted); font-weight:600;">模式：</span>
-    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 頭牌 (144×32)</button>
-    <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">✨ 高清牌</button>
-    <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">🚏 長側牌</button>
+    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 Hanover 橙色LED頭牌 (128×32)</button>
+    <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">✨ 自訂高密度牌</button>
+    <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">🚏 Hanover 橙色LED長側牌 (160×24)</button>
     <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">🔢 短側/尾牌</button>
     <button id="btnTriViewMode" class="mode-btn" onclick="requestModeChange('triview')">🚍 全車三牌聯動</button>
     <button id="btnFlipDotMode" class="mode-btn" onclick="requestModeChange('flipdot')">🟡 磁翻板</button>
-    <button id="btnGorbaMode" class="mode-btn" onclick="requestModeChange('gorba')">📟 九巴Gorba</button>
-    <button id="btnGorbaLedMode" class="mode-btn" onclick="requestModeChange('gorbaled')">🟠 Gorba橙LED</button>
+    <button id="btnGorbaMode" class="mode-btn" onclick="requestModeChange('gorba')">📟 Gorba 綠色 LCD（示意配置）</button>
+    <button id="btnGorbaLedMode" class="mode-btn" onclick="requestModeChange('gorbaled')">🟠 Gorba橙色LED（128×32頭牌）</button>
     <button id="btnHybridBlindMode" class="mode-btn" onclick="requestModeChange('hybridblind')">🎨 城巴666混合布牌</button>
     <button id="btnFullBlindMode" class="mode-btn" onclick="requestModeChange('fullblind')">📜 現實香港全布牌</button>
 
@@ -539,7 +539,7 @@
 
     <div class="display-toolbar">
       <div class="row">
-        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 144 × 32</span>
+        <span id="dimInfo">模式: Hanover橙色LED頭牌 | 尺寸: 128 × 32</span>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#4ade80; font-weight:700;">
           <input type="checkbox" id="soundEnableChk" checked onchange="unlockAudioContext()"> 🔊 轉牌機械聲效
@@ -1056,12 +1056,14 @@
           <label>電牌點陣比例 (更改後需按「確定」)</label>
           <select id="sizePreset" onchange="onSizePresetSelectChange()">
             <optgroup label="標準頭牌 / 長側牌 / 磁翻板 / Gorba / 布牌">
-              <option value="144x32" selected>144 × 32 (預設標準頭牌 4.5:1)</option>
+              <option value="128x32" selected>128 × 32 (Hanover橙色LED頭牌 4:1)</option>
+              <option value="144x32">144 × 32 (城巴 Gorba 綠色 LCD 頭牌 4.5:1)</option>
               <option value="128x24">128 × 24 (傳統頭牌 16:3)</option>
               <option value="144x24">144 × 24 (加長頭牌 6:1)</option>
-              <option value="160x24">160 × 24 (超長頭牌 20:3)</option>
+              <option value="160x24">160 × 24 (Hanover 橙色 LED 長側牌；部分車隊)</option>
               <option value="96x16">96 × 16 (長側牌 / 經典磁翻側牌 6:1)</option>
-              <option value="112x16">112 × 16 (加長側牌 7:1)</option>
+              <option value="112x16">112 × 16 (新巴 LA24 Hanover 綠色磁翻板側牌；非 LED)</option>
+              
             </optgroup>
             <optgroup label="較細比例：短側牌 / 尾牌（支援三行內容）">
               <option value="48x16">48 × 16 (短側牌 / 尾牌 3:1)</option>
@@ -1070,8 +1072,8 @@
               <option value="64x16">64 × 16 (迷你側牌/尾牌 4:1)</option>
             </optgroup>
             <optgroup label="高清高密度規格 (HD 高清牌 / Gorba 細點)">
-              <option value="128x32">128 × 32 (中密度頭牌 4:1)</option>
-              <option value="192x32">192 × 32 (高清頭牌 6:1)</option>
+              <option value="192x32">192 × 32 (自訂高密度比例；非指定實車規格)</option>
+              
               <option value="224x32">224 × 32 (加長高清頭牌 7:1)</option>
               <option value="256x48">256 × 48 (超高清大牌 16:3)</option>
               <option value="288x48">288 × 48 (加長超高清大牌 6:1)</option>
@@ -1086,8 +1088,8 @@
             <option value="white">LED 新款純白色</option>
             <option value="green">LED 復古綠色</option>
             <option value="flipdot">🟡 Flip-Dot 磁翻板 (Hanover 7080/7090)</option>
-            <option value="gorba">📟 九巴 Gorba LCD 液晶牌 (4拼板＋直長像素＋明體)</option>
-            <option value="gorbaled">🟠 Gorba 橙色 LED 細點陣 (新細明體)</option>
+            <option value="gorba">📟 Gorba 綠色 LCD（以城巴 144×32 資料作參考）</option>
+            <option value="gorbaled">🟠 Gorba 橙色 LED（128×32 頭牌參考）</option>
             <option value="hybridblind">🎨 城巴 666 式布牌 + 磁翻板混合牌 (單頁)</option>
             <option value="fullblind">📜 現實香港巴士全捲動布牌 (新巴/九巴/城巴)</option>
           </select>
@@ -1144,15 +1146,15 @@
         <div class="col" style="gap:6px;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#c8f014; font-weight:700;">
             <input type="checkbox" id="gorbaBacklightChk" checked onchange="renderSign()">
-            💡 開啟 Gorba 透射背光 (深墨綠玻璃＋直長液晶格＋新細明體)
+            💡 開啟綠色 LCD 背光效果（示意）
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#a3e635; font-size:0.76rem;">
-            <input type="checkbox" id="gorbaGridLinesChk" checked onchange="renderSign()">
-            🪟 顯示 Gorba 4 塊獨立模塊拼接分隔縫 (重現真機3條幼深綠垂直邊框)
+            <input type="checkbox" id="gorbaGridLinesChk" onchange="renderSign()">
+            🪟 顯示四分區分隔線（示意效果；預設關閉，非已核實實車特徵）
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fde047; font-size:0.76rem;">
             <input type="checkbox" id="gorbaSunAgedChk" onchange="renderSign()">
-            ☀️ 模擬長期日曬老化液晶底色 (底板微偏暖黃褐，還原九巴舊車實況)
+            ☀️ 液晶底色偏移效果（示意，非車隊專屬設定）
           </label>
         </div>
       </div>
@@ -3227,9 +3229,9 @@ function onWeightCustomInput(kind) {
 }
 
 let displayMode = "front";
-let baseWidth = 144;
+let baseWidth = 128;
 let baseHeight = 32;
-let signWidth = 144;
+let signWidth = 128;
 let signHeight = 32;
 let dotPitch = 8;
 let activePageIdx = 0;
@@ -3901,7 +3903,7 @@ function requestModeChange(mode) {
   let mult = parseFloat(document.getElementById("hdMultiplier").value) || 1;
 
   if (mode === "front") {
-    targetW = 144; targetH = 32; mult = 1;
+    targetW = 128; targetH = 32; mult = 1;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "right";
   } else if (mode === "hd") {
@@ -3909,7 +3911,7 @@ function requestModeChange(mode) {
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "right";
   } else if (mode === "side") {
-    targetW = 96; targetH = 16; mult = 1;
+    targetW = 160; targetH = 24; mult = 1;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "left";
   } else if (mode === "shortside") {
@@ -3918,7 +3920,7 @@ function requestModeChange(mode) {
     defaultRoutePos = "center";
   } else if (mode === "flipdot") {
     targetTech = "flipdot";
-    if (isSmallSideOrRearRatio(targetW, targetH)) { targetW = 144; targetH = 32; }
+    if (isSmallSideOrRearRatio(targetW, targetH)) { targetW = 128; targetH = 32; }
     defaultRoutePos = "right";
   } else if (mode === "gorba") {
     targetTech = "gorba";
@@ -4472,7 +4474,7 @@ function updateDimInfo() {
   if (displayMode === "triview") modeLabel = "全車三牌聯動 (頭+長側+尾)";
   else if (tech === "fullblind") modeLabel = "現實香港巴士全布牌 (單頁)";
   else if (tech === "hybridblind") modeLabel = "城巴666布牌+磁翻板混合 (單頁)";
-  else if (tech === "gorba") modeLabel = "九巴 Gorba 4拼板LCD (明體)";
+  else if (tech === "gorba") modeLabel = "Gorba 綠色 LCD（示意配置）";
   else if (tech === "gorbaled") modeLabel = "Gorba 橙色LED細點陣 (明體)";
   else if (tech === "flipdot") modeLabel = "Flip-Dot 磁翻板";
   else if (displayMode === "hd") modeLabel = "高清電牌";
@@ -6785,7 +6787,7 @@ function initSavedRoutesMemory() {
       },
       {
         id: "preset_968_gorba",
-        name: "968 元朗(西) (九巴 Gorba 4拼板LCD)",
+        name: "968 元朗(西) (Gorba LCD 示意資料；實車配置待核對)",
         route: "968",
         tech: "gorba",
         baseWidth: 144,
