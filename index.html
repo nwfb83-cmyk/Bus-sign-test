@@ -7,7 +7,7 @@
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap');
 
   :root {
     --bg-dark: #111317;
@@ -479,6 +479,7 @@
     border-color: #38bdf8;
   }
 </style>
+<!-- V50: Separate Citybus thin/bold raster coverage; correct marquee checkbox, row selection and overflow behavior. -->
 </head>
 <body>
 
@@ -2815,6 +2816,26 @@ function renderHanoverRouteGlyph(ch, targetW, targetH, numWeight, variant = "ctb
   return mat;
 }
 
+// Refine bold LED glyph connectivity without globally dilating the font.
+// Only bridge a one-cell gap when lit cells already exist on both sides;
+// this prevents broken-looking bold strokes while preserving counters and outlines.
+function bridgeBoldLedGaps(bitmap) {
+  if (!Array.isArray(bitmap) || !bitmap.length) return bitmap;
+  const h = bitmap.length, w = Math.max(0, ...bitmap.map(r => r.length));
+  if (!w) return bitmap;
+  const src = bitmap.map(r => Array.from({length:w}, (_,x) => r[x] ? 1 : 0));
+  const out = src.map(r => r.slice());
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (src[y][x]) continue;
+      const horizontal = x > 0 && x < w - 1 && src[y][x-1] && src[y][x+1];
+      const vertical = y > 0 && y < h - 1 && src[y-1][x] && src[y+1][x];
+      if (horizontal || vertical) out[y][x] = 1;
+    }
+  }
+  return out;
+}
+
 // KMB lettering: rasterise a condensed humanist sans face to the LED grid.
 // This avoids the rigid 5x7 block alphabet while retaining a crisp binary bitmap.
 const KMB_TYPEFACE_CACHE = new Map();
@@ -2827,7 +2848,11 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   if (!ctx) return null;
   const px = 300;
-  const family = 'Arial Narrow, Roboto Condensed, Helvetica Neue, Arial, sans-serif';
+  const family = '"Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  // Wait for the requested face when it is available; otherwise canvas uses the listed local fallbacks.
+  if (document.fonts && document.fonts.check(`500 ${px}px "Roboto Condensed"`)) {
+    document.fonts.load(`500 ${px}px "Roboto Condensed"`);
+  }
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.font = `${weight >= 700 ? 700 : 500} ${px}px ${family}`;
   ctx.textBaseline = 'alphabetic';
@@ -2862,8 +2887,11 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
     }
     out[top+gy][gx]=(area && sum/area >= 0.24)?1:0;
   }
-  KMB_TYPEFACE_CACHE.set(cacheKey,out);
-  return out;
+  // Bold KMB lettering gets a conservative one-cell connectivity pass;
+  // unlike dilation, it does not widen every stroke or close normal counters.
+  const finalBitmap = weight >= 700 ? bridgeBoldLedGaps(out) : out;
+  KMB_TYPEFACE_CACHE.set(cacheKey,finalBitmap);
+  return finalBitmap;
 }
 
 function getKmbLatinBitmap(char, targetSize, weight = 500) {
@@ -4768,13 +4796,10 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   const forcedFace = pageFontVariantOverride;
   const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight >= 650);
   const familyKey = useBoldFace ? "bold" : "thin";
-  // Captured reference glyphs take priority; all remaining Latin letters use
-  // the matching hand-built dot-cell fallback alphabet below.
-  if (!isRouteNum) {
-    const referenceGlyph = renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct);
-    if (referenceGlyph) return referenceGlyph;
-  }
-  const cacheKey = `dotatlas_v12_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
+  // Use the embedded Citybus Hanover / Clear English font as the primary
+  // source for every Latin letter. The photographed partial glyph atlas is
+  // intentionally bypassed: it mixed traced and fallback letter shapes.
+  const cacheKey = `dotatlas_v14_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
   if (CITYBUS_HANOVER_OTF_CANVAS_CACHE.has(cacheKey)) {
     return CITYBUS_HANOVER_OTF_CANVAS_CACHE.get(cacheKey);
   }
@@ -4848,12 +4873,19 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
           count += wx * wy;
         }
       }
-      out[top + gy][gx] = count && (sum / count) >= 0.28 ? 1 : 0;
+      const coverage = count ? (sum / count) : 0;
+      // Thin Hanover uses a lower coverage threshold to retain its fine
+      // strokes; Clear English bold keeps the firmer threshold and separate
+      // continuity pass. This maintains a visible weight distinction.
+      const coverageThreshold = useBoldFace ? 0.32 : 0.19;
+      out[top + gy][gx] = coverage >= coverageThreshold ? 1 : 0;
     }
   }
   // Keep the font's own stroke design intact at every LED height and width.
-  // The old skeleton pass distorted the thin sample, especially at small sizes.
-  const finalBitmap = out;
+  // For the Clear English bold face only, bridge isolated one-cell breaks so
+  // thick strokes read as continuous LED segments rather than scattered dots.
+  // Thin Hanover remains untouched; no blanket dilation is applied.
+  const finalBitmap = useBoldFace ? bridgeBoldLedGaps(out) : out;
   CITYBUS_HANOVER_OTF_CANVAS_CACHE.set(cacheKey, finalBitmap);
   return finalBitmap;
 }
@@ -4948,15 +4980,23 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}`;
+  const cacheKey = `v48_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
-  // KMB English: use a real 5x7 LED-cell alphabet at every requested size.
-  // Nearest-cell scaling keeps the same glyph topology and prevents anti-alias
-  // thresholding from dropping isolated dots in narrow letters.
+  // KMB English: rasterise a condensed sans face at high resolution, then
+  // sample it into the sign's LED matrix. Do not use the generic 4x7/5x7
+  // fallback for A-Z: those hand-drawn cells are only placeholders and make
+  // the display look like a toy font. Apply width after rasterisation so
+  // horizontal adjustment does not change the vertical stroke weight.
   if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
-    const kmbBitmap = renderKmbTypefaceGlyph(char, targetSize, effectiveWeight, false, enWidthPct / 0.68);
-    if (kmbBitmap) { fontCache[cacheKey] = kmbBitmap; return kmbBitmap; }
+    const widthPct = Math.max(50, Math.min(150, (enWidthPct / 0.68) * 100));
+    let kmbBitmap = renderKmbTypefaceGlyph(
+      char.toUpperCase(), targetSize, Math.min(effectiveWeight, 700), false, widthPct / 100
+    );
+    if (kmbBitmap) {
+      fontCache[cacheKey] = kmbBitmap;
+      return kmbBitmap;
+    }
   }
 
   // Citybus English only: render A–Z/a–z directly from the supplied OTF.
@@ -5153,9 +5193,17 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   if (!raw || !raw.length || char === ' ' || !variant) return raw;
   const key = String(char);
   const local = hanoverGlyphAdjustments[key] || {width:100,height:100};
-  // KMB route numerals keep their designed width. Do not apply the shared
-  // route-width slider or global glyph-width adjustment to these digits.
-  if (variant === "kmb" && isRouteNum && /^[0-9]$/.test(key)) return raw;
+  // KMB route numerals must also obey the width controls: the control panel
+  // explicitly offers global and per-glyph width adjustment for these digits.
+  // Keep KMB's own raster design, and resize only after rasterisation.
+  if (variant === "kmb") {
+    if (isRouteNum && /^[0-9]$/.test(key)) {
+      return resizeGlyphMatrix(raw,
+        hanoverGlobalGlyphWidth * (local.width / 100),
+        hanoverGlobalRouteNumberHeight * (local.height / 100));
+    }
+    return raw;
+  }
   if (variant !== "ctb") return raw;
   let categoryHeight = 100;
   if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
@@ -5417,7 +5465,7 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
   // A narrow sign with three text rows needs room for the destination text.
   // Keep the route number visible, but constrain its column instead of letting it crowd out line 3.
   const hasThirdLine = !!((page.line3 || "").trim());
-  if (hasThirdLine && routeObj.width > Math.max(6, Math.floor(W * 0.30))) {
+  if (hasThirdLine && getHanoverFontVariant() !== "kmb" && routeObj.width > Math.max(6, Math.floor(W * 0.30))) {
     const targetRouteW = Math.max(6, Math.floor(W * 0.30));
     const source = routeObj.bitmap;
     const scaled = source.map(row => Array.from({length: targetRouteW}, (_, x) => row[Math.min(row.length - 1, Math.floor(x * row.length / targetRouteW))] || 0));
@@ -5532,11 +5580,14 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
 
       const drawMarqueeOrStaticLine = (text, fullW, size, yPos, weight, isL1, offsetObj, forceScroll = false) => {
         if (!text) return { x: destAreaX, w: 0 };
-        const shouldScrollThisLine = forceScroll || (marqueeOn && (
-          marqueeLinesMode === "all" ||
+        // V50: scrolling must respect the master checkbox and selected rows.
+        // Previously forceScroll bypassed both, so long text could move even
+        // with marquee disabled or when the user selected another row only.
+        const selectedForMarquee = marqueeLinesMode === "all" ||
           (marqueeLinesMode === "line1" && isL1) ||
-          (marqueeLinesMode === "enOnly" && !isL1)
-        ) && (marqueeBehavior === "always" || fullW > destAreaW));
+          (marqueeLinesMode === "enOnly" && !isL1);
+        const shouldScrollThisLine = marqueeOn && selectedForMarquee &&
+          (marqueeBehavior === "always" || (marqueeBehavior === "overflow" && fullW > destAreaW) || forceScroll);
 
         if (shouldScrollThisLine) {
           const cycleSpan = fullW + destAreaW + 12;
@@ -6552,7 +6603,7 @@ function updateMarqueeTimer() {
   const imageMarqueeOn = !!(activePage?.imageBitmap && activePage.imgScroll !== false);
   const thirdLineText = (activePage?.line3 || "").trim();
   let thirdLineAutoScrollOn = false;
-  if (thirdLineText) {
+  if (thirdLineText && textMarqueeOn) {
     const routeText = (document.getElementById("routeInput")?.value || "").trim();
     const routeHeight = signHeight <= 16 ? Math.max(1, Math.floor(signHeight / 3)) : Math.max(5, Math.floor(signHeight * 0.21));
     const routeWidth = routeText ? buildRouteBitmap(routeText, Math.max(10, signHeight - 2), 1).width : 0;
@@ -8352,13 +8403,15 @@ window.addEventListener("load", function () {
   if (!document.fonts || typeof renderSign !== "function") return;
   Promise.all([
     document.fonts.load('700 288px "Citybus_Clear_English"'),
-    document.fonts.load('400 288px "Citybus_Hanover"')
+    document.fonts.load('400 288px "Citybus_Hanover"'),
+    document.fonts.load('500 300px "Roboto Condensed"'),
+    document.fonts.load('700 300px "Roboto Condensed"')
   ]).then(function () {
     CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
     clearFontCache();
     renderSign(false);
   }).catch(function (err) {
-    console.warn("Citybus Hanover font failed to load", err);
+    console.warn("Bus display font failed to load; local fallback will be used", err);
   });
 });
 </script>
