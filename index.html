@@ -5631,11 +5631,11 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
       const hasL3 = l3.trim().length > 0;
 
       const autoZh = H <= 16 ? 14 : (hasL3 ? Math.max(12, Math.floor(H * 0.44)) : Math.max(14, Math.floor(H * 0.56)));
-      const autoEn = H <= 16 ? 7 : Math.max(7, Math.floor(H * 0.23));
+      const autoEn = H <= 16 ? 10 : Math.max(7, Math.floor(H * 0.23));
       const zhSize = resolveLineHeight(page.zhSize, "zhSizeSelect", autoZh);
       const enSize = resolveLineHeight(page.enSize, "enSizeSelect", autoEn);
       const en2Sel = page.en2Size || "auto";
-      const en2Size = en2Sel === "auto" ? Math.max(5, Math.min(enSize, Math.floor(H * 0.21))) : parseInt(en2Sel);
+      const en2Size = en2Sel === "auto" ? (H <= 16 ? Math.min(10, enSize) : Math.max(5, Math.min(enSize, Math.floor(H * 0.21)))) : parseInt(en2Sel);
 
       const marqueeOn = document.getElementById("marqueeEnableChk").checked;
       const marqueeBehavior = document.getElementById("marqueeBehaviorSelect")?.value || "always";
@@ -5671,10 +5671,53 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
         }
       };
 
-      if (hasL3) {
-        // Draw each row at its requested native height. The three row anchors
-        // remain distributed over the physical sign; overlap/clipping is intentional
-        // when the selected font heights exceed the available 16-dot area.
+      if (H <= 16) {
+        // A 16-dot side sign cannot physically accommodate three independent
+        // full-height rows. Keep the Chinese destination and combine the two
+        // English fields into one continuous secondary line; this prevents
+        // line3 (e.g. "NIS") being painted over the Chinese/English glyphs.
+        const secondaryText = [l2, l3].filter(v => !!(v || "").trim()).join(" ");
+        const secondarySize = l2 ? enSize : en2Size;
+        const secondaryWeight = H <= 16 ? Math.max(enWeight, 700) : enWeight;
+        const secondaryWidth = secondaryText
+          ? measureTextWidth(secondaryText, secondarySize, false, 1.0, secondaryWeight)
+          : 0;
+
+        if (l1 && secondaryText) {
+          const l1X = destAreaX + elementOffsets.line1.x;
+          const l1Y = Math.floor((H - zhSize) / 2) + elementOffsets.line1.y;
+          const drawnW = drawTextToGrid(grid, l1, l1X, l1Y, zhSize, destAreaW, false, 1.0, zhWeight, null, destClip, true);
+          if (!overrideDimensions) elementBounds.line1 = { x: l1X, y: l1Y, w: drawnW, h: zhSize };
+          const remW = destAreaW - drawnW - 2;
+          if (remW > 3) {
+            const secX = l1X + drawnW + 2 + elementOffsets.line2.x;
+            const secY = Math.floor((H - secondarySize) / 2) + elementOffsets.line2.y;
+            const secClip = { minX: Math.max(destAreaX, secX), maxX: destAreaX + destAreaW, minY: 0, maxY: H };
+            const marqueeEnabled = document.getElementById("marqueeEnableChk").checked;
+            const marqueeMode = document.getElementById("marqueeLinesSelect")?.value || "all";
+            const secondaryMayScroll = marqueeEnabled && (marqueeMode === "all" || marqueeMode === "enOnly");
+            if (secondaryMayScroll && secondaryWidth > remW) {
+              const offset = marqueeStep % (secondaryWidth + remW + 12);
+              drawTextToGrid(grid, secondaryText, secX + remW - offset, secY, secondarySize, secondaryWidth + 10, false, 1.0, secondaryWeight, null, secClip);
+            } else {
+              drawTextToGrid(grid, secondaryText, secX, secY, secondarySize, remW, false, 1.0, secondaryWeight, null, secClip);
+            }
+            if (!overrideDimensions) {
+              elementBounds.line2 = { x: secX, y: secY, w: Math.min(remW, secondaryWidth), h: secondarySize };
+              if (l3) elementBounds.line3 = { x: secX, y: secY, w: Math.min(remW, secondaryWidth), h: secondarySize };
+            }
+          }
+        } else if (l1) {
+          const y1 = Math.floor((H - zhSize) / 2) + elementOffsets.line1.y;
+          const res1 = drawMarqueeOrStaticLine(l1, l1FullW, zhSize, y1, zhWeight, true, elementOffsets.line1);
+          if (!overrideDimensions) elementBounds.line1 = { x: res1.x, y: y1, w: res1.w, h: zhSize };
+        } else if (secondaryText) {
+          const y2 = Math.floor((H - secondarySize) / 2) + elementOffsets.line2.y;
+          const res2 = drawMarqueeOrStaticLine(secondaryText, secondaryWidth, secondarySize, y2, secondaryWeight, false, elementOffsets.line2);
+          if (!overrideDimensions) elementBounds.line2 = { x: res2.x, y: y2, w: res2.w, h: secondarySize };
+        }
+      } else if (hasL3) {
+        // Taller signs can display three independent rows without overlap.
         const rows = [
           { key: "line1", text: l1, size: zhSize, weight: zhWeight, isL1: true, offset: elementOffsets.line1 },
           { key: "line2", text: l2, size: enSize, weight: enWeight, isL1: false, offset: elementOffsets.line2 },
@@ -5688,28 +5731,6 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
           const rowY = anchorY + row.offset.y;
           const result = drawMarqueeOrStaticLine(row.text, rowWidth, row.size, rowY, row.weight, row.isL1, row.offset, rowWidth > destAreaW);
           if (!overrideDimensions) elementBounds[row.key] = { x: result.x, y: rowY, w: result.w, h: row.size };
-        }
-      } else if (H <= 16) {
-        if (l1 && !l2) {
-          const y1 = Math.floor((H - zhSize) / 2) + elementOffsets.line1.y;
-          const res1 = drawMarqueeOrStaticLine(l1, l1FullW, zhSize, y1, zhWeight, true, elementOffsets.line1);
-          if (!overrideDimensions) elementBounds.line1 = { x: res1.x, y: y1, w: res1.w, h: zhSize };
-        } else if (!l1 && l2) {
-          const y2 = Math.floor((H - enSize) / 2) + elementOffsets.line2.y;
-          const res2 = drawMarqueeOrStaticLine(l2, l2FullW, enSize, y2, enWeight, false, elementOffsets.line2);
-          if (!overrideDimensions) elementBounds.line2 = { x: res2.x, y: y2, w: res2.w, h: enSize };
-        } else if (l1 && l2) {
-          const l1X = destAreaX + elementOffsets.line1.x;
-          const l1Y = Math.floor((H - zhSize) / 2) + elementOffsets.line1.y;
-          const drawnW = drawTextToGrid(grid, l1, l1X, l1Y, zhSize, destAreaW, false, 1.0, zhWeight, null, destClip, true);
-          if (!overrideDimensions) elementBounds.line1 = { x: l1X, y: l1Y, w: drawnW, h: zhSize };
-          const remW = destAreaW - drawnW - 3;
-          if (remW > 8) {
-            const l2X = l1X + drawnW + 3 + elementOffsets.line2.x;
-            const l2Y = Math.floor((H - enSize) / 2) + elementOffsets.line2.y;
-            drawTextToGrid(grid, l2, l2X, l2Y, enSize, remW, false, 1.0, enWeight, null, destClip);
-            if (!overrideDimensions) elementBounds.line2 = { x: l2X, y: l2Y, w: Math.min(remW, l2FullW), h: enSize };
-          }
         }
       } else {
         // For taller signs, keep native font sizes too; stack rows without scaling.
