@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
+<title>香港巴士電牌模擬器 V58 (參考電牌點陣字形,搞咗58次啦🥀)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -479,7 +479,7 @@
     border-color: #38bdf8;
   }
 </style>
-<!-- V50: Separate Citybus thin/bold raster coverage; correct marquee checkbox, row selection and overflow behavior. -->
+<!-- V53 fixed: Citybus thin 0 width correction with safe font-variant lookup; marquee behavior retained. -->
 </head>
 <body>
 
@@ -681,8 +681,8 @@
             <select id="pageFontVariantSelect" onchange="saveCurrentPageFontSettings()">
               <option value="global">跟隨全域字體</option>
               <option value="kmb">九巴 Hanover</option>
-              <option value="ctb_bold">城巴英文粗體</option>
-              <option value="ctb_thin">城巴英文幼體</option>
+              <option value="ctb_bold">城巴標準體（中英）</option>
+              <option value="ctb_thin">城巴幼體（中英同一套字體）</option>
             </select>
           </div>
           <div class="col">
@@ -700,7 +700,7 @@
           </div>
         </div>
 
-        <div class="row" style="background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
+        <div id="pageSeparateTextWeights" class="row" style="display:none;background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
           <div class="col">
             <label style="color:#38bdf8; font-weight:700;">✒️ 本頁中文粗幼 (每頁獨立可調)</label>
             <div class="row" style="gap:4px;">
@@ -1206,8 +1206,8 @@
       </div>
 
       <div class="sub-panel" style="gap:6px;">
-        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 全域預設字體粗幼 (支援 Hanover 城巴/九巴中英數粗幼調節)：</div>
-        <div class="row">
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 全域字體設定（中英粗幼由上方字體選項決定；此處保留數字調整）：</div>
+        <div id="globalSeparateTextWeights" class="row" style="display:none;">
           <div class="col">
             <label>全域中文字體粗幼</label>
             <div class="row" style="gap:4px;">
@@ -1268,7 +1268,8 @@
         <div class="col">
           <label>系統預設中文字體 (連動中/英/路線數字風格)</label>
           <select id="fontFamilySelect" onchange="clearFontCache(); renderSign();">
-            <option value="HANOVER_CTB" selected>Hanover 城巴字體 (CH16粗黑中文 + 高身Super X數字 + 清晰窄身英文)</option>
+            <option value="HANOVER_CTB" selected>Hanover 城巴標準體（中英）</option>
+            <option value="HANOVER_CTB_THIN">Hanover 城巴幼體（中英同一套點陣字形）</option>
             <option value="HANOVER_KMB">Hanover 九巴字體 (明體襯線中文 + 圓弧緊湊數字 + 窄體英文)</option>
             <option value="REAL_KMB">現實九巴字體 (宋體大碼中文 + KMB 11×26 路線數字 + 窄身大楷英文字體)</option>
             <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>系統黑體 (蘋方 / 微軟正黑)</option>
@@ -2735,7 +2736,7 @@ function getHanoverFontVariant() {
   const val = pageFontVariantOverride || document.getElementById("fontFamilySelect").value;
   if (val === "kmb") return "kmb";
   if (val === "ctb_bold" || val === "ctb_thin") return "ctb";
-  if (val === "HANOVER_CTB") return "ctb";
+  if (val === "HANOVER_CTB" || val === "HANOVER_CTB_THIN") return "ctb";
   if (val === "HANOVER_KMB" || val === "REAL_KMB") return "kmb";
   return null;
 }
@@ -4789,21 +4790,76 @@ function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
   return out;
 }
 
+function skeletonizeCitybusThinEnglish(bitmap, targetSize) {
+  // Citybus thin English: reduce every stroke to a clean LED centreline.
+  // Low-resolution rows use one LED cell; high-resolution rows use at most two.
+  const h = bitmap.length, w = bitmap[0]?.length || 0;
+  if (!h || !w) return bitmap;
+  const a = bitmap.map(row => row.map(v => v ? 1 : 0));
+  const at = (y, x) => (y >= 0 && y < h && x >= 0 && x < w) ? a[y][x] : 0;
+  let changed = true, guard = 0;
+  while (changed && guard++ < h * w) {
+    changed = false;
+    for (let phase = 0; phase < 2; phase++) {
+      const remove = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        if (!a[y][x]) continue;
+        const n = [at(y-1,x),at(y-1,x+1),at(y,x+1),at(y+1,x+1),at(y+1,x),at(y+1,x-1),at(y,x-1),at(y-1,x-1)];
+        const count = n.reduce((sum,v)=>sum+v,0);
+        if (count < 2 || count > 6) continue;
+        let transitions = 0;
+        for (let i=0;i<8;i++) if (!n[i] && n[(i+1)%8]) transitions++;
+        if (transitions !== 1) continue;
+        const [p2,p3,p4,p5,p6,p7,p8,p9] = n;
+        const allowed = phase === 0
+          ? (p2*p4*p6 === 0 && p4*p6*p8 === 0)
+          : (p2*p4*p8 === 0 && p2*p6*p8 === 0);
+        if (allowed) remove.push([y,x]);
+      }
+      if (remove.length) {
+        for (const [y,x] of remove) a[y][x] = 0;
+        changed = true;
+      }
+    }
+  }
+  const stroke = targetSize >= 20 ? 2 : 1;
+  if (stroke === 1) return a;
+  const out = Array.from({length:h},()=>Array(w).fill(0));
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (a[y][x]) {
+    out[y][x] = 1;
+    if (x+1<w) out[y][x+1] = 1;
+    if (y+1<h) out[y+1][x] = 1;
+    if (x+1<w && y+1<h) out[y+1][x+1] = 1;
+  }
+  return out;
+}
+
 function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 700) {
   // This path is English letters only. Numeric glyphs deliberately remain on
   // the original numeric renderer and are never routed through this function.
   if (!/^[A-Za-z]$/.test(ch)) return null;
   const forcedFace = pageFontVariantOverride;
-  const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight >= 650);
+  const globalFace = document.getElementById("fontFamilySelect")?.value || "HANOVER_CTB";
+  const useBoldFace = forcedFace === "ctb_bold" ? true
+    : (forcedFace === "ctb_thin" ? false
+      : (globalFace === "HANOVER_CTB_THIN" ? false : effectiveWeight >= 650));
   const familyKey = useBoldFace ? "bold" : "thin";
-  // Use the embedded Citybus Hanover / Clear English font as the primary
-  // source for every Latin letter. The photographed partial glyph atlas is
-  // intentionally bypassed: it mixed traced and fallback letter shapes.
-  const cacheKey = `dotatlas_v14_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
+  // Thin is a genuinely independent upright LED bitmap face, not the bold
+  // face with a lighter threshold. Use the traced thin reference glyphs first
+  // and a matching square-cell bitmap alphabet for the remaining letters.
+  // This avoids OTF slant/weight variation and keeps the thin face crisp.
+  const cacheKey = `dotatlas_v20_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
   if (CITYBUS_HANOVER_OTF_CANVAS_CACHE.has(cacheKey)) {
     return CITYBUS_HANOVER_OTF_CANVAS_CACHE.get(cacheKey);
   }
-
+  // Use the traced LED-cell alphabet from the supplied destination-sign photo.
+  // Each lit cell remains one complete square LED; never skeletonise an outline,
+  // which previously broke diagonals and made English letters look scattered.
+  const referenceBitmap = renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct);
+  if (referenceBitmap) {
+    CITYBUS_HANOVER_OTF_CANVAS_CACHE.set(cacheKey, referenceBitmap);
+    return referenceBitmap;
+  }
   // Match the supplied Citybus route-5 references: the thin sample is the
   // original Hanover face, while the heavier sample is Clear English Bold.
   // Do not skeletonise the thin face: that operation makes diagonal strokes
@@ -4877,15 +4933,14 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
       // Thin Hanover uses a lower coverage threshold to retain its fine
       // strokes; Clear English bold keeps the firmer threshold and separate
       // continuity pass. This maintains a visible weight distinction.
-      const coverageThreshold = useBoldFace ? 0.32 : 0.19;
+      const coverageThreshold = 0.50;
       out[top + gy][gx] = coverage >= coverageThreshold ? 1 : 0;
     }
   }
-  // Keep the font's own stroke design intact at every LED height and width.
-  // For the Clear English bold face only, bridge isolated one-cell breaks so
-  // thick strokes read as continuous LED segments rather than scattered dots.
-  // Thin Hanover remains untouched; no blanket dilation is applied.
-  const finalBitmap = useBoldFace ? bridgeBoldLedGaps(out) : out;
+  // Preserve the supplied font outlines without artificial gap-bridging.
+  // The bold face uses a firmer coverage cutoff to remove fuzzy edge cells;
+  // do not thicken or connect strokes after rasterisation.
+  const finalBitmap = useBoldFace ? out : skeletonizeCitybusThinEnglish(out, targetSize);
   CITYBUS_HANOVER_OTF_CANVAS_CACHE.set(cacheKey, finalBitmap);
   return finalBitmap;
 }
@@ -4911,7 +4966,8 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
     const glyphHeightRatio = isRouteNum ? 0.92 : (/^[0-9]$/.test(key) ? 0.807 : ((targetSize >= 9 && targetSize <= 12) ? 0.78 : 0.682));
     const glyphH = Math.max(1, Math.min(targetSize, Math.round(targetSize * glyphHeightRatio)));
     const widthControl = isRouteNum ? compressWidthFactor : naturalEnWidth;
-    let glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl));
+    const ctbThinZeroWidthScale = (getHanoverFontVariant() === "ctb" && pageFontVariantOverride === "ctb_thin" && key === "0") ? 0.76 : 1;
+    let glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl * ctbThinZeroWidthScale));
     if ((key === "M" || key === "W") && glyphH >= 9) glyphW = Math.max(8, glyphW);
     const top = Math.floor((targetSize - glyphH) / 2);
     const out = Array.from({ length: targetSize }, () => Array(glyphW).fill(0));
@@ -4930,7 +4986,11 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   const glyphHeightRatio = isRouteNum ? 0.92 : (/^[0-9]$/.test(key) ? 0.84 : (isCommonSize ? 0.84 : (targetSize >= 17 ? 0.72 : 0.80)));
   const glyphH = Math.max(1, Math.min(targetSize, Math.round(targetSize * glyphHeightRatio)));
   const widthControl = isRouteNum ? compressWidthFactor : naturalEnWidth;
-  let glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl));
+  // Reference-photo correction: Citybus thin 608 uses a distinctly narrow,
+  // tall oval zero. Keep 6/8 and all other digits at their existing proportions.
+  // Resolve the Hanover variant locally; it is not a variable in this function.
+  const ctbThinZeroWidthScale = (getHanoverFontVariant() === "ctb" && pageFontVariantOverride === "ctb_thin" && key === "0") ? 0.76 : 1;
+  let glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthControl * ctbThinZeroWidthScale));
   if ((key === "M" || key === "W") && glyphH >= 9) glyphW = Math.max(8, glyphW);
   const scaled = resampleHanoverBitmapCoverage(source, glyphH, glyphW, 0.24);
   const top = isCommonSize ? 0 : Math.floor((targetSize - glyphH) / 2);
@@ -4980,7 +5040,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v48_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}`;
+  const cacheKey = `v58_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB English: rasterise a condensed sans face at high resolution, then
@@ -5076,9 +5136,16 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // solid blocks; capping the raster weight keeps counters and gaps readable.
   const isCtbZh = isHanCharacter && hanoverVariant === "ctb";
   const isKmbEnglish = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
-  const renderWeight = (isCtbZh || isKmbEnglish)
-    ? Math.min(effectiveWeight, isKmbEnglish ? 500 : 500)
-    : ((isKmbZh && effectiveWeight >= 650 && effectiveWeight <= 750) ? 500 : effectiveWeight);
+  // Citybus bold/thin page variants must affect the actual CJK raster weight,
+  // not merely the page label. Thin uses a lighter face; bold uses a stronger
+  // face while retaining enough gaps for small LED matrices.
+  const globalCtbThin = document.getElementById("fontFamilySelect")?.value === "HANOVER_CTB_THIN";
+  const ctbZhVariantWeight = (pageFontVariantOverride === "ctb_thin" || globalCtbThin) ? 350
+    : (pageFontVariantOverride === "ctb_bold" ? 650 : Math.min(effectiveWeight, 500));
+  const renderWeight = isCtbZh
+    ? ctbZhVariantWeight
+    : (isKmbEnglish ? Math.min(effectiveWeight, 500)
+      : ((isKmbZh && effectiveWeight >= 650 && effectiveWeight <= 750) ? 500 : effectiveWeight));
   const fontSizePx = isRouteNum
     ? Math.round(targetSize * 1.04)
     : (isCtbZh ? Math.round(targetSize * 0.90) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
@@ -5580,7 +5647,7 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
 
       const drawMarqueeOrStaticLine = (text, fullW, size, yPos, weight, isL1, offsetObj, forceScroll = false) => {
         if (!text) return { x: destAreaX, w: 0 };
-        // V50: scrolling must respect the master checkbox and selected rows.
+        // V51: scrolling must respect the master checkbox and selected rows.
         // Previously forceScroll bypassed both, so long text could move even
         // with marquee disabled or when the user selected another row only.
         const selectedForMarquee = marqueeLinesMode === "all" ||
