@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>香港巴士電牌模擬器 (參考電牌點陣字形)</title>
+<title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -489,7 +489,7 @@
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
     <span style="font-size:0.83rem; color:var(--text-muted); font-weight:600;">模式：</span>
-    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 頭牌 (144×32)</button>
+    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 頭牌 (128×32)</button>
     <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">✨ 高清牌</button>
     <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">🚏 長側牌</button>
     <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">🔢 短側/尾牌</button>
@@ -539,7 +539,7 @@
 
     <div class="display-toolbar">
       <div class="row">
-        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 144 × 32</span>
+        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 128 × 32</span>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#4ade80; font-weight:700;">
           <input type="checkbox" id="soundEnableChk" checked onchange="unlockAudioContext()"> 🔊 轉牌機械聲效
@@ -1056,7 +1056,7 @@
           <label>電牌點陣比例 (更改後需按「確定」)</label>
           <select id="sizePreset" onchange="onSizePresetSelectChange()">
             <optgroup label="標準頭牌 / 長側牌 / 磁翻板 / Gorba / 布牌">
-              <option value="144x32" selected>144 × 32 (預設標準頭牌 4.5:1)</option>
+              <option value="128x32" selected>128 × 32 (預設標準頭牌 4:1)</option>
               <option value="128x24">128 × 24 (傳統頭牌 16:3)</option>
               <option value="144x24">144 × 24 (加長頭牌 6:1)</option>
               <option value="160x24">160 × 24 (超長頭牌 20:3)</option>
@@ -1161,8 +1161,8 @@
         <div class="col">
           <label>高清像素倍增 (保持比例不變)</label>
           <select id="hdMultiplier" onchange="applyCurrentSizeDirectly()">
-            <option value="1" selected>1x 原生點陣 (標準顆粒)</option>
-            <option value="1.5">1.5x 高清加密 (細燈珠高密度)</option>
+            <option value="1">1x 原生點陣 (標準顆粒)</option>
+            <option value="1.5" selected>1.5x 高清加密 (細燈珠高密度)</option>
             <option value="2">2x 超高清加密 (雙倍解析度)</option>
           </select>
         </div>
@@ -3228,9 +3228,9 @@ function onWeightCustomInput(kind) {
 }
 
 let displayMode = "front";
-let baseWidth = 144;
+let baseWidth = 128;
 let baseHeight = 32;
-let signWidth = 144;
+let signWidth = 128;
 let signHeight = 32;
 let dotPitch = 8;
 let activePageIdx = 0;
@@ -3902,19 +3902,19 @@ function requestModeChange(mode) {
   let mult = parseFloat(document.getElementById("hdMultiplier").value) || 1;
 
   if (mode === "front") {
-    targetW = 144; targetH = 32; mult = 1;
+    targetW = 144; targetH = 32;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "right";
   } else if (mode === "hd") {
-    targetW = 192; targetH = 32; mult = 1;
+    targetW = 192; targetH = 32;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "right";
   } else if (mode === "side") {
-    targetW = 96; targetH = 16; mult = 1;
+    targetW = 96; targetH = 16;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "left";
   } else if (mode === "shortside") {
-    targetW = 48; targetH = 16; mult = 1;
+    targetW = 48; targetH = 16;
     if (["flipdot", "gorba", "gorbaled", "hybridblind", "fullblind"].includes(targetTech)) targetTech = "amber";
     defaultRoutePos = "center";
   } else if (mode === "flipdot") {
