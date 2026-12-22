@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -7,7 +8,7 @@
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap');
 
   :root {
     --bg-dark: #111317;
@@ -709,7 +710,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="700">標準粗體 (700)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體（城巴新幼體）(300)</option>
+                <option value="300">幼體（300 或以下）</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="pageZhWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('zh')">
@@ -723,7 +724,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="800">標準粗體 (800)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體 (300)</option>
+                <option value="300">幼體（300 或以下）</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="pageEnWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('en')">
@@ -923,7 +924,7 @@
           <label>路線字形闊度收窄：<span id="routeWidthVal">85%</span></label>
           <div style="display:flex;align-items:center;gap:10px;">
             <input type="range" id="routeWidthSlider" min="50" max="130" value="85" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; document.getElementById('routeSpacingNumber').value=this.value; clearFontCache(); renderSign();" style="flex:1;">
-            <input type="number" id="routeSpacingNumber" min="50" max="130" step="1" value="85" aria-label="路線字形闊度百分比" oninput="setRouteSpacingNumber(this.value)" style="width:76px;padding:7px;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
+            <input type="number" id="routeSpacingNumber" min="50" max="130" step="1" value="85" aria-label="路線字形闊度百分比" oninput="setRouteSpacingNumber(this.value, false)" onchange="setRouteSpacingNumber(this.value, true)" onblur="setRouteSpacingNumber(this.value, true)" style="width:76px;padding:7px;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
           </div>
           <small style="color:#94a3b8;">100% = 原本闊度；85% = 輕微收窄；50% = 明顯收窄。只調整字形左右闊度，字與字之間保留原有空位。</small>
         </div>
@@ -1213,12 +1214,13 @@
             <div class="row" style="gap:4px;">
               <select id="zhWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('zh')">
                 <option value="900">特粗體 (900)</option>
-                <option value="700" selected>標準粗體 (700)</option>
+                <option value="800" selected>標準粗體 (800)</option>
+                <option value="700">中粗體 (700)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體 (300)</option>
+                <option value="300">幼體（300 或以下）</option>
                 <option value="custom">自訂數值...</option>
               </select>
-              <input type="number" id="zhWeightCustom" value="700" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('zh')">
+              <input type="number" id="zhWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('zh')">
             </div>
           </div>
           <div class="col">
@@ -1228,7 +1230,7 @@
                 <option value="900">特粗體 (900)</option>
                 <option value="800" selected>標準粗體 (800)</option>
                 <option value="500">中等偏幼 (500)</option>
-                <option value="300">幼體 (300)</option>
+                <option value="300">幼體（300 或以下）</option>
                 <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="enWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('en')">
@@ -2872,7 +2874,7 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
   const srcW=maxX-minX+1, srcH=maxY-minY+1;
   const dstH=Math.max(1,Math.round(targetSize*(isRouteNum?0.98:0.94)));
   const naturalRatio=srcW/srcH;
-  const dstW=Math.max(2,Math.round(naturalRatio*dstH*(isRouteNum?1.0:1.0)*(isRouteNum?1.0:widthFactor)));
+  const dstW=Math.max(2,Math.round(naturalRatio*dstH*widthFactor));
   const out=Array.from({length:targetSize},()=>Array(dstW).fill(0));
   const top=Math.floor((targetSize-dstH)/2);
   for(let gy=0;gy<dstH;gy++) for(let gx=0;gx<dstW;gx++) {
@@ -3139,7 +3141,7 @@ function getEffectivePalette() {
 
 function getGlobalFontWeight(kind) {
   const inputMap = { zh: "zhWeightCustom", en: "enWeightCustom", num: "numWeightCustom" };
-  const defMap = { zh: 700, en: 800, num: 800 };
+  const defMap = { zh: 800, en: 800, num: 800 };
   const raw = parseInt(document.getElementById(inputMap[kind]).value);
   if (isNaN(raw)) return defMap[kind];
   return Math.max(100, Math.min(900, raw));
@@ -3148,7 +3150,7 @@ function getGlobalFontWeight(kind) {
 function getEffectivePageWeight(kind, page = null) {
   const p = page || signPages[activePageIdx] || signPages[0];
   if (kind === "zh" && p && p.zhWeight && p.zhWeight !== "global") {
-    return Math.max(100, Math.min(900, parseInt(p.zhWeight) || 700));
+    return Math.max(100, Math.min(900, parseInt(p.zhWeight) || 800));
   }
   if (kind === "en" && p && p.enWeight && p.enWeight !== "global") {
     return Math.max(100, Math.min(900, parseInt(p.enWeight) || 800));
@@ -3194,7 +3196,7 @@ function onPageWeightInputChange(kind) {
     else page.enWeight = "global";
     selEl.value = "global";
   } else {
-    const clamped = Math.max(100, Math.min(900, parseInt(rawStr) || 700));
+    const clamped = Math.max(100, Math.min(900, parseInt(rawStr) || 800));
     if (kind === "zh") page.zhWeight = clamped;
     else page.enWeight = clamped;
     const matchOpt = Array.from(selEl.options).some(o => o.value === String(clamped));
@@ -4713,7 +4715,7 @@ function thinCitybusGlyphToOneCell(bitmap) {
   }
   return a.slice(1, h + 1).map(row => row.slice(1, w + 1));
 }
-const CITYBUS_REFERENCE_GLYPHS = {"thin":{"W":["1001001","1001001","1001001","1001001","0101010","0101010","0101010","0101010","0010100","0010100","0010100"],"h":["100000","100000","100000","100000","100000","101100","110010","100010","100010","100010","100010"],"i":["1","0","0","1","1","1","1","1","1","1","1"],"t":["01000","01000","01000","01000","11111","01000","01000","01000","01000","01000","00111"],"f":["00011","00100","01000","01000","11111","01000","01000","01000","01000","01000","01000"],"e":["00000","00000","00000","00000","00000","01110","10001","11111","10000","10001","01110"],"l":["100","100","100","100","100","100","100","100","100","101","010"],"d":["00001","00001","00001","00001","00001","01101","10011","10001","10001","10011","01101"],"R":["1111100","1000010","1000001","1000001","1000010","1111100","1010000","1001000","1000100","1000010","1000001"],"o":["00000","00000","00000","00000","00000","01110","10001","10001","10001","10001","01110"],"a":["00000","00000","00000","00000","00000","01110","00001","01111","10001","10011","01101"],"M":["1000001","1100011","1010101","1001001","1000001","1000001","1000001","1000001","1000001","1000001","1000001"],"E":["1111111","1000000","1000000","1000000","1111110","1111110","1000000","1000000","1000000","1000000","1111111"],"K":["1000010","1000100","1001000","1010000","1100000","1100000","1010000","1001000","1000100","1000010","1000001"],"S":["0111110","1000001","1000000","1000000","0111110","0000001","0000001","0000001","1000001","1000001","0111110"],"P":["1111110","1000001","1000001","1000001","1111110","1000000","1000000","1000000","1000000","1000000","1000000"],"v":["00000","00000","00000","00000","00000","10001","10001","10001","01010","01010","00100"],"m":["000000","000000","000000","000000","000000","110110","101001","101001","101001","101001","101001"],"n":["00000","00000","00000","00000","00000","11000","10100","10010","10001","10001","10001"],"g":["00000","00000","00000","00000","00000","01110","10001","10001","01111","00001","10001"],"k":["10000","10000","10000","10000","10000","10010","10100","11000","10100","10010","10001"],"u":["00000","00000","00000","00000","00000","10001","10001","10001","10001","10011","01101"],"s":["00000","00000","00000","00000","00000","01111","10000","01110","00001","10001","01110"],"w":["00000","00000","00000","00000","00000","1000101","1000101","1000101","0101010","0101010","0101010"],"y":["00000","00000","00000","00000","00000","10001","10001","10001","01111","00001","01110"]},"bold":{"F":["111111111","111111111","110000000","110000000","111111110","111111110","110000000","110000000","110000000","110000000","110000000"],"e":["0000000","0000000","0000000","0011100","0111110","1100011","1111111","1100000","1100011","0111111","0111110"],"l":["11000","11000","11000","11000","11000","11000","11000","11000","11001","11111","01110"],"i":["11","11","00","11","11","11","11","11","11","11","11"],"x":["0000000","0000000","0000000","1100011","1100011","0110110","0011100","0011100","0110110","1100011","1100011"],"V":["110000011","110000011","110000011","011000110","011000110","011000110","001101100","001101100","000111000","000111000","000010000"],"a":["0000000","0000000","0000000","0011110","0110011","0000011","0111111","1100011","1100011","0111111","0011101"],"s":["0000000","0000000","0000000","0111111","1111111","1100000","0111110","0000011","1000011","1111111","0111110"]}};
+const CITYBUS_REFERENCE_GLYPHS = {"thin":{"A":["001100","010010","010010","100001","100001","111111","100001","100001","100001","100001","100001"],"B":["111110","100001","100001","100001","111110","100001","100001","100001","100001","100001","111110"],"C":["011110","100001","100000","100000","100000","100000","100000","100000","100000","100001","011110"],"D":["111100","100010","100001","100001","100001","100001","100001","100001","100001","100010","111100"],"E":["111111","100000","100000","100000","111110","100000","100000","100000","100000","100000","111111"],"F":["111111","100000","100000","100000","111110","100000","100000","100000","100000","100000","100000"],"G":["011110","100001","100000","100000","100000","100111","100001","100001","100001","100001","011110"],"H":["100001","100001","100001","100001","111111","100001","100001","100001","100001","100001","100001"],"I":["111","010","010","010","010","010","010","010","010","010","111"],"J":["00001","00001","00001","00001","00001","00001","00001","00001","10001","10001","01110"],"K":["100001","100010","100100","101000","110000","110000","101000","100100","100010","100001","100001"],"L":["100000","100000","100000","100000","100000","100000","100000","100000","100000","100000","111111"],"M":["1000001","1100011","1100011","1010101","1010101","1001001","1001001","1000001","1000001","1000001","1000001"],"N":["100001","110001","110001","101001","101001","100101","100101","100011","100011","100001","100001"],"O":["011110","100001","100001","100001","100001","100001","100001","100001","100001","100001","011110"],"P":["111110","100001","100001","100001","100001","111110","100000","100000","100000","100000","100000"],"Q":["011110","100001","100001","100001","100001","100001","100001","100101","100010","100001","011111"],"R":["111110","100001","100001","100001","100001","111110","100100","100010","100010","100001","100001"],"S":["011110","100001","100000","100000","011000","000110","000001","000001","000001","100001","011110"],"T":["11111","00100","00100","00100","00100","00100","00100","00100","00100","00100","00100"],"U":["100001","100001","100001","100001","100001","100001","100001","100001","100001","100001","011110"],"V":["1000001","1000001","1000001","0100010","0100010","0100010","0010100","0010100","0010100","0001000","0001000"],"W":["1000001","1000001","1000001","1001001","1001001","1001001","0101010","0101010","0101010","0010100","0010100"],"X":["100001","100001","010010","010010","001100","001100","001100","010010","010010","100001","100001"],"Y":["1000001","1000001","0100010","0100010","0010100","0001000","0001000","0001000","0001000","0001000","0001000"],"Z":["111111","000001","000010","000010","000100","001000","010000","010000","100000","100000","111111"],"a":["00000","00000","00000","00000","01110","00001","01111","10001","10001","10011","01101"],"b":["10000","10000","10000","10000","10110","11001","10001","10001","10001","11001","10110"],"c":["00000","00000","00000","00000","01110","10001","10000","10000","10000","10001","01110"],"d":["00001","00001","00001","00001","01101","10011","10001","10001","10001","10011","01101"],"e":["00000","00000","00000","00000","01110","10001","11111","10000","10000","10001","01110"],"f":["00110","01001","01000","01000","11110","01000","01000","01000","01000","01000","01000"],"g":["00000","00000","00000","00000","01101","10011","10001","10011","01101","00001","01110"],"h":["10000","10000","10000","10000","10110","11001","10001","10001","10001","10001","10001"],"i":["1","1","0","0","1","1","1","1","1","1","1"],"j":["001","001","000","000","001","001","001","001","001","101","010"],"k":["10000","10000","10000","10000","10001","10010","10100","11000","10100","10010","10001"],"l":["1","1","1","1","1","1","1","1","1","1","1"],"m":["000000","000000","000000","000000","110110","101001","101001","101001","101001","101001","101001"],"n":["00000","00000","00000","00000","10110","11001","10001","10001","10001","10001","10001"],"o":["00000","00000","00000","00000","01110","10001","10001","10001","10001","10001","01110"],"p":["00000","00000","00000","00000","10110","11001","10001","11001","10110","10000","10000"],"q":["00000","00000","00000","00000","01101","10011","10001","10011","01101","00001","00001"],"r":["0000","0000","0000","0000","1011","1100","1000","1000","1000","1000","1000"],"s":["00000","00000","00000","00000","01110","10001","01000","00110","00001","10001","01110"],"t":["0100","0100","0100","0100","1111","0100","0100","0100","0100","0101","0010"],"u":["00000","00000","00000","00000","10001","10001","10001","10001","10001","10011","01101"],"v":["00000","00000","00000","00000","10001","10001","10001","01010","01010","00100","00100"],"w":["0000000","0000000","0000000","0000000","1001001","1001001","1001001","1001001","0101010","0101010","0100010"],"x":["00000","00000","00000","00000","10001","10001","01010","00100","01010","10001","10001"],"y":["00000","00000","00000","00000","10001","10001","10001","10011","01101","00001","01110"],"z":["00000","00000","00000","00000","11111","00001","00010","00100","01000","10000","11111"]},"bold":{"A":["0011100","0110110","0110110","1100011","1100011","1111111","1100011","1100011","1100011","1100011","1100011"],"B":["1111110","1100011","1100011","1100011","1111110","1100011","1100011","1100011","1100011","1100011","1111110"],"C":["0111110","1100011","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100011","0111110"],"D":["1111100","1100110","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100110","1111100"],"E":["1111111","1100000","1100000","1100000","1111110","1100000","1100000","1100000","1100000","1100000","1111111"],"F":["1111111","1100000","1100000","1100000","1111110","1100000","1100000","1100000","1100000","1100000","1100000"],"G":["0111110","1100011","1100000","1100000","1100000","1101111","1100011","1100011","1100011","1100011","0111110"],"H":["1100011","1100011","1100011","1100011","1111111","1100011","1100011","1100011","1100011","1100011","1100011"],"I":["1111","0110","0110","0110","0110","0110","0110","0110","0110","0110","1111"],"J":["000011","000011","000011","000011","000011","000011","000011","000011","110011","110011","011110"],"K":["1100011","1100110","1101100","1111000","1110000","1110000","1111000","1101100","1100110","1100011","1100011"],"L":["1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1111111"],"M":["110000011","111000111","111000111","110101011","110101011","110010011","110010011","110000011","110000011","110000011","110000011"],"N":["1100011","1110011","1110011","1111011","1111011","1101111","1101111","1100111","1100111","1100011","1100011"],"O":["0111110","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","0111110"],"P":["1111110","1100011","1100011","1100011","1100011","1111110","1100000","1100000","1100000","1100000","1100000"],"Q":["0111110","1100011","1100011","1100011","1100011","1100011","1100011","1101111","1100110","1100011","0111111"],"R":["1111110","1100011","1100011","1100011","1100011","1111110","1101100","1100110","1100110","1100011","1100011"],"S":["0111110","1100011","1100000","1100000","0111000","0001110","0000011","0000011","0000011","1100011","0111110"],"T":["111111","001100","001100","001100","001100","001100","001100","001100","001100","001100","001100"],"U":["1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","0111110"],"V":["11000011","11000011","11000011","01100110","01100110","01100110","00111100","00111100","00111100","00011000","00011000"],"W":["110000011","110000011","110000011","110010011","110010011","110101011","011101110","011000110","011000110","001000100","001000100"],"X":["1100011","1100011","0110110","0110110","0011100","0011100","0011100","0110110","0110110","1100011","1100011"],"Y":["11000011","11000011","01100110","01100110","00111100","00011000","00011000","00011000","00011000","00011000","00011000"],"Z":["1111111","0000011","0000110","0000110","0001100","0011000","0110000","0110000","1100000","1100000","1111111"],"a":["000000","000000","000000","000000","011110","000011","011111","110011","110011","110111","011111"],"b":["110000","110000","110000","110000","111110","111011","110011","110011","110011","111011","111110"],"c":["000000","000000","000000","000000","011110","110011","110000","110000","110000","110011","011110"],"d":["000011","000011","000011","000011","011111","110111","110011","110011","110011","110111","011111"],"e":["000000","000000","000000","000000","011110","110011","111111","110000","110000","110011","011110"],"f":["001110","011011","011000","011000","111110","011000","011000","011000","011000","011000","011000"],"g":["0000000","0000000","0000000","0000000","0111011","1100111","1100011","1100111","0111011","0000011","0111110"],"h":["110000","110000","110000","110000","111110","111011","110011","110011","110011","110011","110011"],"i":["11","11","00","00","11","11","11","11","11","11","11"],"j":["0011","0011","0000","0000","0011","0011","0011","0011","0011","1111","0110"],"k":["110000","110000","110000","110000","110011","110110","111100","111000","111100","110110","110011"],"l":["11","11","11","11","11","11","11","11","11","11","11"],"m":["000000000","000000000","000000000","111101110","110110011","110110011","110110011","110110011","110110011","110110011","110110011"],"n":["000000","000000","000000","000000","111110","111011","110011","110011","110011","110011","110011"],"o":["000000","000000","000000","000000","011110","110011","110011","110011","110011","110011","011110"],"p":["000000","000000","000000","000000","111110","111011","110011","111011","111110","110000","110000"],"q":["000000","000000","000000","000000","011111","110111","110011","110111","011111","000011","000011"],"r":["00000","00000","00000","00000","11111","11100","11000","11000","11000","11000","11000"],"s":["000000","000000","000000","000000","011110","110011","011000","001110","000011","110011","011110"],"t":["01100","01100","01100","01100","11111","01100","01100","01100","01100","01111","00110"],"u":["000000","000000","000000","000000","110011","110011","110011","110011","110011","110111","011111"],"v":["000000","000000","000000","000000","110011","110011","110011","011110","011110","001100","001100"],"w":["000000000","000000000","000000000","110000011","110010011","110010011","110111011","110111011","111101111","011000110","011000110"],"x":["000000","000000","000000","000000","110011","110011","011110","001100","011110","110011","110011"],"y":["000000","000000","000000","000000","110011","110011","110011","110111","011111","000011","011110"],"z":["000000","000000","000000","000000","111111","000011","000110","001100","011000","110000","111111"]}};
 
 // Complete fallback alphabet for letters not visible in the supplied sign photos.
 // The photographed glyphs above always take priority. These compact 5x7 forms
@@ -4723,20 +4725,8 @@ const CITYBUS_FALLBACK_5X7 = {
  a:["00000","00000","01110","00001","01111","10001","01111"], b:["10000","10000","10110","11001","10001","10001","11110"], c:["00000","00000","01111","10000","10000","10000","01111"], d:["00001","00001","01101","10011","10001","10001","01111"], e:["00000","00000","01110","10001","11111","10000","01110"], f:["00110","01001","01000","11100","01000","01000","01000"], g:["00000","01111","10001","10001","01111","00001","01110"], h:["10000","10000","10110","11001","10001","10001","10001"], i:["010","000","110","010","010","010","111"], j:["001","000","011","001","001","101","010"], k:["10000","10000","10010","10100","11000","10100","10010"], l:["110","010","010","010","010","010","111"], m:["00000","00000","11010","10101","10101","10101","10101"], n:["00000","00000","10110","11001","10001","10001","10001"], o:["00000","00000","01110","10001","10001","10001","01110"], p:["00000","11110","10001","10001","11110","10000","10000"], q:["00000","01111","10001","10001","01111","00001","00001"], r:["00000","00000","10110","11001","10000","10000","10000"], s:["00000","00000","01111","10000","01110","00001","11110"], t:["01000","01000","11100","01000","01000","01001","00110"], u:["00000","00000","10001","10001","10001","10011","01101"], v:["00000","00000","10001","10001","10001","01010","00100"], w:["00000","00000","10001","10001","10101","10101","01010"], x:["00000","00000","10001","01010","00100","01010","10001"], y:["00000","10001","10001","01111","00001","10001","01110"], z:["00000","00000","11111","00010","00100","01000","11111"]
 };
 function makeFallbackRows(ch, useBoldFace) {
-  // If this exact character was captured in the thin reference, reuse its
-  // contour for the bold face and only increase stroke thickness. This keeps
-  // words such as Eastmallow from mixing unrelated letter designs.
-  const capturedThin = CITYBUS_REFERENCE_GLYPHS.thin?.[ch];
-  if (useBoldFace && capturedThin && capturedThin.length) {
-    return capturedThin.map(row => {
-      let thick = "";
-      for (let x=0; x<row.length; x++) {
-        thick += row[x];
-        if (row[x] === "1" && (x === row.length-1 || row[x+1] === "0")) thick += "1";
-      }
-      return thick;
-    });
-  }
+  // Both Citybus English faces use one LED cell per stroke. Bold/thin is
+  // represented by the photographed glyph design, never by widening cells.
   const base = CITYBUS_FALLBACK_5X7[ch];
   if (!base) return null;
   // Expand the seven source rows to eleven stable rows. Bold fallback strokes
@@ -4745,22 +4735,60 @@ function makeFallbackRows(ch, useBoldFace) {
   for (let y=0; y<11; y++) {
     const sy = Math.min(6, Math.floor(y * 7 / 11));
     let row = base[sy];
-    if (useBoldFace) {
-      let thick = "";
-      for (let x=0; x<row.length; x++) {
-        thick += row[x];
-        if (row[x] === "1" && (x === row.length-1 || row[x+1] === "0")) thick += "1";
-      }
-      row = thick;
-    }
     rows.push(row);
   }
   return rows;
 }
+
+// Topology-preserving LED thinning: remove surplus lit cells while keeping
+// connected strokes connected. Applied only to thin English/Chinese glyphs.
+function thinLedBitmapOneCell(bitmap) {
+  if (!bitmap || bitmap.length < 3 || !bitmap[0] || bitmap[0].length < 3) return bitmap;
+  const h = bitmap.length, w = bitmap[0].length;
+  const a = bitmap.map(row => row.map(v => v ? 1 : 0));
+  let changed = true, passes = 0;
+  while (changed && passes++ < 32) {
+    changed = false;
+    for (let phase = 0; phase < 2; phase++) {
+      const remove = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        if (!a[y][x]) continue;
+        const p = [a[y-1][x],a[y-1][x+1],a[y][x+1],a[y+1][x+1],
+                   a[y+1][x],a[y+1][x-1],a[y][x-1],a[y-1][x-1]];
+        const n = p.reduce((s,v)=>s+v,0);
+        if (n < 2 || n > 6) continue;
+        let transitions = 0;
+        for (let i=0;i<8;i++) if (!p[i] && p[(i+1)%8]) transitions++;
+        if (transitions !== 1) continue;
+        if (phase === 0) {
+          if (p[0] && p[2] && p[4]) continue;
+          if (p[2] && p[4] && p[6]) continue;
+        } else {
+          if (p[0] && p[2] && p[6]) continue;
+          if (p[0] && p[4] && p[6]) continue;
+        }
+        remove.push([y,x]);
+      }
+      if (remove.length) {
+        for (const [y,x] of remove) a[y][x] = 0;
+        changed = true;
+      }
+    }
+  }
+  return a;
+}
+
 function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
   const face = useBoldFace ? "bold" : "thin";
   let rows = CITYBUS_REFERENCE_GLYPHS[face]?.[ch];
-  if (!rows || !rows.length) rows = makeFallbackRows(ch, useBoldFace);
+  // The photographed atlas is intentionally partial. For letters not present
+  // in that face, use the matching embedded Citybus face instead of silently
+  // substituting the same generic bitmap for both bold and thin selections.
+  if (!rows || !rows.length) {
+    const otf = renderCitybusHanoverOTFGlyph(ch, targetSize, false, 1, enWidthPct, useBoldFace ? 700 : 300);
+    if (otf) return useBoldFace ? otf : thinLedBitmapOneCell(otf);
+    rows = makeFallbackRows(ch, useBoldFace);
+  }
   if (!rows || !rows.length) return null;
   // Some photographed glyph rows (notably the lower-case w) have wider body
   // rows than their blank ascender rows. Always use the widest row and pad;
@@ -4772,7 +4800,7 @@ function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
   // rows at their native height whenever the destination line has room;
   // stretching 11 rows to 16 creates uneven diagonals and makes the letters
   // look slanted. Only downsample when the requested line is shorter.
-  const targetH = Math.max(1, Math.min(targetSize, srcH));
+  const targetH = Math.max(1, targetSize);
   // Keep each reference glyph at its traced native aspect ratio here.
   // Global/page width controls are applied later by getCharBitmap(); applying
   // enWidthPct here as well compressed the same glyph twice and made strokes
@@ -4788,6 +4816,8 @@ function renderCitybusReferenceGlyph(ch, targetSize, useBoldFace, enWidthPct) {
       out[top + y][x] = normalized[sy][sx] === "1" ? 1 : 0;
     }
   }
+  // Thin face: every lit stroke is a single LED cell. Bold face keeps its
+  // photographed multi-cell weight and must not be skeletonised.
   return out;
 }
 
@@ -4796,12 +4826,14 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   // the original numeric renderer and are never routed through this function.
   if (!/^[A-Za-z]$/.test(ch)) return null;
   const forcedFace = pageFontVariantOverride;
-  const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight >= 650);
+  // Weight control boundary: 300 and below selects the thin face; 301+ selects bold.
+  // An explicit per-page CTB face selection remains authoritative.
+  const useBoldFace = forcedFace === "ctb_bold" ? true : (forcedFace === "ctb_thin" ? false : effectiveWeight > 300);
   const familyKey = useBoldFace ? "bold" : "thin";
   // Use the embedded Citybus Hanover / Clear English font as the primary
   // source for every Latin letter. The photographed partial glyph atlas is
   // intentionally bypassed: it mixed traced and fallback letter shapes.
-  const cacheKey = `dotatlas_v15_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
+  const cacheKey = `dotatlas_v16_${familyKey}_${ch}_${targetSize}_${isRouteNum}_${compressWidthFactor}_${enWidthPct}`;
   if (CITYBUS_HANOVER_OTF_CANVAS_CACHE.has(cacheKey)) {
     return CITYBUS_HANOVER_OTF_CANVAS_CACHE.get(cacheKey);
   }
@@ -4851,7 +4883,7 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   // available height so counters and diagonals in B/R/S/X remain distinguishable.
   const targetGlyphH = Math.max(1, Math.min(targetSize,
     Math.round(targetSize * (targetSize >= 10 && targetSize <= 16 ? 1.0 : 0.82))));
-  const widthScale = (enWidthPct / 0.68) * (isRouteNum ? compressWidthFactor : 1);
+  const widthScale = isRouteNum ? compressWidthFactor : (enWidthPct / 0.68);
   const targetGlyphW = Math.max(2, Math.round((srcW / srcH) * targetGlyphH * widthScale));
   const top = Math.floor((targetSize - targetGlyphH) / 2);
   const out = Array.from({ length: targetSize }, () => Array(targetGlyphW).fill(0));
@@ -4955,7 +4987,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // KMB-only: render ordinary 0-9 with the dedicated Hanover KMB numeral design.
   // Citybus numeric glyph rendering remains untouched.
   if (hanoverVariant === "kmb" && /^[0-9]$/.test(char)) {
-    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, 700, true, 1.0);
+    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, 700, isRouteNum, compressWidthFactor);
     if (kmbNumeral) return kmbNumeral;
   }
 
@@ -4986,12 +5018,21 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v57_kmb_native_singlecell_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v67_full52_bold_thin_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
   // Route-number glyphs and KMB Chinese rendering are deliberately untouched.
   if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
+    const isKmbThinEn = pageFontVariantOverride === "ctb_thin" ||
+      (pageFontVariantOverride !== "ctb_bold" && effectiveWeight <= 300);
+    if (isKmbThinEn) {
+      const kmbThinGlyph = renderCitybusReferenceGlyph(char, targetSize, false, enWidthPct);
+      if (kmbThinGlyph) {
+        fontCache[cacheKey] = kmbThinGlyph;
+        return kmbThinGlyph;
+      }
+    }
     const widthPct = Math.max(50, Math.min(150, (enWidthPct / 0.68) * 100));
     const kmbBitmap = getKmbLatinBitmap(char, targetSize, 500);
     if (kmbBitmap) {
@@ -5003,10 +5044,18 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     }
   }
 
-  // Citybus English only: render A–Z/a–z directly from the supplied OTF.
-  // Keep this separate from numbers so the existing 0–9 renderer is untouched.
+  // Citybus English only: draw each character as a discrete LED-cell bitmap.
+  // This avoids OTF antialias/coverage loss that caused thin letters to vanish
+  // and bold strokes to develop missing cells at high-density ratios.
+  // The photographed Citybus glyphs take priority; missing characters use a
+  // consistent one-cell bitmap fallback. Numbers remain on their old renderer.
   if (hanoverVariant === "ctb" && /^[A-Za-z]$/.test(char)) {
-    const englishGlyph = renderCitybusHanoverOTFGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
+    // User-defined boundary: 300 and below is thin; 301 and above is bold.
+    // Explicit per-page face selection takes priority over numeric weights.
+    const useBoldFace = pageFontVariantOverride === "ctb_bold"
+      ? true
+      : (pageFontVariantOverride === "ctb_thin" ? false : effectiveWeight > 300);
+    const englishGlyph = renderCitybusReferenceGlyph(char, targetSize, useBoldFace, enWidthPct);
     if (englishGlyph) {
       fontCache[cacheKey] = englishGlyph;
       return englishGlyph;
@@ -5084,12 +5133,12 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // Citybus bold/thin page variants must affect the actual CJK raster weight,
   // not merely the page label. Thin uses a lighter face; bold uses a stronger
   // face while retaining enough gaps for small LED matrices.
-  const ctbZhVariantWeight = pageFontVariantOverride === "ctb_thin" ? 350
-    : (pageFontVariantOverride === "ctb_bold" ? 650 : Math.min(effectiveWeight, 500));
+  const ctbZhIsThin = pageFontVariantOverride === "ctb_thin"
+    || (pageFontVariantOverride !== "ctb_bold" && effectiveWeight <= 300);
   const renderWeight = (isCtbZh || isKmbHanoverZh)
-    ? (isCtbZh ? ctbZhVariantWeight : Math.min(effectiveWeight, 500))
-    : (isKmbEnglish ? Math.min(effectiveWeight, 500)
-      : ((isKmbZh && effectiveWeight >= 650 && effectiveWeight <= 750) ? 500 : effectiveWeight));
+    ? (pageFontVariantOverride === "ctb_thin" ? 300
+      : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight))
+    : (isKmbEnglish ? Math.min(effectiveWeight, 500) : effectiveWeight);
   const fontSizePx = isRouteNum
     ? Math.round(targetSize * 1.04)
     : (isCtbZh ? Math.round(targetSize * 0.90) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
@@ -5119,8 +5168,14 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
 
   // Slightly lower coverage threshold for medium-weight CTB Chinese so thin
   // strokes survive rasterisation without thickening neighbouring strokes.
+  const zhTargetW = pageFontVariantOverride === "ctb_thin" ? 300
+    : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight);
   const effectiveThresh = (isCtbZh || isKmbHanoverZh)
-    ? Math.max(55, Math.round(threshold * 0.86))
+    ? (zhTargetW <= 300
+        ? Math.min(205, Math.max(125, Math.round(threshold * 1.28)))
+        : (zhTargetW <= 500
+            ? Math.min(185, Math.max(85, Math.round(threshold * 1.00)))
+            : Math.max(55, Math.round(threshold * 0.78))))
     : (isKmbZh ? Math.max(45, Math.round(threshold * 0.72)) : threshold);
   const imgData = ctx.getImageData(0, 0, charW, targetSize).data;
   const matrix = [];
@@ -5131,6 +5186,19 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
       row.push(imgData[idx] >= effectiveThresh ? 1 : 0);
     }
     matrix.push(row);
+  }
+
+  // Thin Hanover Chinese (Citybus and KMB): remove surplus LED cells from
+  // the rasterised glyph while retaining its connected letter structure.
+  // The same 300-and-below threshold is used for both operators; bold faces
+  // are returned untouched. Route numerals and special symbols are excluded.
+  const isThinHanoverChinese = isHanCharacter && !isRouteNum &&
+    ((isCtbZh && ctbZhIsThin) || (isKmbHanoverZh && effectiveWeight <= 300));
+  if (isThinHanoverChinese) {
+    // Crisp 1-cell thin Chinese rendered directly at weight 300 + higher threshold,
+    // without destructive Zhang-Suen thinning that breaks Chinese characters.
+    fontCache[cacheKey] = matrix;
+    return matrix;
   }
 
   if (isAscii && !isRouteNum && matrix[0].length > 3) {
@@ -5177,13 +5245,13 @@ try {
 function persistHanoverGlyphAdjustments() {
   try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,routeNumberHeight:hanoverGlobalRouteNumberHeight,numberHeight:hanoverGlobalNumberHeight,englishHeight:hanoverGlobalEnglishHeight,chineseHeight:hanoverGlobalChineseHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
 }
-function resizeGlyphMatrix(source, widthPct, heightPct) {
+function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
   if (!source || !source.length || !source[0].length) return source;
   const srcH = source.length, srcW = source[0].length;
   let minY=srcH, maxY=-1;
   for (let y=0; y<srcH; y++) for (let x=0; x<srcW; x++) if (source[y][x]) { minY=Math.min(minY,y); maxY=Math.max(maxY,y); }
   if (maxY < minY) return source;
-  const dstW = Math.max(1, Math.round(srcW * widthPct / 100));
+  const dstW = Math.max(Math.min(srcW, minDstW), Math.round(srcW * widthPct / 100));
   const inkH = maxY-minY+1;
   const dstInkH = Math.max(1, Math.min(srcH-2, Math.round(inkH * heightPct / 100)));
   const out = Array.from({length: srcH}, () => Array(dstW).fill(0));
@@ -5207,23 +5275,18 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   // KMB route numerals must also obey the width controls: the control panel
   // explicitly offers global and per-glyph width adjustment for these digits.
   // Keep KMB's own raster design, and resize only after rasterisation.
-  if (variant === "kmb") {
-    if (isRouteNum && /^[0-9]$/.test(key)) {
-      return resizeGlyphMatrix(raw,
-        hanoverGlobalGlyphWidth * (local.width / 100),
-        hanoverGlobalRouteNumberHeight * (local.height / 100));
-    }
-    return raw;
-  }
-  if (variant !== "ctb") return raw;
+  if (variant !== "ctb" && variant !== "kmb") return raw;
   let categoryHeight = 100;
   if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
   else if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
   else if (/^[A-Za-z]$/.test(key)) categoryHeight = hanoverGlobalEnglishHeight;
   else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
+  const minW = variant === "kmb" ? 2 : 1;
+  const applyGlobalW = isRouteNum ? hanoverGlobalGlyphWidth : 100;
   return resizeGlyphMatrix(raw,
-    hanoverGlobalGlyphWidth * (local.width / 100),
-    categoryHeight * (local.height / 100));
+    applyGlobalW * (local.width / 100),
+    categoryHeight * (local.height / 100),
+    minW);
 }
 function updateHanoverGlyphControls(which, value) {
   const v = String(value);
@@ -5277,12 +5340,23 @@ function measureTextWidth(text, size, isRouteNum = false, compressWidthFactor = 
   return totalW;
 }
 
-function setRouteSpacingNumber(value) {
-  const n = Math.max(50, Math.min(130, parseInt(value, 10) || 100));
+function setRouteSpacingNumber(value, commit = false) {
   const slider = document.getElementById("routeWidthSlider");
   const number = document.getElementById("routeSpacingNumber");
+  const parsed = parseInt(String(value).trim(), 10);
+  if (Number.isNaN(parsed)) {
+    if (!commit) return;
+    const fallback = parseInt(slider.value, 10) || 85;
+    number.value = fallback;
+    return;
+  }
+  if (!commit && (parsed < 50 || parsed > 130)) {
+    // Allow intermediate keystrokes (e.g. typing "6" before "65" or "1" before "100")
+    return;
+  }
+  const n = Math.max(50, Math.min(130, parsed));
   slider.value = n;
-  number.value = n;
+  if (commit) number.value = n;
   document.getElementById("routeWidthVal").textContent = n + "%";
   clearFontCache();
   renderSign();
@@ -5319,7 +5393,6 @@ function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight =
 
   // KMB Hanover route numerals are fixed-width artwork: route compression
   // must not squeeze their glyphs or their inter-character spacing.
-  if (getHanoverFontVariant() === "kmb") compressFactor = 1.0;
   const chars = [...routeStr];
   const lastChar = chars[chars.length - 1];
   const hasTrailingAlpha = shrinkSuffix && chars.length >= 2 && /[A-Za-z]/.test(lastChar);
@@ -8463,3 +8536,4 @@ window.addEventListener("load", function () {
 </footer>
 </body>
 </html>
+```
