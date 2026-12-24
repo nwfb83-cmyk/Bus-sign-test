@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -484,7 +485,7 @@
 <body>
 
 <div class="container">
-  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.16</span></h1>
+  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.17</span></h1>
 
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
@@ -5349,14 +5350,21 @@ function resetHanoverSingleGlyph() {
   syncHanoverSingleGlyphControls();
 }
 
+function getPairCharGap(prevCh, nextCh, size, isRouteNum, compressWidthFactor) {
+  if (isRouteNum) return compressWidthFactor <= 0.82 ? 1 : 2;
+  const isHanPair = /\p{Script=Han}/u.test(prevCh || "") && /\p{Script=Han}/u.test(nextCh || "");
+  if (isHanPair) return size >= 14 ? 3 : (size >= 10 ? 2 : 1);
+  return (getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2);
+}
+
 function measureTextWidth(text, size, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, allowChartAscii = false) {
   if (!text) return 0;
   const tokens = tokenizeLineWithSymbols(text, allowChartAscii);
   let totalW = 0;
-  const gap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
   for (let i = 0; i < tokens.length; i++) {
     const bmp = getCharBitmap(tokens[i], size, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
-    totalW += (bmp[0] ? bmp[0].length : 0) + (i < tokens.length - 1 ? gap : 0);
+    const gap = i < tokens.length - 1 ? getPairCharGap(tokens[i], tokens[i + 1], size, isRouteNum, compressWidthFactor) : 0;
+    totalW += (bmp[0] ? bmp[0].length : 0) + gap;
   }
   return totalW;
 }
@@ -5490,16 +5498,18 @@ function blitBitmap(grid, bmp, startX, startY, clipBounds = null) {
 function drawTextToGrid(grid, text, startX, startY, size, maxWidth, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, clipBounds = null, allowChartAscii = false) {
   if (!text) return 0;
   let curX = startX;
-  const gap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
+  let lastGap = 0;
   const tokens = tokenizeLineWithSymbols(text, allowChartAscii);
-  for (const ch of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const ch = tokens[i];
     const bmp = getCharBitmap(ch, size, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
     const cw = bmp[0] ? bmp[0].length : 0;
     if (!clipBounds && curX + cw > startX + maxWidth) break;
     blitBitmap(grid, bmp, curX, startY, clipBounds);
-    curX += cw + gap;
+    lastGap = i < tokens.length - 1 ? getPairCharGap(ch, tokens[i + 1], size, isRouteNum, compressWidthFactor) : 0;
+    curX += cw + lastGap;
   }
-  return Math.max(0, curX - startX - gap);
+  return Math.max(0, curX - startX - lastGap);
 }
 
 function getEffectiveDot(x, y) {
