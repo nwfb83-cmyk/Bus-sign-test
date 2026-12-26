@@ -485,7 +485,7 @@
 <body>
 
 <div class="container">
-  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.17</span></h1>
+  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">2.0</span></h1>
 
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
@@ -511,7 +511,62 @@
   </div>
 
   <div class="display-wrapper">
-    <canvas id="ledCanvas" width="1440" height="320"></canvas>
+      <div id="triViewConfigBar" class="sub-panel fs-hide" style="display:none; border-color:#f59e0b; margin-top:8px;">
+    <div style="font-size:0.86rem; font-weight:700; color:#fde68a; margin-bottom:6px;">
+      🚍 全車三牌聯動設定（自訂比例 / 高清加密 / 自由排序）
+    </div>
+    <div class="row" style="gap:10px; flex-wrap:wrap; align-items:flex-end;">
+      <div class="col" style="min-width:170px;">
+        <label style="font-size:0.78rem;">頭牌比例 (W×H)</label>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <input type="number" id="triFrontW" min="48" max="320" value="128" style="width:64px;padding:4px;" oninput="renderTriViewIfActive()">
+          <span>×</span>
+          <input type="number" id="triFrontH" min="12" max="96" value="32" style="width:54px;padding:4px;" oninput="renderTriViewIfActive()">
+        </div>
+      </div>
+      <div class="col" style="min-width:170px;">
+        <label style="font-size:0.78rem;">長側牌比例 (W×H)</label>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <input type="number" id="triSideW" min="48" max="320" value="160" style="width:64px;padding:4px;" oninput="renderTriViewIfActive()">
+          <span>×</span>
+          <input type="number" id="triSideH" min="12" max="96" value="24" style="width:54px;padding:4px;" oninput="renderTriViewIfActive()">
+        </div>
+      </div>
+      <div class="col" style="min-width:170px;">
+        <label style="font-size:0.78rem;">短側/尾牌比例 (W×H)</label>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <input type="number" id="triRearW" min="24" max="200" value="48" style="width:64px;padding:4px;" oninput="renderTriViewIfActive()">
+          <span>×</span>
+          <input type="number" id="triRearH" min="12" max="96" value="16" style="width:54px;padding:4px;" oninput="renderTriViewIfActive()">
+        </div>
+      </div>
+      <div class="col" style="min-width:120px;">
+        <label style="font-size:0.78rem;">三牌排列次序</label>
+        <select id="triOrderSelect" onchange="renderTriViewIfActive()">
+          <option value="front,side,rear" selected>頭牌 → 長側 → 短側/尾</option>
+          <option value="front,rear,side">頭牌 → 短側/尾 → 長側</option>
+          <option value="side,front,rear">長側 → 頭牌 → 短側/尾</option>
+          <option value="side,rear,front">長側 → 短側/尾 → 頭牌</option>
+          <option value="rear,front,side">短側/尾 → 頭牌 → 長側</option>
+          <option value="rear,side,front">短側/尾 → 長側 → 頭牌</option>
+        </select>
+      </div>
+      <div class="col" style="min-width:110px;">
+        <label style="font-size:0.78rem;">高清加密倍數</label>
+        <select id="triHdSelect" onchange="renderTriViewIfActive()">
+          <option value="global" selected>跟隨全域 HD</option>
+          <option value="1">1x 原生</option>
+          <option value="1.5">1.5x 高清</option>
+          <option value="2">2x 超高清</option>
+        </select>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.8rem;cursor:pointer;color:#e4e7ec;padding-bottom:6px;">
+        <input type="checkbox" id="triShowLabelsChk" checked onchange="renderTriViewIfActive()">
+        顯示牌面標題
+      </label>
+    </div>
+  </div>
+<canvas id="ledCanvas" width="1440" height="320"></canvas>
 
     <div id="ratioConfirmBar" class="ratio-confirm-bar">
       <span id="ratioConfirmText">⚠️ 準備更改電牌比例，確定要套用新比例嗎？</span>
@@ -903,8 +958,8 @@
             路線尾英文字母縮細 (九巴式矮尾字母；取消則為城巴 970X 全高瘦長尾字母)
           </label>
           <div class="row" style="margin-top:4px;">
-            <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">72%</b></span>
-            <input type="range" id="suffixHeightSlider" min="55" max="92" value="72" style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText=this.value+'%'; renderSign();">
+            <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">100%</b></span>
+            <input type="range" id="suffixHeightSlider" min="55" max="100" value="100" style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText=this.value+'%'; renderSign();">
           </div>
         </div>
       </div>
@@ -1441,6 +1496,7 @@
           <div class="glyph-editor-help">JSON 可保存整套字庫並日後重新匯入繼續編輯；PNG／BMP 匯出目前選取的單一字形圖片。原有瀏覽器自動儲存仍然保留。</div>
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
+            <button style="background:#0f766e; border-color:#2dd4bf; color:#fff;" onclick="exportRenderedBMP()">🖼️ 匯出高清 BMP (同PNG)</button>
             <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
           </div>
           <div class="row">
@@ -3863,6 +3919,7 @@ function updateModeButtonsUI() {
   document.getElementById("btnSideMode").className = "mode-btn" + (displayMode === "side" ? " active" : "");
   document.getElementById("btnShortSideMode").className = "mode-btn" + (displayMode === "shortside" ? " active" : "");
   document.getElementById("btnTriViewMode").className = "mode-btn" + (displayMode === "triview" ? " tri-active" : "");
+  const _tvBar = document.getElementById("triViewConfigBar"); if (_tvBar) _tvBar.style.display = displayMode === "triview" ? "block" : "none";
   document.getElementById("btnFlipDotMode").className = "mode-btn" + (displayMode === "flipdot" ? " flipdot-active" : "");
   document.getElementById("btnGorbaMode").className = "mode-btn" + (displayMode === "gorba" ? " gorba-active" : "");
   document.getElementById("btnGorbaLedMode").className = "mode-btn" + (displayMode === "gorbaled" ? " gorbaled-active" : "");
@@ -3970,10 +4027,54 @@ function requestModeChange(mode) {
   }
 }
 
+function getTriViewCfg() {
+  const clamp = (v, lo, hi, fb) => {
+    const n = parseInt(v, 10);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb;
+  };
+  const globalMult = parseFloat(document.getElementById("hdMultiplier")?.value) || 1;
+  const triHdVal = document.getElementById("triHdSelect")?.value || "global";
+  const mult = triHdVal === "global" ? globalMult : (parseFloat(triHdVal) || 1);
+  return {
+    front: { key: "front", label: "頭牌", pos: "right", shape: "square",
+      w: Math.round(clamp(document.getElementById("triFrontW")?.value, 48, 320, 128) * mult),
+      h: Math.round(clamp(document.getElementById("triFrontH")?.value, 12, 96, 32) * mult),
+      baseW: clamp(document.getElementById("triFrontW")?.value, 48, 320, 128),
+      baseH: clamp(document.getElementById("triFrontH")?.value, 12, 96, 32) },
+    side: { key: "side", label: "長側牌", pos: "left", shape: "round",
+      w: Math.round(clamp(document.getElementById("triSideW")?.value, 48, 320, 160) * mult),
+      h: Math.round(clamp(document.getElementById("triSideH")?.value, 12, 96, 24) * mult),
+      baseW: clamp(document.getElementById("triSideW")?.value, 48, 320, 160),
+      baseH: clamp(document.getElementById("triSideH")?.value, 12, 96, 24) },
+    rear: { key: "rear", label: "短側/尾牌", pos: "center", shape: "round",
+      w: Math.round(clamp(document.getElementById("triRearW")?.value, 24, 200, 48) * mult),
+      h: Math.round(clamp(document.getElementById("triRearH")?.value, 12, 96, 16) * mult),
+      baseW: clamp(document.getElementById("triRearW")?.value, 24, 200, 48),
+      baseH: clamp(document.getElementById("triRearH")?.value, 12, 96, 16) },
+    order: (document.getElementById("triOrderSelect")?.value || "front,side,rear").split(","),
+    showLabels: document.getElementById("triShowLabelsChk") ? document.getElementById("triShowLabelsChk").checked : true,
+    mult
+  };
+}
+
+function renderTriViewIfActive() {
+  if (displayMode === "triview") {
+    resizeCanvasForTriView();
+    clearFontCache();
+    renderSign();
+  }
+}
+
 function resizeCanvasForTriView() {
   const canvas = document.getElementById("ledCanvas");
-  canvas.width = 1440;
-  canvas.height = 510;
+  const cfg = getTriViewCfg();
+  const pitch = cfg.mult >= 2 ? 4 : (cfg.mult >= 1.5 ? 5 : 7);
+  const gap = 24, pad = 20, labelH = cfg.showLabels ? 24 : 8;
+  const items = cfg.order.map(k => cfg[k]);
+  const totalW = pad * 2 + items.reduce((s, it) => s + it.w * pitch, 0) + gap * 2;
+  const maxH = Math.max(...items.map(it => it.h * pitch));
+  canvas.width = Math.max(640, totalW);
+  canvas.height = pad * 2 + labelH + maxH + 12;
 }
 
 function onDisplayTechChange() {
@@ -5017,7 +5118,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   if (hanoverVariant === "kmb" && isAsciiText(char)) char = char.toUpperCase();
   // KMB-only: render ordinary 0-9 with the dedicated Hanover KMB numeral design.
   // Citybus numeric glyph rendering remains untouched.
-  if (hanoverVariant === "kmb" && /^[0-9]$/.test(char)) {
+  if (hanoverVariant === "kmb" && (isRouteNum ? /^[0-9A-Za-z]$/ : /^[0-9]$/).test(char)) {
     const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, 700, isRouteNum, compressWidthFactor);
     if (kmbNumeral) return kmbNumeral;
   }
@@ -5049,12 +5150,12 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v74_small5x7_bold_aligned_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v75_routenum_full_triview2_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
   // Route-number glyphs and KMB Chinese rendering are deliberately untouched.
-  if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
+  if (hanoverVariant === "kmb" && !isRouteNum && /^[A-Za-z]$/.test(char)) {
     const useBoldFace = pageFontVariantOverride === "ctb_bold"
       ? true
       : (pageFontVariantOverride === "ctb_thin" ? false : effectiveWeight > 300);
@@ -5070,7 +5171,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // and bold strokes to develop missing cells at high-density ratios.
   // The photographed Citybus glyphs take priority; missing characters use a
   // consistent one-cell bitmap fallback. Numbers remain on their old renderer.
-  if (hanoverVariant === "ctb" && /^[A-Za-z]$/.test(char)) {
+  if (hanoverVariant === "ctb" && !isRouteNum && /^[A-Za-z]$/.test(char)) {
     // User-defined boundary: 300 and below is thin; 301 and above is bold.
     // Explicit per-page face selection takes priority over numeric weights.
     const useBoldFace = pageFontVariantOverride === "ctb_bold"
@@ -5083,7 +5184,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     }
   }
   // Digits and the existing hyphen keep the original renderer and bitmaps.
-  if (hanoverVariant === "ctb" && /^[-0-9]$/.test(char)) {
+  if (hanoverVariant === "ctb" && (isRouteNum ? /^[-0-9A-Za-z]$/ : /^[-0-9]$/).test(char)) {
     const originalNonEnglish = renderCitybusHanoverDotGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
     if (originalNonEnglish) {
       fontCache[cacheKey] = originalNonEnglish;
@@ -5667,18 +5768,12 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
       const l3 = page.line3 || "";
       const hasL3 = l3.trim().length > 0;
 
-      const hasL1 = l1.trim().length > 0;
       const autoZh = H <= 16 ? 14 : (hasL3 ? Math.max(12, Math.floor(H * 0.44)) : Math.max(14, Math.floor(H * 0.56)));
-      const autoEn = H <= 16
-        ? 7
-        : (!hasL1
-            ? (hasL3 ? Math.max(10, Math.floor(H * 0.34)) : Math.max(12, Math.floor(H * 0.42)))
-            : (hasL3 ? Math.max(8, Math.floor(H * 0.26)) : Math.max(11, Math.floor(H * 0.34))));
+      const autoEn = H <= 16 ? 7 : Math.max(7, Math.floor(H * 0.23));
       const zhSize = resolveLineHeight(page.zhSize, "zhSizeSelect", autoZh);
       const enSize = resolveLineHeight(page.enSize, "enSizeSelect", autoEn);
       const en2Sel = page.en2Size || "auto";
-      const autoEn2 = H <= 16 ? 6 : (!hasL1 ? Math.max(10, Math.floor(H * 0.34)) : Math.max(8, Math.floor(H * 0.25)));
-      const en2Size = en2Sel === "auto" ? Math.max(6, Math.min(enSize, autoEn2)) : parseInt(en2Sel);
+      const en2Size = en2Sel === "auto" ? Math.max(5, Math.min(enSize, Math.floor(H * 0.21))) : parseInt(en2Sel);
 
       const marqueeOn = document.getElementById("marqueeEnableChk").checked;
       const marqueeBehavior = document.getElementById("marqueeBehaviorSelect")?.value || "always";
@@ -6535,61 +6630,44 @@ function drawBoxLightingOverlay(ctx, cw, ch) {
 }
 
 function renderTriViewCanvas(canvas) {
+  const cfg = getTriViewCfg();
+  const pitch = cfg.mult >= 2 ? 4 : (cfg.mult >= 1.5 ? 5 : 7);
+  const gap = 24, pad = 20, labelH = cfg.showLabels ? 24 : 8;
+  const items = cfg.order.map(k => cfg[k]);
+  const totalW = pad * 2 + items.reduce((s, it) => s + it.w * pitch, 0) + gap * 2;
+  const maxH = Math.max(...items.map(it => it.h * pitch));
+  if (canvas.width !== Math.max(640, totalW) || canvas.height !== pad * 2 + labelH + maxH + 12) {
+    canvas.width = Math.max(640, totalW);
+    canvas.height = pad * 2 + labelH + maxH + 12;
+  }
+
   const ctx = canvas.getContext("2d");
-  const cw = canvas.width;
-  const ch = canvas.height;
   const tech = document.getElementById("ledColor").value;
-
   ctx.fillStyle = "#111317";
-  ctx.fillRect(0, 0, cw, ch);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const frontPitch = 8;
-  const frontW = 144, frontH = 32;
-  const frontGrid = buildSignMatrix({ w: frontW, h: frontH }, "right");
-  const offFront = document.createElement("canvas");
-  offFront.width = frontW * frontPitch;
-  offFront.height = frontH * frontPitch;
-  renderMatrixToCanvas(offFront.getContext("2d"), frontGrid, frontW, frontH, frontPitch, tech, frontGrid, frontGrid, "square");
+  let curX = Math.max(pad, Math.floor((canvas.width - (items.reduce((s, it) => s + it.w * pitch, 0) + gap * 2)) / 2));
+  const topY = pad + labelH;
 
-  const fx = Math.floor((cw - offFront.width) / 2);
-  const fy = 26;
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "bold 13px sans-serif";
-  ctx.fillText("① 頭牌 FRONT SIGN (144 × 32)", fx, fy - 7);
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(fx - 2, fy - 2, offFront.width + 4, offFront.height + 4);
-  ctx.drawImage(offFront, fx, fy);
+  items.forEach((it, idx) => {
+    const grid = buildSignMatrix({ w: it.w, h: it.h }, it.pos);
+    const off = document.createElement("canvas");
+    off.width = it.w * pitch;
+    off.height = it.h * pitch;
+    renderMatrixToCanvas(off.getContext("2d"), grid, it.w, it.h, pitch, tech, grid, grid, it.shape);
 
-  const sidePitch = 8;
-  const sideW = 96, sideH = 16;
-  const sideGrid = buildSignMatrix({ w: sideW, h: sideH }, "left");
-  const offSide = document.createElement("canvas");
-  offSide.width = sideW * sidePitch;
-  offSide.height = sideH * sidePitch;
-  renderMatrixToCanvas(offSide.getContext("2d"), sideGrid, sideW, sideH, sidePitch, tech, sideGrid, sideGrid, "round");
-
-  const sx = fx;
-  const sy = fy + offFront.height + 42;
-  ctx.fillStyle = "#94a3b8";
-  ctx.fillText("② 長側牌 SIDE SIGN (96 × 16)", sx, sy - 7);
-  ctx.strokeRect(sx - 2, sy - 2, offSide.width + 4, offSide.height + 4);
-  ctx.drawImage(offSide, sx, sy);
-
-  const rearPitch = 8;
-  const rearW = 48, rearH = 16;
-  const rearGrid = buildSignMatrix({ w: rearW, h: rearH }, "center");
-  const offRear = document.createElement("canvas");
-  offRear.width = rearW * rearPitch;
-  offRear.height = rearH * rearPitch;
-  renderMatrixToCanvas(offRear.getContext("2d"), rearGrid, rearW, rearH, rearPitch, tech, rearGrid, rearGrid, "round");
-
-  const rx = sx + offSide.width + 24;
-  const ry = sy;
-  ctx.fillStyle = "#94a3b8";
-  ctx.fillText("③ 尾牌 REAR (48 × 16)", rx, ry - 7);
-  ctx.strokeRect(rx - 2, ry - 2, offRear.width + 4, offRear.height + 4);
-  ctx.drawImage(offRear, rx, ry);
+    if (cfg.showLabels) {
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 13px sans-serif";
+      const hdTag = cfg.mult > 1 ? ` · ${cfg.mult}x HD` : "";
+      ctx.fillText(`${idx + 1}. ${it.label} (${it.baseW}×${it.baseH}${hdTag})`, curX, topY - 8);
+    }
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(curX - 2, topY - 2, off.width + 4, off.height + 4);
+    ctx.drawImage(off, curX, topY);
+    curX += off.width + gap;
+  });
 }
 
 function drawCurrentCanvasFrame() {
@@ -7855,6 +7933,43 @@ function exportPNG() {
   canvas.toBlob((blob) => {
     if (blob) triggerBlobDownload(blob, `HKBusLED_${route}_${signWidth}x${signHeight}.png`);
   }, "image/png");
+}
+
+function exportRenderedBMP() {
+  const canvas = document.getElementById("ledCanvas");
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, w, h).data;
+  const rowStride = Math.floor((w * 3 + 3) / 4) * 4;
+  const pixelArraySize = rowStride * h;
+  const fileSize = 54 + pixelArraySize;
+  const buffer = new ArrayBuffer(fileSize);
+  const view = new DataView(buffer);
+
+  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, w, true);
+  view.setInt32(22, h, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixelArraySize, true);
+
+  let offset = 54;
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      view.setUint8(offset++, imgData[i + 2]);
+      view.setUint8(offset++, imgData[i + 1]);
+      view.setUint8(offset++, imgData[i]);
+    }
+    while ((offset - 54) % rowStride !== 0) view.setUint8(offset++, 0);
+  }
+
+  const route = document.getElementById("routeInput").value.trim() || "sign";
+  const blob = new Blob([buffer], { type: "image/bmp" });
+  triggerBlobDownload(blob, `HKBusLED_${route}_${w}x${h}_HD.bmp`);
 }
 
 function exportBMP() {
