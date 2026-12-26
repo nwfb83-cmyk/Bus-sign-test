@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -1442,9 +1441,11 @@
           <div class="row" style="margin-top:6px;">
             <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
             <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
+            <button style="background:#0f766e; border-color:#2dd4bf; color:#fff;" onclick="exportHighResBMP()">💾 匯出高清 BMP（與 PNG 同解像度）</button>
           </div>
           <div class="row">
             <button style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="exportTransitionVideo()">🎬 轉牌影片 (WebM)</button>
+            <button style="background:#475569; border-color:#94a3b8; color:#fff;" onclick="exportOmsiHofWorksheet()">🚌 匯出 OMSI HOF 目的地工作表（CSV）</button>
             <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportTransitionGIF()">🎞️ 轉牌 GIF</button>
           </div>
           <div class="row">
@@ -1869,32 +1870,29 @@ let lastFocusedLineInput = "pageLine1Input";
 
 function insertBusSymbol(token) {
   const el = document.getElementById(lastFocusedLineInput) || document.getElementById("pageLine1Input");
-  const start = el.selectionStart || el.value.length;
-  const end = el.selectionEnd || el.value.length;
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? el.value.length;
+  // The button inserts an explicit internal token. Ordinary punctuation typed
+  // by the user is always kept as ordinary text.
   el.value = el.value.slice(0, start) + token + el.value.slice(end);
   el.focus();
+  const caret = start + token.length;
+  el.setSelectionRange(caret, caret);
   saveCurrentPageFields();
 }
 
 function tokenizeLineWithSymbols(text, allowChartAscii = false) {
   const tokens = [];
-  const regex = allowChartAscii
-    ? /(\[(?:WC|AIR|FERRY|MTR|HSR|LOOP|NIGHT|ARR_L|ARCH|LRT|SOCCER)\]|✈️|✈|⛴️|⛴|⬅️|⬅|♿|🚇|🚄|🔄|🌙|⚽|\\|<|>|\/|\:|,|\.)/g
-    : /(\[(?:WC|AIR|FERRY|MTR|HSR|LOOP|NIGHT|ARR_L|ARCH|LRT|SOCCER)\]|✈️|✈|⛴️|⛴|⬅️|⬅|♿|🚇|🚄|🔄|🌙|⚽|\\|<|>)/g;
-  const tokMap = {
-    "\\": "[ARCH]", "<": "[AIR]", ">": "[SOCCER]",
-    "/": "[ARR_L]", ":": "[LRT]", ",": "[MTR]", ".": "[LOOP]",
-    "♿": "[WC]", "✈": "[AIR]", "✈️": "[AIR]", "⛴": "[FERRY]", "⛴️": "[FERRY]",
-    "🚇": "[MTR]", "🚄": "[HSR]", "🔄": "[LOOP]", "🌙": "[NIGHT]",
-    "⬅": "[ARR_L]", "⬅️": "[ARR_L]", "⚽": "[SOCCER]"
-  };
+  // Special bus glyphs are activated only by the dedicated buttons, which
+  // insert [TOKEN]. Commas, periods, slashes, colons, and typed emoji stay text.
+  const regex = /\[(?:WC|AIR|FERRY|MTR|HSR|LOOP|NIGHT|ARR_L|ARCH|LRT|SOCCER)\]/g;
   let lastIdx = 0;
   let m;
   while ((m = regex.exec(text)) !== null) {
     if (m.index > lastIdx) {
       for (const ch of text.slice(lastIdx, m.index)) tokens.push(ch);
     }
-    tokens.push(tokMap[m[1]] || m[1]);
+    tokens.push(m[0]);
     lastIdx = regex.lastIndex;
   }
   if (lastIdx < text.length) {
@@ -1902,7 +1900,6 @@ function tokenizeLineWithSymbols(text, allowChartAscii = false) {
   }
   return tokens;
 }
-
 function getSymbolBitmap(token, targetSize) {
   const raw = BUS_SPECIAL_SYMBOLS[token];
   if (!raw) return null;
@@ -7965,6 +7962,68 @@ function exportBMP() {
   triggerBlobDownload(blob, `HKBusLED_${route}_${w}x${h}.bmp`);
 }
 
+
+// Additional high-resolution BMP export: rasterises the exact current canvas
+// (same pixel dimensions and rendered appearance as the PNG export). The
+// original 1:1 matrix BMP export above remains unchanged.
+function canvasTo24BitBMP(canvas, filename) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const image = ctx.getImageData(0, 0, w, h);
+  const rowStride = Math.floor((w * 3 + 3) / 4) * 4;
+  const pixelArraySize = rowStride * h;
+  const fileSize = 54 + pixelArraySize;
+  const buffer = new ArrayBuffer(fileSize);
+  const view = new DataView(buffer);
+  view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, w, true);
+  view.setInt32(22, h, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixelArraySize, true);
+  let offset = 54;
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const a = image.data[i + 3] / 255;
+      // BMP 24-bit has no alpha channel; composite transparent pixels onto
+      // the current display background (normally already opaque on this canvas).
+      const r = Math.round(image.data[i] * a);
+      const g = Math.round(image.data[i + 1] * a);
+      const b = Math.round(image.data[i + 2] * a);
+      view.setUint8(offset++, b);
+      view.setUint8(offset++, g);
+      view.setUint8(offset++, r);
+    }
+    while ((offset - 54) % rowStride !== 0) view.setUint8(offset++, 0);
+  }
+  triggerBlobDownload(new Blob([buffer], { type: "image/bmp" }), filename);
+}
+
+function exportHighResBMP() {
+  const canvas = document.getElementById("ledCanvas");
+  const route = document.getElementById("routeInput").value.trim() || "sign";
+  canvasTo24BitBMP(canvas, `HKBusLED_${route}_${canvas.width}x${canvas.height}_HD.bmp`);
+}
+
+// OMSI/HOF preparation sheet. This is a clearly labelled worksheet for
+// entering destinations in HOF Suite; it is not claimed to be a universal
+// ready-to-load .hof file because HOF fields vary by bus/display system.
+function exportOmsiHofWorksheet() {
+  saveCurrentPageFields();
+  const route = (document.getElementById("routeInput").value || "").trim();
+  const rows = [["Destination code (assign in HOF Suite)", "Route", "Page", "Destination / line 1", "English / line 2", "Additional line 3", "Top label"]];
+  (signPages || []).forEach((p, i) => {
+    rows.push([String(i + 1).padStart(3, "0"), route, String(i + 1), p.line1 || "", p.line2 || "", p.line3 || "", p.routeTopText || ""]);
+  });
+  const csv = "\uFEFF" + rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  triggerBlobDownload(blob, `OMSI_HOF_Destination_Worksheet_${route || "route"}.csv`);
+}
+
 function createTransitionSnapshotCanvas(targetGrid, overrideFlipState, overrideGorbaState) {
   const tech = document.getElementById("ledColor").value;
   const mainC = document.getElementById("ledCanvas");
@@ -8632,4 +8691,3 @@ window.addEventListener("load", function () {
 </footer>
 </body>
 </html>
-```
