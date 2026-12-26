@@ -5008,129 +5008,6 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   return out;
 }
 
-function ridgeThinChineseOneCell(matrix, grayMatrix) {
-  const h = matrix.length;
-  if (h === 0) return matrix;
-  const w = matrix[0].length;
-  if (w === 0) return matrix;
-
-  const out = matrix.map(r => r.slice());
-  const g = (y, x) => (y >= 0 && y < h && x >= 0 && x < w) ? out[y][x] : 0;
-  const gv = (y, x) => (y >= 0 && y < h && x >= 0 && x < w) ? grayMatrix[y][x] : 0;
-
-  // Count 8-connected components of ON pixels in the 3x3 ring around (x, y)
-  // excluding (x, y) itself, and check if removing (x, y) preserves 8-connectivity.
-  function preservesConnectivity(y, x) {
-    const n = [
-      g(y - 1, x), g(y - 1, x + 1), g(y, x + 1), g(y + 1, x + 1),
-      g(y + 1, x), g(y + 1, x - 1), g(y, x - 1), g(y - 1, x - 1)
-    ];
-    let onCount = 0;
-    for (let i = 0; i < 8; i++) onCount += n[i];
-    if (onCount <= 1) return false; // Never erase endpoints or isolated dots
-    // Standard 0->1 transition count in clockwise 8-ring
-    let transitions = 0;
-    for (let i = 0; i < 8; i++) {
-      if (n[i] === 0 && n[(i + 1) & 7] === 1) transitions++;
-    }
-    return transitions === 1;
-  }
-
-  // Pass 1: Collapse thick vertical stems horizontally using grayscale peak ridge
-  for (let pass = 0; pass < 2; pass++) {
-    const toDrop = [];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (!out[y][x]) continue;
-        const left = g(y, x - 1), right = g(y, x + 1);
-        const up = g(y - 1, x), down = g(y + 1, x);
-        // Must have a vertical neighbor AND at least one horizontal neighbor
-        if (!(up || down) || !(left || right)) continue;
-        // Skip interior of genuine horizontal bars that span across (left && right) unless weaker than a vertical ridge
-        if (left && right) {
-          const leftVert = g(y - 1, x - 1) || g(y + 1, x - 1);
-          const rightVert = g(y - 1, x + 1) || g(y + 1, x + 1);
-          if (!(leftVert && rightVert)) continue;
-        }
-        const curV = gv(y, x);
-        const lV = left ? gv(y, x - 1) : -1;
-        const rV = right ? gv(y, x + 1) : -1;
-        const weakerThanSide = (left && (curV < lV || (pass === 0 && curV === lV))) ||
-                               (right && curV < rV);
-        if (weakerThanSide) {
-          toDrop.push([y, x, curV]);
-        }
-      }
-    }
-    // Drop weakest pixels first, re-checking connectivity each time
-    toDrop.sort((a, b) => a[2] - b[2]);
-    for (let i = 0; i < toDrop.length; i++) {
-      const [y, x] = toDrop[i];
-      if (!out[y][x]) continue;
-      if (preservesConnectivity(y, x)) {
-        out[y][x] = 0;
-      }
-    }
-  }
-
-  // Pass 2: Collapse thick horizontal bars vertically using grayscale peak ridge
-  for (let pass = 0; pass < 2; pass++) {
-    const toDrop = [];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (!out[y][x]) continue;
-        const left = g(y, x - 1), right = g(y, x + 1);
-        const up = g(y - 1, x), down = g(y + 1, x);
-        if (!(left || right) || !(up || down)) continue;
-        if (up && down) {
-          const upHoriz = g(y - 1, x - 1) || g(y - 1, x + 1);
-          const downHoriz = g(y + 1, x - 1) || g(y + 1, x + 1);
-          if (!(upHoriz && downHoriz)) continue;
-        }
-        const curV = gv(y, x);
-        const uV = up ? gv(y - 1, x) : -1;
-        const dV = down ? gv(y + 1, x) : -1;
-        const weakerThanVert = (up && (curV < uV || (pass === 0 && curV === uV))) ||
-                               (down && curV < dV);
-        if (weakerThanVert) {
-          toDrop.push([y, x, curV]);
-        }
-      }
-    }
-    toDrop.sort((a, b) => a[2] - b[2]);
-    for (let i = 0; i < toDrop.length; i++) {
-      const [y, x] = toDrop[i];
-      if (!out[y][x]) continue;
-      if (preservesConnectivity(y, x)) {
-        out[y][x] = 0;
-      }
-    }
-  }
-
-  // Pass 3: Break any remaining solid 2x2 blocks by removing the weakest cell that preserves connectivity
-  for (let y = 0; y < h - 1; y++) {
-    for (let x = 0; x < w - 1; x++) {
-      if (out[y][x] && out[y][x + 1] && out[y + 1][x] && out[y + 1][x + 1]) {
-        const candidates = [
-          [y, x, gv(y, x)],
-          [y, x + 1, gv(y, x + 1)],
-          [y + 1, x, gv(y + 1, x)],
-          [y + 1, x + 1, gv(y + 1, x + 1)]
-        ].sort((a, b) => a[2] - b[2]);
-        for (let i = 0; i < candidates.length; i++) {
-          const [cy, cx] = candidates[i];
-          if (preservesConnectivity(cy, cx)) {
-            out[cy][cx] = 0;
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  return out;
-}
-
 function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
   if (BUS_SPECIAL_SYMBOLS[char]) {
     return getSymbolBitmap(char, targetSize);
@@ -5172,7 +5049,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v75_zh_ridge_1px_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v75_zh_bridge_117_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
@@ -5285,7 +5162,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     : (isKmbEnglish ? Math.min(effectiveWeight, 500) : effectiveWeight);
   const fontSizePx = isRouteNum
     ? Math.round(targetSize * 1.04)
-    : (isCtbZh ? Math.round(targetSize * 0.90) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
+    : (isCtbZh ? Math.round(targetSize * 0.94) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
   ctx.font = `${renderWeight} ${fontSizePx}px ${fontFam}`;
 
   const effectiveYOff = (!isAscii && targetSize <= 20 && yOff > 0) ? 0 : yOff;
@@ -5316,37 +5193,56 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight);
   const effectiveThresh = (isCtbZh || isKmbHanoverZh)
     ? (zhTargetW <= 300
-        ? Math.min(140, Math.max(45, Math.round(threshold * 0.78)))
+        ? Math.min(125, Math.max(38, Math.round(threshold * 0.68)))
         : (zhTargetW <= 500
             ? Math.min(155, Math.max(45, Math.round(threshold * 0.85)))
             : Math.max(45, Math.round(threshold * 0.72))))
     : (isKmbZh ? Math.max(45, Math.round(threshold * 0.72)) : threshold);
   const imgData = ctx.getImageData(0, 0, charW, targetSize).data;
   const matrix = [];
-  const grayMatrix = [];
   for (let y = 0; y < targetSize; y++) {
     const row = [];
-    const grayRow = [];
     for (let x = 0; x < charW; x++) {
       const idx = (y * charW + x) * 4;
-      const lum = imgData[idx];
-      grayRow.push(lum);
-      row.push(lum >= effectiveThresh ? 1 : 0);
+      row.push(imgData[idx] >= effectiveThresh ? 1 : 0);
     }
     matrix.push(row);
-    grayMatrix.push(grayRow);
   }
 
-  // Thin Hanover Chinese (Citybus and KMB): collapse thick 2px-3px strokes
-  // down to strictly 1 LED cell wide using original grayscale ridge peaks,
-  // preserving corners and junctions (without Zhang-Suen distortion).
-  // Route numerals and special symbols are excluded.
+  // Ink-aware 1-pixel breakpoint repair for Hanover Chinese (CTB & KMB):
+  // fills a single dark gap ONLY when the canvas actually had grayscale ink there
+  // AND it sits strictly between two lit collinear pixels (never fills hollow counters).
+  if (isCtbZh || isKmbHanoverZh) {
+    const minInk = Math.max(22, Math.round(effectiveThresh * 0.35));
+    const patches = [];
+    for (let y = 0; y < targetSize; y++) {
+      for (let x = 0; x < charW; x++) {
+        if (matrix[y][x]) continue;
+        const idx = (y * charW + x) * 4;
+        if (imgData[idx] < minInk) continue;
+        const l = x > 0 ? matrix[y][x - 1] : 0;
+        const r = x + 1 < charW ? matrix[y][x + 1] : 0;
+        const u = y > 0 ? matrix[y - 1][x] : 0;
+        const d = y + 1 < targetSize ? matrix[y + 1][x] : 0;
+        if ((l && r && !u && !d) || (u && d && !l && !r)) {
+          patches.push([y, x]);
+        }
+      }
+    }
+    for (const [py, px] of patches) matrix[py][px] = 1;
+  }
+
+  // Thin Hanover Chinese (Citybus and KMB): remove surplus LED cells from
+  // the rasterised glyph while retaining its connected letter structure.
+  // The same 300-and-below threshold is used for both operators; bold faces
+  // are returned untouched. Route numerals and special symbols are excluded.
   const isThinHanoverChinese = isHanCharacter && !isRouteNum &&
-    ((isCtbZh && ctbZhIsThin) || (isKmbHanoverZh && zhTargetW <= 300));
+    ((isCtbZh && ctbZhIsThin) || (isKmbHanoverZh && effectiveWeight <= 300));
   if (isThinHanoverChinese) {
-    const thinnedZh = ridgeThinChineseOneCell(matrix, grayMatrix);
-    fontCache[cacheKey] = thinnedZh;
-    return thinnedZh;
+    // Crisp 1-cell thin Chinese rendered directly at weight 300 + higher threshold,
+    // without destructive Zhang-Suen thinning that breaks Chinese characters.
+    fontCache[cacheKey] = matrix;
+    return matrix;
   }
 
   if (isAscii && !isRouteNum && matrix[0].length > 3) {
