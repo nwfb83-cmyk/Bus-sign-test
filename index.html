@@ -4954,45 +4954,6 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
   return finalBitmap;
 }
 
-
-function renderHanoverSharedUppercaseGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 700) {
-  const key = String(ch).toUpperCase();
-  const source = CITYBUS_HANOVER_DOT_GLYPHS[key];
-  if (!source || !source.length || !targetSize) return null;
-  const srcH = source.length;
-  const srcW = Math.max(...source.map(r => r.length));
-  const norm = source.map(r => r.padEnd(srcW, "0"));
-  const glyphH = Math.max(1, Math.min(targetSize, isRouteNum ? Math.round(targetSize * 0.92) : Math.round(targetSize * 0.86)));
-  // Keep route numbers strictly decoupled from enWidthPct
-  const widthFactor = isRouteNum ? compressWidthFactor : 1.0;
-  const glyphW = Math.max(1, Math.round((srcW / srcH) * glyphH * widthFactor));
-  const top = Math.floor((targetSize - glyphH) / 2);
-  const out = Array.from({ length: targetSize }, () => Array(glyphW).fill(0));
-  const thresh = effectiveWeight <= 300 ? 0.58 : (effectiveWeight <= 500 ? 0.48 : 0.42);
-  for (let y = 0; y < glyphH; y++) {
-    const sy0 = (y * srcH) / glyphH;
-    const sy1 = ((y + 1) * srcH) / glyphH;
-    for (let x = 0; x < glyphW; x++) {
-      const sx0 = (x * srcW) / glyphW;
-      const sx1 = ((x + 1) * srcW) / glyphW;
-      let sum = 0, area = 0;
-      for (let sy = Math.floor(sy0); sy < Math.ceil(sy1); sy++) {
-        if (sy < 0 || sy >= srcH) continue;
-        const wy = Math.max(0, Math.min(sy1, sy + 1) - Math.max(sy0, sy));
-        for (let sx = Math.floor(sx0); sx < Math.ceil(sx1); sx++) {
-          if (sx < 0 || sx >= srcW) continue;
-          const wx = Math.max(0, Math.min(sx1, sx + 1) - Math.max(sx0, sx));
-          const w = wx * wy;
-          if (norm[sy][sx] === "1") sum += w;
-          area += w;
-        }
-      }
-      out[top + y][x] = (area > 0 && (sum / area) >= thresh) ? 1 : 0;
-    }
-  }
-  return out;
-}
-
 function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 800) {
   // Keep the supplied Hanover dot-cell contours. Coverage resampling retains
   // narrow strokes when reducing the original high-resolution outlines to
@@ -5047,6 +5008,70 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   return out;
 }
 
+function thinChineseOnePixelByGray(bitmap, grayGrid) {
+  const h = bitmap.length, w = h > 0 ? bitmap[0].length : 0;
+  if (h < 2 || w < 2) return bitmap;
+  const m = bitmap.map(row => row.map(v => v ? 1 : 0));
+  for (let pass = 0; pass < 10; pass++) {
+    const candidates = [];
+    for (let y = 0; y < h - 1; y++) {
+      for (let x = 0; x < w - 1; x++) {
+        if (m[y][x] && m[y][x+1] && m[y+1][x] && m[y+1][x+1]) {
+          const pts = [[y,x],[y,x+1],[y+1,x],[y+1,x+1]];
+          let best = pts[0];
+          for (let i = 1; i < 4; i++) {
+            const p = pts[i];
+            const gp = grayGrid[p[0]][p[1]], gb = grayGrid[best[0]][best[1]];
+            if (gp < gb || (gp === gb && (p[0] > best[0] || (p[0] === best[0] && p[1] > best[1])))) {
+              best = p;
+            }
+          }
+          candidates.push([grayGrid[best[0]][best[1]], best[0], best[1]]);
+        }
+      }
+    }
+    if (!candidates.length) break;
+    candidates.sort((a, b) => a[0] - b[0]);
+    let changed = false;
+    for (const [, cy, cx] of candidates) {
+      let still2x2 = false;
+      for (let dy = -1; dy <= 0 && !still2x2; dy++) {
+        for (let dx = -1; dx <= 0; dx++) {
+          const yy = cy + dy, xx = cx + dx;
+          if (yy >= 0 && yy < h - 1 && xx >= 0 && xx < w - 1) {
+            if (m[yy][xx] && m[yy][xx+1] && m[yy+1][xx] && m[yy+1][xx+1]) {
+              still2x2 = true;
+              break;
+            }
+          }
+        }
+      }
+      if (still2x2) {
+        m[cy][cx] = 0;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return m;
+}
+
+function thickenChineseTwoPixel(bitmap) {
+  const h = bitmap.length, w = h > 0 ? bitmap[0].length : 0;
+  if (h < 2 || w < 2) return bitmap;
+  const out = bitmap.map(row => row.slice());
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      if (bitmap[y][x] && !bitmap[y][x+1] && (x === 0 || !bitmap[y][x-1])) {
+        if (x + 2 >= w || !bitmap[y][x+2]) {
+          out[y][x+1] = 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
   if (BUS_SPECIAL_SYMBOLS[char]) {
     return getSymbolBitmap(char, targetSize);
@@ -5088,18 +5113,19 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v75_shared_dot_upper_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v75_zh_1px_2px_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
   // Route-number glyphs and KMB Chinese rendering are deliberately untouched.
   if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
-    const useWeight = pageFontVariantOverride === "ctb_thin" ? 300
-      : (pageFontVariantOverride === "ctb_bold" ? 700 : effectiveWeight);
-    const kmbSharedUpper = renderHanoverSharedUppercaseGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, useWeight);
-    if (kmbSharedUpper) {
-      fontCache[cacheKey] = kmbSharedUpper;
-      return kmbSharedUpper;
+    const useBoldFace = pageFontVariantOverride === "ctb_bold"
+      ? true
+      : (pageFontVariantOverride === "ctb_thin" ? false : effectiveWeight > 300);
+    const kmbEnGlyph = renderCitybusReferenceGlyph(char, targetSize, useBoldFace, enWidthPct);
+    if (kmbEnGlyph) {
+      fontCache[cacheKey] = kmbEnGlyph;
+      return kmbEnGlyph;
     }
   }
 
@@ -5109,16 +5135,11 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // The photographed Citybus glyphs take priority; missing characters use a
   // consistent one-cell bitmap fallback. Numbers remain on their old renderer.
   if (hanoverVariant === "ctb" && /^[A-Za-z]$/.test(char)) {
-    const useWeight = pageFontVariantOverride === "ctb_thin" ? 300
-      : (pageFontVariantOverride === "ctb_bold" ? 700 : effectiveWeight);
-    if (/^[A-Z]$/.test(char)) {
-      const ctbSharedUpper = renderHanoverSharedUppercaseGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, useWeight);
-      if (ctbSharedUpper) {
-        fontCache[cacheKey] = ctbSharedUpper;
-        return ctbSharedUpper;
-      }
-    }
-    const useBoldFace = useWeight > 300;
+    // User-defined boundary: 300 and below is thin; 301 and above is bold.
+    // Explicit per-page face selection takes priority over numeric weights.
+    const useBoldFace = pageFontVariantOverride === "ctb_bold"
+      ? true
+      : (pageFontVariantOverride === "ctb_thin" ? false : effectiveWeight > 300);
     const englishGlyph = renderCitybusReferenceGlyph(char, targetSize, useBoldFace, enWidthPct);
     if (englishGlyph) {
       fontCache[cacheKey] = englishGlyph;
@@ -5243,26 +5264,36 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     : (isKmbZh ? Math.max(45, Math.round(threshold * 0.72)) : threshold);
   const imgData = ctx.getImageData(0, 0, charW, targetSize).data;
   const matrix = [];
+  const grayGrid = [];
   for (let y = 0; y < targetSize; y++) {
     const row = [];
+    const gRow = [];
     for (let x = 0; x < charW; x++) {
       const idx = (y * charW + x) * 4;
-      row.push(imgData[idx] >= effectiveThresh ? 1 : 0);
+      const gVal = imgData[idx];
+      gRow.push(gVal);
+      row.push(gVal >= effectiveThresh ? 1 : 0);
     }
     matrix.push(row);
+    grayGrid.push(gRow);
   }
 
   // Thin Hanover Chinese (Citybus and KMB): remove surplus LED cells from
   // the rasterised glyph while retaining its connected letter structure.
   // The same 300-and-below threshold is used for both operators; bold faces
   // are returned untouched. Route numerals and special symbols are excluded.
-  const isThinHanoverChinese = isHanCharacter && !isRouteNum &&
-    ((isCtbZh && ctbZhIsThin) || (isKmbHanoverZh && effectiveWeight <= 300));
-  if (isThinHanoverChinese) {
-    // Crisp 1-cell thin Chinese rendered directly at weight 300 + higher threshold,
-    // without destructive Zhang-Suen thinning that breaks Chinese characters.
-    fontCache[cacheKey] = matrix;
-    return matrix;
+  const isHanoverChinese = isHanCharacter && !isRouteNum && (isCtbZh || isKmbHanoverZh);
+  if (isHanoverChinese) {
+    let zhOut = matrix;
+    if (zhTargetW <= 300) {
+      // Thin Chinese: strictly 1px strokes via grayscale-guided 2x2 thinning (no broken Zhang-Suen hooks).
+      zhOut = thinChineseOnePixelByGray(matrix, grayGrid);
+    } else if (zhTargetW <= 600) {
+      // Medium/semi-thin Chinese: clean 2px vertical stems while keeping gaps clear.
+      zhOut = thickenChineseTwoPixel(matrix);
+    }
+    fontCache[cacheKey] = zhOut;
+    return zhOut;
   }
 
   if (isAscii && !isRouteNum && matrix[0].length > 3) {
