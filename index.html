@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -5666,12 +5667,18 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
       const l3 = page.line3 || "";
       const hasL3 = l3.trim().length > 0;
 
+      const hasL1 = l1.trim().length > 0;
       const autoZh = H <= 16 ? 14 : (hasL3 ? Math.max(12, Math.floor(H * 0.44)) : Math.max(14, Math.floor(H * 0.56)));
-      const autoEn = H <= 16 ? 7 : Math.max(7, Math.floor(H * 0.23));
+      const autoEn = H <= 16
+        ? 7
+        : (!hasL1
+            ? (hasL3 ? Math.max(10, Math.floor(H * 0.34)) : Math.max(12, Math.floor(H * 0.42)))
+            : (hasL3 ? Math.max(8, Math.floor(H * 0.26)) : Math.max(11, Math.floor(H * 0.34))));
       const zhSize = resolveLineHeight(page.zhSize, "zhSizeSelect", autoZh);
       const enSize = resolveLineHeight(page.enSize, "enSizeSelect", autoEn);
       const en2Sel = page.en2Size || "auto";
-      const en2Size = en2Sel === "auto" ? Math.max(5, Math.min(enSize, Math.floor(H * 0.21))) : parseInt(en2Sel);
+      const autoEn2 = H <= 16 ? 6 : (!hasL1 ? Math.max(10, Math.floor(H * 0.34)) : Math.max(8, Math.floor(H * 0.25)));
+      const en2Size = en2Sel === "auto" ? Math.max(6, Math.min(enSize, autoEn2)) : parseInt(en2Sel);
 
       const marqueeOn = document.getElementById("marqueeEnableChk").checked;
       const marqueeBehavior = document.getElementById("marqueeBehaviorSelect")?.value || "always";
@@ -8506,16 +8513,11 @@ updateControllerLCD("DEST: 筲箕灣", "READY");
 <script id="citybus-hanover-font-ready">
 window.addEventListener("load", function () {
   if (!document.fonts || typeof renderSign !== "function") return;
-  Promise.allSettled([
+  Promise.all([
     document.fonts.load('700 288px "Citybus_Clear_English"'),
     document.fonts.load('400 288px "Citybus_Hanover"'),
     document.fonts.load('500 300px "Roboto Condensed"'),
-    document.fonts.load('700 300px "Roboto Condensed"'),
-    document.fonts.load('300 16px "Noto Sans HK"'),
-    document.fonts.load('400 16px "Noto Sans HK"'),
-    document.fonts.load('500 16px "Noto Sans HK"'),
-    document.fonts.load('700 16px "Noto Sans HK"'),
-    document.fonts.load('900 16px "Noto Sans HK"')
+    document.fonts.load('700 300px "Roboto Condensed"')
   ]).then(function () {
     CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
     clearFontCache();
