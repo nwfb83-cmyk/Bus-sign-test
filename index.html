@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -484,7 +485,7 @@
 <body>
 
 <div class="container">
-  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.17</span></h1>
+  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.18</span></h1>
 
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
@@ -994,7 +995,7 @@
           </div>
           <div class="col">
             <label>路線號碼內英文字母高度：<b id="hanoverRouteLetterHeightVal">100%</b></label>
-            <input type="range" id="hanoverRouteLetterHeight" min="50" max="200" value="125" oninput="updateHanoverGlyphControls('routeLetterHeight',this.value)">
+            <input type="range" id="hanoverRouteLetterHeight" min="50" max="100" value="100" oninput="updateHanoverGlyphControls('routeLetterHeight',this.value)">
           </div>
           <div class="col">
             <label>普通數字高度拉伸：<b id="hanoverNumberHeightVal">100%</b></label>
@@ -5262,6 +5263,14 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, kmbWeight, isRouteNum, compressWidthFactor);
     if (kmbNumeral) return kmbNumeral;
   }
+  // KMB route-code letters use the exact same Hanover rasteriser, weight,
+  // target height and width factor as KMB route numerals. The separate
+  // route-letter-height control is applied later as a vertical reduction only.
+  if (hanoverVariant === "kmb" && isRouteNum && /^[A-Za-z]$/.test(char)) {
+    const kmbWeight = customWeight !== null ? customWeight : getGlobalFontWeight("num");
+    const kmbRouteLetter = renderKmbTypefaceGlyph(char, targetSize, kmbWeight, true, compressWidthFactor);
+    if (kmbRouteLetter) return kmbRouteLetter;
+  }
 
   const preferCustom = document.getElementById("preferCustomFont").checked;
   const threshold = parseInt(document.getElementById("thresholdSlider").value);
@@ -5290,12 +5299,12 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v75_zh_1px_2px_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v79_route_letter_full_height_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
   // Route-number glyphs and KMB Chinese rendering are deliberately untouched.
-  if (hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char)) {
+  if (hanoverVariant === "kmb" && !isRouteNum && /^[A-Za-z]$/.test(char)) {
     const useBoldFace = pageFontVariantOverride === "ctb_bold"
       ? true
       : (pageFontVariantOverride === "ctb_thin" ? false : effectiveWeight > 300);
@@ -5311,7 +5320,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // and bold strokes to develop missing cells at high-density ratios.
   // The photographed Citybus glyphs take priority; missing characters use a
   // consistent one-cell bitmap fallback. Numbers remain on their old renderer.
-  if (hanoverVariant === "ctb" && /^[A-Za-z]$/.test(char)) {
+  if (hanoverVariant === "ctb" && !isRouteNum && /^[A-Za-z]$/.test(char)) {
     // User-defined boundary: 300 and below is thin; 301 and above is bold.
     // Explicit per-page face selection takes priority over numeric weights.
     const useBoldFace = pageFontVariantOverride === "ctb_bold"
@@ -5359,7 +5368,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
       : Math.max(4, Math.round(targetSize * enWidthPct * variantWidthScale));
   }
 
-  if (isRouteNum && preferCustom && !hasUserFont && hanoverVariant !== "ctb" && (HANOVER_CTB_ROUTE_13X26[char.toUpperCase()] || HANOVER_CTB_CONDENSED_9X26[char.toUpperCase()])) {
+  if (isRouteNum && preferCustom && !hasUserFont && (HANOVER_CTB_ROUTE_13X26[char.toUpperCase()] || HANOVER_CTB_CONDENSED_9X26[char.toUpperCase()])) {
     const variant = hanoverVariant || "ctb";
     const hanoverMat = renderHanoverRouteGlyph(char, charW, targetSize, effectiveWeight, variant);
     if (hanoverMat) {
@@ -5401,7 +5410,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   const renderWeight = (isCtbZh || isKmbHanoverZh)
     ? (pageFontVariantOverride === "ctb_thin" ? 300
       : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight))
-    : (isKmbEnglish ? Math.min(effectiveWeight, 500) : effectiveWeight);
+    : (isKmbEnglish && !isRouteNum ? Math.min(effectiveWeight, 500) : effectiveWeight);
   const fontSizePx = isRouteNum
     ? Math.round(targetSize * 1.04)
     : (isCtbZh ? Math.round(targetSize * 0.90) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
@@ -5500,7 +5509,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
 const hanoverGlyphAdjustments = {};
 let hanoverGlobalGlyphWidth = 100;
 let hanoverGlobalRouteNumberHeight = 100;
-let hanoverGlobalRouteLetterHeight = 125;
+let hanoverGlobalRouteLetterHeight = 100;
 let hanoverGlobalNumberHeight = 100;
 let hanoverGlobalEnglishHeight = 100;
 let hanoverGlobalChineseHeight = 100;
@@ -5510,7 +5519,7 @@ try {
     hanoverGlobalGlyphWidth = Math.max(50, Math.min(150, parseInt(savedHanoverAdjustments.globalWidth) || 100));
     const legacyHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.globalHeight) || 100));
     hanoverGlobalRouteNumberHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.routeNumberHeight) || legacyHeight));
-    hanoverGlobalRouteLetterHeight = Math.max(50, Math.min(200, parseInt(savedHanoverAdjustments.routeLetterHeight) || 125));
+    hanoverGlobalRouteLetterHeight = Math.max(50, Math.min(100, parseInt(savedHanoverAdjustments.routeLetterHeight) || 100));
     hanoverGlobalNumberHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.numberHeight) || legacyHeight));
     hanoverGlobalEnglishHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.englishHeight) || legacyHeight));
     hanoverGlobalChineseHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.chineseHeight) || legacyHeight));
@@ -5596,7 +5605,7 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   // Keep KMB's own raster design, and resize only after rasterisation.
   if (variant !== "ctb" && variant !== "kmb") return raw;
   let categoryHeight = 100;
-  if (isRouteNum) categoryHeight = /^[A-Za-z]$/.test(key) ? hanoverGlobalRouteLetterHeight : hanoverGlobalRouteNumberHeight;
+  if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
   else if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
   else if (/^[A-Za-z]$/.test(key)) categoryHeight = hanoverGlobalEnglishHeight;
   else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
@@ -5616,7 +5625,7 @@ function updateHanoverGlyphControls(which, value) {
   const v = String(value);
   if (which === 'globalWidth') { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(v)||100)); document.getElementById('hanoverGlobalWidthVal').textContent=hanoverGlobalGlyphWidth+'%'; }
   if (which === 'routeNumberHeight' || which === 'routeLetterHeight' || which === 'numberHeight' || which === 'englishHeight' || which === 'chineseHeight') {
-    const value = Math.max(50,Math.min(which === 'routeLetterHeight' ? 200 : 180,parseInt(v)||100));
+    const value = Math.max(50,Math.min(which === 'routeLetterHeight' ? 100 : 180,parseInt(v)||100));
     if (which === 'routeNumberHeight') hanoverGlobalRouteNumberHeight = value;
     if (which === 'routeLetterHeight') hanoverGlobalRouteLetterHeight = value;
     if (which === 'numberHeight') hanoverGlobalNumberHeight = value;
@@ -5720,7 +5729,11 @@ function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight =
 
   // KMB Hanover route numerals are fixed-width artwork: route compression
   // must not squeeze their glyphs or their inter-character spacing.
-  const chars = [...routeStr];
+  // Route-code Latin letters are always rendered as uppercase glyphs.
+  // This prevents a lowercase suffix such as "x" from using the font's
+  // lowercase x-height and appearing as a tiny superscript beside the digits.
+  // Destination English is rendered elsewhere and remains unchanged.
+  const chars = [...routeStr].map(ch => /^[A-Za-z]$/.test(ch) ? ch.toUpperCase() : ch);
 
   const glyphList = [];
   const baseGap = (compressFactor <= 0.82 || chars.length >= 4)
@@ -8977,3 +8990,4 @@ window.addEventListener("load", function () {
 </footer>
 </body>
 </html>
+```
