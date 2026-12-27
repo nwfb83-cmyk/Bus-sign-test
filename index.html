@@ -4,6 +4,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
 <title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
@@ -485,7 +497,7 @@
 <body>
 
 <div class="container">
-  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.18</span></h1>
+  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.20</span></h1>
 
   <div class="mode-bar">
     <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
@@ -5299,7 +5311,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v79_route_letter_full_height_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v80_fonts_ready_sync_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
@@ -8937,20 +8949,37 @@ updateControllerLCD("DEST: 筲箕灣", "READY");
 
 
 <script id="citybus-hanover-font-ready">
+let _hanoverFontRefreshTimer = null;
+function refreshSignAfterFontsReady() {
+  clearTimeout(_hanoverFontRefreshTimer);
+  _hanoverFontRefreshTimer = setTimeout(function () {
+    if (typeof CITYBUS_HANOVER_OTF_CANVAS_CACHE !== "undefined") CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
+    if (typeof clearFontCache === "function") clearFontCache();
+    if (typeof renderSign === "function") renderSign(false);
+  }, 60);
+}
 window.addEventListener("load", function () {
   if (!document.fonts || typeof renderSign !== "function") return;
-  Promise.all([
+  const loads = [
     document.fonts.load('700 288px "Citybus_Clear_English"'),
     document.fonts.load('400 288px "Citybus_Hanover"'),
     document.fonts.load('500 300px "Roboto Condensed"'),
-    document.fonts.load('700 300px "Roboto Condensed"')
-  ]).then(function () {
-    CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
-    clearFontCache();
-    renderSign(false);
-  }).catch(function (err) {
-    console.warn("Bus display font failed to load; local fallback will be used", err);
-  });
+    document.fonts.load('700 300px "Roboto Condensed"'),
+    document.fonts.load('300 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('400 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('500 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('700 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('900 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('400 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('700 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快')
+  ];
+  Promise.allSettled(loads).then(refreshSignAfterFontsReady);
+  if (document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(refreshSignAfterFontsReady);
+  }
+  if (typeof document.fonts.addEventListener === "function") {
+    document.fonts.addEventListener("loadingdone", refreshSignAfterFontsReady);
+  }
 });
 </script>
 
