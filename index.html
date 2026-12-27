@@ -731,6 +731,31 @@
           </div>
         </div>
 
+        <div class="row" style="background:#101820; padding:6px 8px; border-radius:5px; border:1px solid #31506a; gap:8px; align-items:center;">
+          <div class="col" style="min-width:0;">
+            <label style="color:#7dd3fc;font-weight:700;">第 1 行中文字距（LED 格）</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="range" id="pageLine1Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line1',this.value)">
+              <input type="number" id="pageLine1SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line1',this.value)" onchange="updatePageSpacing('line1',this.value,true)">
+            </div>
+          </div>
+          <div class="col" style="min-width:0;">
+            <label style="color:#7dd3fc;font-weight:700;">第 2 行英文字距（LED 格）</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="range" id="pageLine2Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line2',this.value)">
+              <input type="number" id="pageLine2SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line2',this.value)" onchange="updatePageSpacing('line2',this.value,true)">
+            </div>
+          </div>
+          <div class="col" style="min-width:0;">
+            <label style="color:#7dd3fc;font-weight:700;">第 3 行英文字距（LED 格）</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="range" id="pageLine3Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line3',this.value)">
+              <input type="number" id="pageLine3SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line3',this.value)" onchange="updatePageSpacing('line3',this.value,true)">
+            </div>
+          </div>
+          <small style="width:100%;color:#94a3b8;">字距與字高分開設定；三行字距各自獨立保留。字高亦可逐行自訂：中文第1行 1–100 格，英文第2、3行 1–50 格。</small>
+        </div>
+
         <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px dashed #334155;">
           <div class="col">
             <label style="color:#38bdf8;">本頁號碼上方小文字 (轉頁可不同，留空則號碼滿高)</label>
@@ -754,12 +779,12 @@
 
         <div class="row">
           <div class="col">
-            <label>本頁第 1 行 (目的地 / 途經中文)</label>
+            <label>本頁第 1 行 (目的地 / 途經中文；字高獨立設定)</label>
             <input type="text" id="pageLine1Input" value="筲箕灣" onfocus="lastFocusedLineInput='pageLine1Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
             <label>第 1 行字高</label>
-            <select id="pageZhSizeSelect" onchange="saveCurrentPageFields()">
+            <select id="pageZhSizeSelect" onchange="document.getElementById('pageLine1HeightNumber').value=''; saveCurrentPageFields()">
               <option value="global" selected>跟隨全域</option>
               <option value="10">10 格</option>
               <option value="12">12 格</option>
@@ -773,21 +798,27 @@
               <option value="28">28 格</option>
               <option value="32">32 格</option>
               <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
+            <input type="number" id="pageLine1HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line1',this.value)" onchange="updatePageLineHeight('line1',this.value,true)">
           </div>
         </div>
 
         <div class="row">
           <div class="col">
             <div class="row" style="justify-content:space-between;">
-              <label>本頁第 2 行 (英文主行)</label>
+              <label>本頁第 2 行 (英文主行；字高獨立設定)</label>
               <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">🔠 全轉大楷</button>
             </div>
             <input type="text" id="pageLine2Input" value="SHAU KEI WAN" onfocus="lastFocusedLineInput='pageLine2Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
             <label>第 2 行字高</label>
-            <select id="pageEnSizeSelect" onchange="saveCurrentPageFields()">
+            <select id="pageEnSizeSelect" onchange="document.getElementById('pageLine2HeightNumber').value=''; saveCurrentPageFields()">
               <option value="global" selected>跟隨全域</option>
               <option value="5">5 格</option>
               <option value="6">6 格</option>
@@ -798,18 +829,31 @@
               <option value="12">12 格</option>
               <option value="14">14 格</option>
               <option value="16">16 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="22">22 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
+            <input type="number" id="pageLine2HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line2',this.value)" onchange="updatePageLineHeight('line2',this.value,true)">
           </div>
         </div>
 
         <div class="row" style="background:#11151d; padding:5px 6px; border-radius:4px; border:1px dashed #2e3b4e;">
           <div class="col">
-            <label style="color:#7dd3fc;">本頁第 3 行 (英文副行 2 — 所有比例均可輸入；空白則不顯示)</label>
+            <label style="color:#7dd3fc;">本頁第 3 行 (英文副行 2；字高獨立設定，空白則不顯示)</label>
             <input type="text" id="pageLine3Input" placeholder="例如: VIA CROSS HARBOUR TUNNEL / (EXPRESS)" value="" onfocus="lastFocusedLineInput='pageLine3Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
             <label>第 3 行字高</label>
-            <select id="pageEn2SizeSelect" onchange="saveCurrentPageFields()">
+            <select id="pageEn2SizeSelect" onchange="document.getElementById('pageLine3HeightNumber').value=''; saveCurrentPageFields()">
               <option value="auto" selected>自動 (5×7像素)</option>
               <option value="5">5 格</option>
               <option value="6">6 格</option>
@@ -819,7 +863,20 @@
               <option value="10">10 格 (5×7像素)</option>
               <option value="12">12 格</option>
               <option value="14">14 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="22">22 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
+            <input type="number" id="pageLine3HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line3',this.value)" onchange="updatePageLineHeight('line3',this.value,true)">
           </div>
         </div>
 
@@ -934,6 +991,10 @@
           <div class="col">
             <label>路線編號高度拉伸（例如 2A、E11）：<b id="hanoverRouteNumberHeightVal">100%</b></label>
             <input type="range" id="hanoverRouteNumberHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('routeNumberHeight',this.value)">
+          </div>
+          <div class="col">
+            <label>路線號碼內英文字母高度：<b id="hanoverRouteLetterHeightVal">100%</b></label>
+            <input type="range" id="hanoverRouteLetterHeight" min="50" max="200" value="125" oninput="updateHanoverGlyphControls('routeLetterHeight',this.value)">
           </div>
           <div class="col">
             <label>普通數字高度拉伸：<b id="hanoverNumberHeightVal">100%</b></label>
@@ -1121,6 +1182,15 @@
           <input type="number" id="customHInput" value="32" min="8" max="128" style="width:62px;" title="自訂高度(格)">
           <button type="button" onclick="requestCustomRatio()" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd; padding:5px 10px;">套用比例</button>
         </div>
+      </div>
+
+      <div class="row" style="background:#101a18; padding:6px 8px; border-radius:6px; border:1px solid #2c6654; align-items:center;">
+        <label for="globalLedDotShape" style="color:#86efac;font-weight:700;">全電牌 LED 像素形狀</label>
+        <select id="globalLedDotShape" onchange="setGlobalLedDotShape(this.value)" style="min-width:130px;">
+          <option value="auto">跟隨原本牌種設定</option>
+          <option value="square">全部方形</option>
+          <option value="round">全部圓形</option>
+        </select>
       </div>
 
       <div class="row" style="background:#16191e; padding:6px 8px; border-radius:6px; border:1px solid #2c313a;">
@@ -2853,7 +2923,7 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
     document.fonts.load(`500 ${px}px "Roboto Condensed"`);
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.font = `700 ${px}px ${family}`;
+  ctx.font = `${Math.max(100, Math.min(900, parseInt(weight) || 700))} ${px}px ${family}`;
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#fff';
   const m = ctx.measureText(char);
@@ -3973,8 +4043,23 @@ function resizeCanvasForTriView() {
   canvas.height = 510;
 }
 
+function updateInvertDisplayAvailability() {
+  const tech = document.getElementById("ledColor")?.value || "amber";
+  const checkbox = document.getElementById("invertDisplayChk");
+  if (!checkbox) return;
+  const flipDot = tech === "flipdot";
+  checkbox.disabled = flipDot;
+  checkbox.title = flipDot ? "磁翻板不支援反白顯示" : "亮底暗字反白顯示";
+  const label = checkbox.closest("label");
+  if (label) {
+    label.style.opacity = flipDot ? "0.55" : "1";
+    label.style.cursor = flipDot ? "not-allowed" : "pointer";
+  }
+}
+
 function onDisplayTechChange() {
   const tech = document.getElementById("ledColor").value;
+  updateInvertDisplayAvailability();
   if (displayMode !== "triview") {
     if (tech === "flipdot") displayMode = "flipdot";
     else if (tech === "gorba") displayMode = "gorba";
@@ -4060,12 +4145,37 @@ function loadPageToInputs(idx) {
   document.getElementById("pageLine1Input").value = p.line1 || "";
   document.getElementById("pageLine2Input").value = p.line2 || "";
   document.getElementById("pageLine3Input").value = p.line3 || "";
-  document.getElementById("pageZhSizeSelect").value = p.zhSize || "global";
-  document.getElementById("pageEnSizeSelect").value = p.enSize || "global";
-  document.getElementById("pageEn2SizeSelect").value = p.en2Size || "auto";
+  const lineHeightSettings = [
+    { value: p.zhSize || "global", selectId: "pageZhSizeSelect", numberId: "pageLine1HeightNumber" },
+    { value: p.enSize || "global", selectId: "pageEnSizeSelect", numberId: "pageLine2HeightNumber" },
+    { value: p.en2Size || "auto", selectId: "pageEn2SizeSelect", numberId: "pageLine3HeightNumber" }
+  ];
+  for (const item of lineHeightSettings) {
+    const sel = document.getElementById(item.selectId);
+    const num = document.getElementById(item.numberId);
+    const exists = Array.from(sel.options).some(o => o.value === String(item.value));
+    if (item.value !== "global" && item.value !== "auto" && !exists) {
+      sel.value = "custom";
+      num.value = item.value;
+    } else {
+      sel.value = item.value;
+      num.value = "";
+    }
+  }
   document.getElementById("pageFontVariantSelect").value = p.fontVariant || "global";
   document.getElementById("pageRouteNumSizeSelect").value = p.routeNumSize || "global";
   document.getElementById("pageRouteNumWeightInput").value = p.routeNumWeight || "";
+  const lineSpacingDefaults = {
+    line1: p.line1Spacing ?? p.zhSpacing ?? 1,
+    line2: p.line2Spacing ?? p.enSpacing ?? 1,
+    line3: p.line3Spacing ?? p.enSpacing ?? 1
+  };
+  for (const [key, value] of Object.entries(lineSpacingDefaults)) {
+    const slider = document.getElementById(`page${key[0].toUpperCase()}${key.slice(1)}Spacing`);
+    const number = document.getElementById(`page${key[0].toUpperCase()}${key.slice(1)}SpacingNumber`);
+    if (slider) slider.value = value;
+    if (number) number.value = value;
+  }
 
   const zhW = p.zhWeight !== undefined ? p.zhWeight : "global";
   const enW = p.enWeight !== undefined ? p.enWeight : "global";
@@ -4103,6 +4213,43 @@ function loadPageToInputs(idx) {
   document.getElementById("imgScrollChk").checked = p.imgScroll !== false;
 }
 
+function updatePageSpacing(kind, value, commit = false) {
+  const n = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+  const key = ["line1", "line2", "line3"].includes(kind) ? kind : (kind === "zh" ? "line1" : "line2");
+  const suffix = key[0].toUpperCase() + key.slice(1);
+  const slider = document.getElementById(`page${suffix}Spacing`);
+  const number = document.getElementById(`page${suffix}SpacingNumber`);
+  if (slider) slider.value = n;
+  if (number && (commit || document.activeElement !== number)) number.value = n;
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  page[`${key}Spacing`] = n;
+  // Keep legacy aggregate values for older saved-route files.
+  if (key === "line1") page.zhSpacing = n;
+  if (key === "line2") page.enSpacing = n;
+  clearFontCache(); renderSign();
+}
+
+function updatePageLineHeight(kind, value, commit = false) {
+  const cfg = {
+    line1: { selectId: "pageZhSizeSelect", numberId: "pageLine1HeightNumber", field: "zhSize", max: 100 },
+    line2: { selectId: "pageEnSizeSelect", numberId: "pageLine2HeightNumber", field: "enSize", max: 100 },
+    line3: { selectId: "pageEn2SizeSelect", numberId: "pageLine3HeightNumber", field: "en2Size", max: 100 }
+  }[kind];
+  if (!cfg) return;
+  const num = document.getElementById(cfg.numberId);
+  const sel = document.getElementById(cfg.selectId);
+  if (String(value).trim() === "") return;
+  const n = Math.max(1, Math.min(cfg.max, parseInt(value, 10) || 1));
+  if (num && (commit || document.activeElement !== num)) num.value = n;
+  if (sel) sel.value = "custom";
+  const page = signPages[activePageIdx];
+  if (!page) return;
+  page[cfg.field] = String(n);
+  clearFontCache();
+  renderSign();
+}
+
 function saveCurrentPageFontSettings() {
   const p = signPages[activePageIdx];
   if (!p) return;
@@ -4122,9 +4269,12 @@ function saveCurrentPageFields() {
   p.line1 = document.getElementById("pageLine1Input").value;
   p.line2 = document.getElementById("pageLine2Input").value;
   p.line3 = document.getElementById("pageLine3Input").value;
-  p.zhSize = document.getElementById("pageZhSizeSelect").value;
-  p.enSize = document.getElementById("pageEnSizeSelect").value;
-  p.en2Size = document.getElementById("pageEn2SizeSelect").value;
+  const h1 = document.getElementById("pageLine1HeightNumber").value.trim();
+  const h2 = document.getElementById("pageLine2HeightNumber").value.trim();
+  const h3 = document.getElementById("pageLine3HeightNumber").value.trim();
+  p.zhSize = h1 ? String(Math.max(1, Math.min(100, parseInt(h1, 10) || 1))) : document.getElementById("pageZhSizeSelect").value;
+  p.enSize = h2 ? String(Math.max(1, Math.min(100, parseInt(h2, 10) || 1))) : document.getElementById("pageEnSizeSelect").value;
+  p.en2Size = h3 ? String(Math.max(1, Math.min(100, parseInt(h3, 10) || 1))) : document.getElementById("pageEn2SizeSelect").value;
   marqueeStep = 0;
   renderPageTabs();
   renderSign();
@@ -4156,6 +4306,11 @@ function addNewPage() {
     en2Size: cur.en2Size || "auto",
     zhWeight: cur.zhWeight || "global",
     enWeight: cur.enWeight || "global",
+    zhSpacing: cur.zhSpacing ?? 1,
+    enSpacing: cur.enSpacing ?? 1,
+    line1Spacing: cur.line1Spacing ?? cur.zhSpacing ?? 1,
+    line2Spacing: cur.line2Spacing ?? cur.enSpacing ?? 1,
+    line3Spacing: cur.line3Spacing ?? cur.enSpacing ?? 1,
     fontVariant: cur.fontVariant || "global",
     routeNumSize: cur.routeNumSize || "global",
     routeNumWeight: cur.routeNumWeight || "",
@@ -5053,6 +5208,30 @@ function thinChineseOnePixelByGray(bitmap, grayGrid) {
   return m;
 }
 
+function adjustCitybusDigitWeight(bitmap, weight) {
+  if (!bitmap || !bitmap.length || !/^\d$/.test(String(weight))) return bitmap;
+  const w = Math.max(100, Math.min(900, parseInt(weight, 10) || 800));
+  // Keep the original Hanover digit contour as the base. Only the LED-cell
+  // stroke density changes: <=300 uses the existing topology-preserving thin
+  // pass; higher settings progressively bridge and then expand lit cells.
+  if (w <= 300) return thinLedBitmapOneCell(bitmap);
+  if (w >= 850) {
+    const h = bitmap.length, width = Math.max(...bitmap.map(r => r.length));
+    const src = bitmap.map(r => Array.from({length:width}, (_,x) => r[x] ? 1 : 0));
+    const out = src.map(r => r.slice());
+    for (let y=0; y<h; y++) for (let x=0; x<width; x++) {
+      if (!src[y][x]) continue;
+      for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) {
+        const yy=y+dy, xx=x+dx;
+        if (yy>=0 && yy<h && xx>=0 && xx<width) out[yy][xx]=1;
+      }
+    }
+    return out;
+  }
+  if (w >= 700) return bridgeBoldLedGaps(bitmap);
+  return bitmap;
+}
+
 function thickenChineseTwoPixel(bitmap) {
   const h = bitmap.length, w = h > 0 ? bitmap[0].length : 0;
   if (h < 2 || w < 2) return bitmap;
@@ -5079,7 +5258,8 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // KMB-only: render ordinary 0-9 with the dedicated Hanover KMB numeral design.
   // Citybus numeric glyph rendering remains untouched.
   if (hanoverVariant === "kmb" && /^[0-9]$/.test(char)) {
-    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, 700, isRouteNum, compressWidthFactor);
+    const kmbWeight = customWeight !== null ? customWeight : (isRouteNum ? getGlobalFontWeight("num") : getEffectivePageWeight("en"));
+    const kmbNumeral = renderKmbTypefaceGlyph(char, targetSize, kmbWeight, isRouteNum, compressWidthFactor);
     if (kmbNumeral) return kmbNumeral;
   }
 
@@ -5147,8 +5327,9 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   if (hanoverVariant === "ctb" && /^[-0-9]$/.test(char)) {
     const originalNonEnglish = renderCitybusHanoverDotGlyph(char, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight);
     if (originalNonEnglish) {
-      fontCache[cacheKey] = originalNonEnglish;
-      return originalNonEnglish;
+      const weightedDigit = /^\d$/.test(char) ? adjustCitybusDigitWeight(originalNonEnglish, effectiveWeight) : originalNonEnglish;
+      fontCache[cacheKey] = weightedDigit;
+      return weightedDigit;
     }
   }
 
@@ -5319,6 +5500,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
 const hanoverGlyphAdjustments = {};
 let hanoverGlobalGlyphWidth = 100;
 let hanoverGlobalRouteNumberHeight = 100;
+let hanoverGlobalRouteLetterHeight = 125;
 let hanoverGlobalNumberHeight = 100;
 let hanoverGlobalEnglishHeight = 100;
 let hanoverGlobalChineseHeight = 100;
@@ -5328,6 +5510,7 @@ try {
     hanoverGlobalGlyphWidth = Math.max(50, Math.min(150, parseInt(savedHanoverAdjustments.globalWidth) || 100));
     const legacyHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.globalHeight) || 100));
     hanoverGlobalRouteNumberHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.routeNumberHeight) || legacyHeight));
+    hanoverGlobalRouteLetterHeight = Math.max(50, Math.min(200, parseInt(savedHanoverAdjustments.routeLetterHeight) || 125));
     hanoverGlobalNumberHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.numberHeight) || legacyHeight));
     hanoverGlobalEnglishHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.englishHeight) || legacyHeight));
     hanoverGlobalChineseHeight = Math.max(50, Math.min(180, parseInt(savedHanoverAdjustments.chineseHeight) || legacyHeight));
@@ -5335,7 +5518,7 @@ try {
   }
 } catch(e) {}
 function persistHanoverGlyphAdjustments() {
-  try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,routeNumberHeight:hanoverGlobalRouteNumberHeight,numberHeight:hanoverGlobalNumberHeight,englishHeight:hanoverGlobalEnglishHeight,chineseHeight:hanoverGlobalChineseHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
+  try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,routeNumberHeight:hanoverGlobalRouteNumberHeight,routeLetterHeight:hanoverGlobalRouteLetterHeight,numberHeight:hanoverGlobalNumberHeight,englishHeight:hanoverGlobalEnglishHeight,chineseHeight:hanoverGlobalChineseHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
 }
 function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
   if (!source || !source.length || !source[0].length) return source;
@@ -5370,7 +5553,7 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   // Keep KMB's own raster design, and resize only after rasterisation.
   if (variant !== "ctb" && variant !== "kmb") return raw;
   let categoryHeight = 100;
-  if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
+  if (isRouteNum) categoryHeight = /^[A-Za-z]$/.test(key) ? hanoverGlobalRouteLetterHeight : hanoverGlobalRouteNumberHeight;
   else if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
   else if (/^[A-Za-z]$/.test(key)) categoryHeight = hanoverGlobalEnglishHeight;
   else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
@@ -5384,13 +5567,14 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
 function updateHanoverGlyphControls(which, value) {
   const v = String(value);
   if (which === 'globalWidth') { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(v)||100)); document.getElementById('hanoverGlobalWidthVal').textContent=hanoverGlobalGlyphWidth+'%'; }
-  if (which === 'routeNumberHeight' || which === 'numberHeight' || which === 'englishHeight' || which === 'chineseHeight') {
-    const value = Math.max(50,Math.min(180,parseInt(v)||100));
+  if (which === 'routeNumberHeight' || which === 'routeLetterHeight' || which === 'numberHeight' || which === 'englishHeight' || which === 'chineseHeight') {
+    const value = Math.max(50,Math.min(which === 'routeLetterHeight' ? 200 : 180,parseInt(v)||100));
     if (which === 'routeNumberHeight') hanoverGlobalRouteNumberHeight = value;
+    if (which === 'routeLetterHeight') hanoverGlobalRouteLetterHeight = value;
     if (which === 'numberHeight') hanoverGlobalNumberHeight = value;
     if (which === 'englishHeight') hanoverGlobalEnglishHeight = value;
     if (which === 'chineseHeight') hanoverGlobalChineseHeight = value;
-    const prefix = which === 'routeNumberHeight' ? 'hanoverRouteNumberHeight' : which === 'numberHeight' ? 'hanoverNumberHeight' : which === 'englishHeight' ? 'hanoverEnglishHeight' : 'hanoverChineseHeight';
+    const prefix = which === 'routeNumberHeight' ? 'hanoverRouteNumberHeight' : which === 'routeLetterHeight' ? 'hanoverRouteLetterHeight' : which === 'numberHeight' ? 'hanoverNumberHeight' : which === 'englishHeight' ? 'hanoverEnglishHeight' : 'hanoverChineseHeight';
     document.getElementById(prefix+'Val').textContent=value+'%';
   }
   if (which === 'target') { syncHanoverSingleGlyphControls(); return; }
@@ -5421,11 +5605,12 @@ function resetHanoverSingleGlyph() {
   syncHanoverSingleGlyphControls();
 }
 
-function measureTextWidth(text, size, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, allowChartAscii = false) {
+function measureTextWidth(text, size, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, allowChartAscii = false, customGap = null) {
   if (!text) return 0;
   const tokens = tokenizeLineWithSymbols(text, allowChartAscii);
   let totalW = 0;
-  const gap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
+  const defaultGap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
+  const gap = customGap === null ? defaultGap : Math.max(0, Math.min(100, customGap));
   for (let i = 0; i < tokens.length; i++) {
     const bmp = getCharBitmap(tokens[i], size, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
     totalW += (bmp[0] ? bmp[0].length : 0) + (i < tokens.length - 1 ? gap : 0);
@@ -5559,10 +5744,11 @@ function blitBitmap(grid, bmp, startX, startY, clipBounds = null) {
   }
 }
 
-function drawTextToGrid(grid, text, startX, startY, size, maxWidth, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, clipBounds = null, allowChartAscii = false) {
+function drawTextToGrid(grid, text, startX, startY, size, maxWidth, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null, clipBounds = null, allowChartAscii = false, customGap = null) {
   if (!text) return 0;
   let curX = startX;
-  const gap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
+  const defaultGap = isRouteNum ? (compressWidthFactor <= 0.82 ? 1 : 2) : ((getHanoverFontVariant() === "ctb" || getHanoverFontVariant() === "kmb") ? 1 : (size <= 10 ? 1 : 2));
+  const gap = customGap === null ? defaultGap : Math.max(0, Math.min(100, customGap));
   const tokens = tokenizeLineWithSymbols(text, allowChartAscii);
   for (const ch of tokens) {
     const bmp = getCharBitmap(ch, size, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
@@ -5749,14 +5935,18 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
       const marqueeBehavior = document.getElementById("marqueeBehaviorSelect")?.value || "always";
       const marqueeLinesMode = document.getElementById("marqueeLinesSelect")?.value || "all";
 
-      const l1FullW = l1 ? measureTextWidth(l1, zhSize, false, 1.0, zhWeight, null, true) : 0;
-      const l2FullW = l2 ? measureTextWidth(l2, enSize, false, 1.0, enWeight) : 0;
-      const l3FullW = hasL3 ? measureTextWidth(l3, en2Size, false, 1.0, enWeight) : 0;
+      const line1Gap = Math.max(0, Math.min(100, parseInt(page.line1Spacing ?? page.zhSpacing ?? 1, 10) || 0));
+      const line2Gap = Math.max(0, Math.min(100, parseInt(page.line2Spacing ?? page.enSpacing ?? 1, 10) || 0));
+      const line3Gap = Math.max(0, Math.min(100, parseInt(page.line3Spacing ?? page.enSpacing ?? 1, 10) || 0));
+      const l1FullW = l1 ? measureTextWidth(l1, zhSize, false, 1.0, zhWeight, null, true, line1Gap) : 0;
+      const l2FullW = l2 ? measureTextWidth(l2, enSize, false, 1.0, enWeight, null, false, line2Gap) : 0;
+      const l3FullW = hasL3 ? measureTextWidth(l3, en2Size, false, 1.0, enWeight, null, false, line3Gap) : 0;
 
       const destClip = { minX: destAreaX, maxX: destAreaX + destAreaW, minY: 0, maxY: H };
 
       const drawMarqueeOrStaticLine = (text, fullW, size, yPos, weight, isL1, offsetObj, forceScroll = false) => {
         if (!text) return { x: destAreaX, w: 0 };
+        const lineGap = offsetObj === elementOffsets.line1 ? line1Gap : (offsetObj === elementOffsets.line2 ? line2Gap : line3Gap);
         // V51: scrolling must respect the master checkbox and selected rows.
         // Previously forceScroll bypassed both, so long text could move even
         // with marquee disabled or when the user selected another row only.
@@ -5770,11 +5960,11 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
           const cycleSpan = fullW + destAreaW + 12;
           const scrollOffset = marqueeStep % cycleSpan;
           const xPos = destAreaX + destAreaW - scrollOffset + offsetObj.x;
-          drawTextToGrid(grid, text, xPos, yPos, size, fullW + 10, false, 1.0, weight, null, destClip, isL1);
+          drawTextToGrid(grid, text, xPos, yPos, size, fullW + 10, false, 1.0, weight, null, destClip, isL1, lineGap);
           return { x: Math.max(destAreaX, xPos), w: Math.min(destAreaW, fullW) };
         } else {
           const xPos = destAreaX + Math.max(0, Math.floor((destAreaW - fullW) / 2)) + offsetObj.x;
-          drawTextToGrid(grid, text, xPos, yPos, size, destAreaW - offsetObj.x, false, 1.0, weight, null, destClip, isL1);
+          drawTextToGrid(grid, text, xPos, yPos, size, destAreaW - offsetObj.x, false, 1.0, weight, null, destClip, isL1, lineGap);
           return { x: xPos, w: Math.min(destAreaW, fullW) };
         }
       };
@@ -5791,7 +5981,7 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
           if (!row.text || !row.text.trim()) continue;
-          const rowWidth = measureTextWidth(row.text, row.size, false, 1.0, row.weight, null, row.isL1);
+          const rowWidth = measureTextWidth(row.text, row.size, false, 1.0, row.weight, null, row.isL1, row.key === "line1" ? line1Gap : (row.key === "line2" ? line2Gap : line3Gap));
           const anchorY = Math.round(i * Math.max(0, H - 1) / 3);
           const rowY = anchorY + row.offset.y;
           const result = drawMarqueeOrStaticLine(row.text, rowWidth, row.size, rowY, row.weight, row.isL1, row.offset, rowWidth > destAreaW);
@@ -5809,13 +5999,13 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
         } else if (l1 && l2) {
           const l1X = destAreaX + elementOffsets.line1.x;
           const l1Y = Math.floor((H - zhSize) / 2) + elementOffsets.line1.y;
-          const drawnW = drawTextToGrid(grid, l1, l1X, l1Y, zhSize, destAreaW, false, 1.0, zhWeight, null, destClip, true);
+          const drawnW = drawTextToGrid(grid, l1, l1X, l1Y, zhSize, destAreaW, false, 1.0, zhWeight, null, destClip, true, line1Gap);
           if (!overrideDimensions) elementBounds.line1 = { x: l1X, y: l1Y, w: drawnW, h: zhSize };
           const remW = destAreaW - drawnW - 3;
           if (remW > 8) {
             const l2X = l1X + drawnW + 3 + elementOffsets.line2.x;
             const l2Y = Math.floor((H - enSize) / 2) + elementOffsets.line2.y;
-            drawTextToGrid(grid, l2, l2X, l2Y, enSize, remW, false, 1.0, enWeight, null, destClip);
+            drawTextToGrid(grid, l2, l2X, l2Y, enSize, remW, false, 1.0, enWeight, null, destClip, false, line2Gap);
             if (!overrideDimensions) elementBounds.line2 = { x: l2X, y: l2Y, w: Math.min(remW, l2FullW), h: enSize };
           }
         }
@@ -5829,7 +6019,7 @@ function buildSignMatrix(overrideDimensions = null, overrideRoutePos = null, ove
         ];
         for (const row of rows) {
           if (!row.text || !row.text.trim()) continue;
-          const rowWidth = measureTextWidth(row.text, row.size, false, 1.0, row.weight, null, row.isL1);
+          const rowWidth = measureTextWidth(row.text, row.size, false, 1.0, row.weight, null, row.isL1, row.key === "line1" ? line1Gap : (row.key === "line2" ? line2Gap : line3Gap));
           const y = curY + row.offset.y;
           const result = drawMarqueeOrStaticLine(row.text, rowWidth, row.size, y, row.weight, row.isL1, row.offset, rowWidth > destAreaW);
           if (!overrideDimensions) elementBounds[row.key] = { x: result.x, y, w: result.w, h: row.size };
@@ -6290,8 +6480,22 @@ function renderFullBlindCanvas(targetCanvas) {
   }
 }
 
+function getGlobalLedDotShape() {
+  try { return localStorage.getItem("busSimGlobalLedDotShape") || "auto"; } catch (_) { return "auto"; }
+}
+function setGlobalLedDotShape(value) {
+  const safe = ["auto", "square", "round"].includes(value) ? value : "auto";
+  try { localStorage.setItem("busSimGlobalLedDotShape", safe); } catch (_) {}
+  renderSign(false);
+}
+function initGlobalLedDotShapeControl() {
+  const el = document.getElementById("globalLedDotShape");
+  if (el) el.value = getGlobalLedDotShape();
+}
+
 function renderMatrixToCanvas(ctx, grid, W, H, pitch, tech, overrideFlipState = null, overrideGorbaState = null, dotShapeOverride = null) {
-  const invertOn = document.getElementById("invertDisplayChk").checked;
+  const rawInvertOn = document.getElementById("invertDisplayChk").checked;
+  const invertOn = (tech === "flipdot" || tech === "hybridblind" || tech === "fullblind") ? false : rawInvertOn;
   const pal = getEffectivePalette();
   const cw = W * pitch;
   const ch = H * pitch;
@@ -6497,7 +6701,8 @@ function renderMatrixToCanvas(ctx, grid, W, H, pitch, tech, overrideFlipState = 
   // Display hardware shape is independent of the selected typeface:
   // front/head signs use square cells; side and rear signs use round lamps.
   // This changes the screen's LED package only, never the glyph outlines.
-  const dotShape = dotShapeOverride || ((displayMode === "side" || displayMode === "shortside") ? "round" : "square");
+  const savedGlobalShape = getGlobalLedDotShape();
+  const dotShape = dotShapeOverride || (savedGlobalShape !== "auto" ? savedGlobalShape : ((displayMode === "side" || displayMode === "shortside") ? "round" : "square"));
   const squareDisplayCells = dotShape === "square";
   const displayCellW = pitch * 0.81;
   const displayCellH = pitch * 0.81;
@@ -6937,6 +7142,11 @@ function normalizeLegacyRouteEntry(raw) {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      zhSpacing: p.zhSpacing ?? 1,
+      enSpacing: p.enSpacing ?? 1,
+      line1Spacing: p.line1Spacing ?? p.zhSpacing ?? 1,
+      line2Spacing: p.line2Spacing ?? p.enSpacing ?? 1,
+      line3Spacing: p.line3Spacing ?? p.enSpacing ?? 1,
       fontVariant: p.fontVariant || "global",
       routeNumSize: p.routeNumSize || "global",
       routeNumWeight: p.routeNumWeight || "",
@@ -6958,7 +7168,9 @@ function normalizeLegacyRouteEntry(raw) {
       enSize: "global",
       en2Size: "auto",
       zhWeight: "global",
-      enWeight: "global"
+      enWeight: "global",
+      zhSpacing: 1,
+      enSpacing: 1
     }];
   }
 
@@ -7036,6 +7248,11 @@ function saveCurrentRouteToMemory() {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      zhSpacing: p.zhSpacing ?? 1,
+      enSpacing: p.enSpacing ?? 1,
+      line1Spacing: p.line1Spacing ?? p.zhSpacing ?? 1,
+      line2Spacing: p.line2Spacing ?? p.enSpacing ?? 1,
+      line3Spacing: p.line3Spacing ?? p.enSpacing ?? 1,
       fontVariant: p.fontVariant || "global",
       routeNumSize: p.routeNumSize || "global",
       routeNumWeight: p.routeNumWeight || "",
@@ -7113,6 +7330,11 @@ function applyRouteEntryToSimulator(entry) {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      zhSpacing: p.zhSpacing ?? 1,
+      enSpacing: p.enSpacing ?? 1,
+      line1Spacing: p.line1Spacing ?? p.zhSpacing ?? 1,
+      line2Spacing: p.line2Spacing ?? p.enSpacing ?? 1,
+      line3Spacing: p.line3Spacing ?? p.enSpacing ?? 1,
       imageObj: null,
       imageBitmap: null,
       imgDataUrl: p.imgDataUrl || null,
@@ -7500,7 +7722,13 @@ function loadNamedGlyphSet() {
   Object.assign(builtInGlyphs,JSON.parse(JSON.stringify(sets[name])));
   persistGlyphLibrary(); clearFontCache(); renderSign(); alert("已載入字庫：「"+name+"」。");
 }
-document.addEventListener("DOMContentLoaded",()=>refreshNamedGlyphSets());
+document.addEventListener("DOMContentLoaded",()=>{
+  refreshNamedGlyphSets(); initGlobalLedDotShapeControl(); updateInvertDisplayAvailability();
+  const rl = document.getElementById("hanoverRouteLetterHeight");
+  const rlv = document.getElementById("hanoverRouteLetterHeightVal");
+  if (rl) rl.value = hanoverGlobalRouteLetterHeight;
+  if (rlv) rlv.textContent = hanoverGlobalRouteLetterHeight + "%";
+});
 function exportGlyphSetJSON() {
   const payload = {format:"hk-bus-glyph-library",version:1,exportedAt:new Date().toISOString(),glyphs:builtInGlyphs};
   const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
@@ -7615,6 +7843,11 @@ function saveProjectJSON() {
       en2Size: p.en2Size || "auto",
       zhWeight: p.zhWeight || "global",
       enWeight: p.enWeight || "global",
+      zhSpacing: p.zhSpacing ?? 1,
+      enSpacing: p.enSpacing ?? 1,
+      line1Spacing: p.line1Spacing ?? p.zhSpacing ?? 1,
+      line2Spacing: p.line2Spacing ?? p.enSpacing ?? 1,
+      line3Spacing: p.line3Spacing ?? p.enSpacing ?? 1,
       fontVariant: p.fontVariant || "global",
       routeNumSize: p.routeNumSize || "global",
       routeNumWeight: p.routeNumWeight || "",
@@ -7754,6 +7987,11 @@ function loadProjectJSON(e) {
             en2Size: p.en2Size || "auto",
             zhWeight: p.zhWeight || "global",
             enWeight: p.enWeight || "global",
+      zhSpacing: p.zhSpacing ?? 1,
+      enSpacing: p.enSpacing ?? 1,
+      line1Spacing: p.line1Spacing ?? p.zhSpacing ?? 1,
+      line2Spacing: p.line2Spacing ?? p.enSpacing ?? 1,
+      line3Spacing: p.line3Spacing ?? p.enSpacing ?? 1,
             fontVariant: p.fontVariant || "global",
             routeNumSize: p.routeNumSize || "global",
             routeNumWeight: p.routeNumWeight || "",
@@ -7942,7 +8180,9 @@ function exportBMP() {
   view.setUint32(34, pixelArraySize, true);
 
   const pal = getEffectivePalette();
-  const invertOn = document.getElementById("invertDisplayChk").checked;
+  const rawInvertOn = document.getElementById("invertDisplayChk").checked;
+  const activeTech = document.getElementById("ledColor").value;
+  const invertOn = (activeTech === "flipdot" || activeTech === "hybridblind" || activeTech === "fullblind") ? false : rawInvertOn;
   const fg = pal.fgRgb, bg = pal.bgRgb;
 
   let offset = 54;
