@@ -955,12 +955,12 @@
       <div class="row" style="background:#16191e; padding:8px; border-radius:6px; border:1px solid #2c313a;">
         <div class="col">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
-            <input type="checkbox" id="shrinkSuffixChk" onchange="renderSign()">
-            路線尾英文字母縮細 (九巴式矮尾字母；取消則為城巴 970X 全高瘦長尾字母)
+            <input type="checkbox" id="shrinkSuffixChk" onchange="renderSign()" disabled>
+            路線編號英文字母保持全高（與數字同屬編號）
           </label>
           <div class="row" style="margin-top:4px;">
-            <span style="font-size:0.78rem; color:var(--text-muted);">尾字母高度比例: <b id="suffixHeightVal">72%</b></span>
-            <input type="range" id="suffixHeightSlider" min="55" max="92" value="72" style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText=this.value+'%'; renderSign();">
+            <span style="font-size:0.78rem; color:var(--text-muted);">編號英文字母高度: <b id="suffixHeightVal">100%</b></span>
+            <input type="range" id="suffixHeightSlider" min="100" max="100" value="100" disabled style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText='100%'; renderSign();">
           </div>
         </div>
       </div>
@@ -5520,6 +5520,29 @@ try {
 function persistHanoverGlyphAdjustments() {
   try { localStorage.setItem("citybus_hanover_glyph_adjustments_v1", JSON.stringify({globalWidth:hanoverGlobalGlyphWidth,routeNumberHeight:hanoverGlobalRouteNumberHeight,routeLetterHeight:hanoverGlobalRouteLetterHeight,numberHeight:hanoverGlobalNumberHeight,englishHeight:hanoverGlobalEnglishHeight,chineseHeight:hanoverGlobalChineseHeight,glyphs:hanoverGlyphAdjustments})); } catch(e) {}
 }
+// KMB route-code letters: optional horizontal compression uses max-pooling,
+// not nearest-neighbour sampling. Every original lit LED column contributes
+// to the result, so strokes do not break into scattered/missing dots.
+function resizeKmbRouteLetterSafely(source, widthPct, heightPct, minDstW = 2) {
+  if (!source || !source.length || !source[0].length) return source;
+  const srcH = source.length, srcW = source[0].length;
+  const dstW = Math.max(minDstW, Math.min(srcW, Math.round(srcW * widthPct / 100)));
+  const out = Array.from({length:srcH}, () => Array(dstW).fill(0));
+  for (let x=0; x<dstW; x++) {
+    const x0 = Math.floor(x * srcW / dstW);
+    const x1 = Math.max(x0 + 1, Math.ceil((x + 1) * srcW / dstW));
+    for (let y=0; y<srcH; y++) {
+      for (let sx=x0; sx<Math.min(srcW,x1); sx++) {
+        if (source[y][sx]) { out[y][x]=1; break; }
+      }
+    }
+  }
+  // Keep vertical scaling on the existing renderer; only route-letter width
+  // gets the dot-preserving compression path.
+  if (Math.abs(heightPct - 100) < 0.1) return out;
+  return resizeGlyphMatrix(out, 100, heightPct, minDstW);
+}
+
 function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
   if (!source || !source.length || !source[0].length) return source;
   if (Math.abs(widthPct - 100) < 0.1 && Math.abs(heightPct - 100) < 0.1) return source;
@@ -5542,8 +5565,28 @@ function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
   }
   return out;
 }
+// Restore isolated missing LED cells in numeral strokes without changing the
+// original glyph outline, dimensions, spacing, or weight. Only one-cell gaps
+// directly between two lit cells are restored.
+function repairMissingNumeralDots(bitmap) {
+  if (!bitmap || bitmap.length < 3 || !bitmap[0] || bitmap[0].length < 3) return bitmap;
+  const h = bitmap.length, w = bitmap[0].length;
+  const src = bitmap.map(row => row.map(v => v ? 1 : 0));
+  const out = src.map(row => row.slice());
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (src[y][x]) continue;
+      const horizontalGap = src[y][x - 1] && src[y][x + 1];
+      const verticalGap = src[y - 1][x] && src[y + 1][x];
+      if (horizontalGap || verticalGap) out[y][x] = 1;
+    }
+  }
+  return out;
+}
+
 function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
-  const raw = getCharBitmapRaw(char, targetSize, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
+  let raw = getCharBitmapRaw(char, targetSize, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
+  if (/^[0-9]$/.test(String(char))) raw = repairMissingNumeralDots(raw);
   const variant = getHanoverFontVariant();
   if (!raw || !raw.length || char === ' ' || !variant) return raw;
   const key = String(char);
@@ -5559,10 +5602,15 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
   const minW = variant === "kmb" ? 2 : 1;
   const applyGlobalW = isRouteNum ? hanoverGlobalGlyphWidth : 100;
-  return resizeGlyphMatrix(raw,
-    applyGlobalW * (local.width / 100),
-    categoryHeight * (local.height / 100),
-    minW);
+  const finalWidthPct = applyGlobalW * (local.width / 100);
+  const finalHeightPct = categoryHeight * (local.height / 100);
+  // Only KMB route-code Latin letters use the optional dot-preserving
+  // compression. If the source is already at its minimum width, it stays
+  // unchanged; digits and destination English retain their original paths.
+  if (variant === "kmb" && isRouteNum && /^[A-Za-z]$/.test(key) && finalWidthPct < 100) {
+    return resizeKmbRouteLetterSafely(raw, finalWidthPct, finalHeightPct, minW);
+  }
+  return resizeGlyphMatrix(raw, finalWidthPct, finalHeightPct, minW);
 }
 function updateHanoverGlyphControls(which, value) {
   const v = String(value);
@@ -5665,15 +5713,14 @@ function getHanoverRoutePairGap(leftGlyph, rightGlyph, lineHeight, spacingFactor
 
 function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight = null) {
   if (!routeStr) return { bitmap: [], width: 0, height: mainHeight };
-  const shrinkSuffix = document.getElementById("shrinkSuffixChk").checked;
-  const suffixRatio = parseInt(document.getElementById("suffixHeightSlider").value) / 100;
+  // Route-number letters (A-Z) are part of the route code, not destination
+  // English. Keep every letter at the same full character height as its digits;
+  // the separate optional suffix-shortening control must not shrink them.
   const numWeight = routeNumWeight !== null && routeNumWeight !== "" ? Math.max(100, Math.min(900, parseInt(routeNumWeight) || 800)) : getGlobalFontWeight("num");
 
   // KMB Hanover route numerals are fixed-width artwork: route compression
   // must not squeeze their glyphs or their inter-character spacing.
   const chars = [...routeStr];
-  const lastChar = chars[chars.length - 1];
-  const hasTrailingAlpha = shrinkSuffix && chars.length >= 2 && /[A-Za-z]/.test(lastChar);
 
   const glyphList = [];
   const baseGap = (compressFactor <= 0.82 || chars.length >= 4)
@@ -5682,12 +5729,11 @@ function buildRouteBitmap(routeStr, mainHeight, compressFactor, routeNumWeight =
   let totalW = 0;
 
   for (let i = 0; i < chars.length; i++) {
-    const isSuffix = hasTrailingAlpha && (i === chars.length - 1);
-    const charH = isSuffix ? Math.max(8, Math.round(mainHeight * suffixRatio)) : mainHeight;
+    const charH = mainHeight;
     let bmp = getCharBitmap(chars[i], charH, true, compressFactor, numWeight);
     const isNarrow = chars[i] === "1" || chars[i].toUpperCase() === "I";
     const w = bmp[0] ? bmp[0].length : 0;
-    const yOffset = mainHeight - charH;
+    const yOffset = 0;
     glyphList.push({ bmp, w, h: charH, yOffset, isNarrow, ch: chars[i] });
     totalW += w;
   }
