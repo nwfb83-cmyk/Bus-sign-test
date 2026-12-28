@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
-<title>棣欐腐宸村＋闆荤墝妯℃摤鍣� V39 (鍙冭€冮浕鐗岄粸闄ｅ瓧褰�)</title>
+<title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
   /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
      Google Fonts loads online; local system fonts remain as fallbacks. */
@@ -150,7 +150,7 @@
     .save-slot-group { margin-left: 0; width: 100%; }
   }
 
-  /* ==================== 鐪熷 Hanover EG3 / DG3 椐曢瀹ゆ帶鍒跺櫒澶栨 ==================== */
+  /* ==================== 真實 Hanover EG3 / DG3 駕駛室控制器外殼 ==================== */
   .eg3-hardware-chassis {
     background: linear-gradient(180deg, #2d3138 0%, #1d2025 100%);
     border: 3px solid #101215;
@@ -287,7 +287,7 @@
     cursor: crosshair; image-rendering: pixelated; touch-action: none;
   }
   .char-grid-wrap > .col { min-width: 240px; }
-  /* 鎵嬫鐗堝瓧楂旂法杓櫒鏀瑰洖涓婁笅鎺掑垪锛岄伩鍏嶆帶鍒跺崁鎿犲湪鐣竷鍙冲伌 */
+  /* 手機版字體編輯器改回上下排列，避免控制區擠在畫布右側 */
   @media (max-width: 700px) {
     .char-grid-wrap { flex-direction: column; align-items: stretch; }
     .char-grid-wrap > canvas#charEditorCanvas {
@@ -496,26 +496,26 @@
 <body>
 
 <div class="container">
-  <h1 style="width:100%;">馃殞 棣欐腐宸村＋闆荤墝妯℃摤鍣� Pro <span class="badge">绺介浕婧愰枊闂� / 瀵︽檪鑱叉晥 / 鐝惧棣欐腐甯冪墝 / Hanover EG3 / 鑸婄増Save鍏煎</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.20</span></h1>
+  <h1 style="width:100%;">🚌 香港巴士電牌模擬器 Pro <span class="badge">總電源開關 / 實時聲效 / 現實香港布牌 / Hanover EG3 / 舊版Save兼容</span><span id="appVersionBadge" class="fs-hide" style="margin-left:auto;font-size:0.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #f59e0b;color:#fde68a;white-space:nowrap;">1.20</span></h1>
 
   <div class="mode-bar">
-    <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">馃攲 绺介浕婧愶細闁� (ON)</button>
-    <span style="font-size:0.83rem; color:var(--text-muted); font-weight:600;">妯″紡锛�</span>
-    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">馃殞 闋墝 (128脳32)</button>
-    <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">鉁� 楂樻竻鐗�</button>
-    <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">馃殢 闀峰伌鐗�</button>
-    <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">馃敘 鐭伌/灏剧墝</button>
-    <button id="btnTriViewMode" class="mode-btn" onclick="requestModeChange('triview')">馃殟 鍏ㄨ粖涓夌墝鑱嫊</button>
-    <button id="btnFlipDotMode" class="mode-btn" onclick="requestModeChange('flipdot')">馃煛 纾佺炕鏉�</button>
-    <button id="btnGorbaMode" class="mode-btn" onclick="requestModeChange('gorba')">馃摕 涔濆反Gorba</button>
-    <button id="btnGorbaLedMode" class="mode-btn" onclick="requestModeChange('gorbaled')">馃煚 Gorba姗橪ED</button>
-    <button id="btnHybridBlindMode" class="mode-btn" onclick="requestModeChange('hybridblind')">馃帹 鍩庡反666娣峰悎甯冪墝</button>
-    <button id="btnFullBlindMode" class="mode-btn" onclick="requestModeChange('fullblind')">馃摐 鐝惧棣欐腐鍏ㄥ竷鐗�</button>
+    <button id="btnMasterPower" class="mode-btn power-btn-on" onclick="toggleMasterPower()">🔌 總電源：開 (ON)</button>
+    <span style="font-size:0.83rem; color:var(--text-muted); font-weight:600;">模式：</span>
+    <button id="btnFrontMode" class="mode-btn active" onclick="requestModeChange('front')">🚌 頭牌 (128×32)</button>
+    <button id="btnHdMode" class="mode-btn" onclick="requestModeChange('hd')">✨ 高清牌</button>
+    <button id="btnSideMode" class="mode-btn" onclick="requestModeChange('side')">🚏 長側牌</button>
+    <button id="btnShortSideMode" class="mode-btn" onclick="requestModeChange('shortside')">🔢 短側/尾牌</button>
+    <button id="btnTriViewMode" class="mode-btn" onclick="requestModeChange('triview')">🚍 全車三牌聯動</button>
+    <button id="btnFlipDotMode" class="mode-btn" onclick="requestModeChange('flipdot')">🟡 磁翻板</button>
+    <button id="btnGorbaMode" class="mode-btn" onclick="requestModeChange('gorba')">📟 九巴Gorba</button>
+    <button id="btnGorbaLedMode" class="mode-btn" onclick="requestModeChange('gorbaled')">🟠 Gorba橙LED</button>
+    <button id="btnHybridBlindMode" class="mode-btn" onclick="requestModeChange('hybridblind')">🎨 城巴666混合布牌</button>
+    <button id="btnFullBlindMode" class="mode-btn" onclick="requestModeChange('fullblind')">📜 現實香港全布牌</button>
 
     <div class="save-slot-group">
-      <button class="mode-btn" style="background:#14532d; border-color:#22c55e; color:#dcfce7;" onclick="saveProjectJSON()">馃捑 鍖嚭鍠窔JSON</button>
+      <button class="mode-btn" style="background:#14532d; border-color:#22c55e; color:#dcfce7;" onclick="saveProjectJSON()">💾 匯出單線JSON</button>
       <label class="mode-btn" style="background:#1e3a8a; border-color:#3b82f6; color:#dbeafe; margin:0;">
-        馃搨 璁€鍙朖SON (鍏煎鑸婄増)
+        📂 讀取JSON (兼容舊版)
         <input type="file" id="loadProjectInput" accept=".json" style="display:none;" onchange="loadProjectJSON(event)">
       </label>
     </div>
@@ -525,137 +525,137 @@
     <canvas id="ledCanvas" width="1440" height="320"></canvas>
 
     <div id="ratioConfirmBar" class="ratio-confirm-bar">
-      <span id="ratioConfirmText">鈿狅笍 婧栧倷鏇存敼闆荤墝姣斾緥锛岀⒑瀹氳濂楃敤鏂版瘮渚嬪棊锛�</span>
+      <span id="ratioConfirmText">⚠️ 準備更改電牌比例，確定要套用新比例嗎？</span>
       <div class="row">
-        <button class="confirm-ok" onclick="confirmRatioChange()">鉁� 纰哄畾</button>
-        <button class="danger" onclick="cancelRatioChange()">鉁� 鍙栨秷</button>
+        <button class="confirm-ok" onclick="confirmRatioChange()">✔ 確定</button>
+        <button class="danger" onclick="cancelRatioChange()">✕ 取消</button>
       </div>
     </div>
 
     <div class="confirm-action-banner">
       <div style="font-size:0.81rem; color:#bae6fd;">
-        绶ㄨ集瀹屾垚寰屾寜<b>纰鸿獚杞夌墝</b>锛堣綁骞惧绉掕伈鏁堝氨闊垮咕澶氱锛夛紝鎴栦娇鐢ㄩ爞閮�<b>绺介浕婧愭帲</b>娓│闁嬫娲楃墝锛�
+        編輯完成後按<b>確認轉牌</b>（轉幾多秒聲效就響幾多秒），或使用頂部<b>總電源掣</b>測試開機洗牌：
       </div>
       <div class="row">
-        <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="padding:7px 14px; font-size:0.88rem;">鉁� 纰鸿獚濂楃敤涓﹁綁鐗�</button>
+        <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="padding:7px 14px; font-size:0.88rem;">✔ 確認套用並轉牌</button>
         <select id="videoDurationSelect" style="width:auto; padding:6px 8px; font-size:0.81rem; background:#0f172a; border-color:#a78bfa; color:#e9d5ff;">
-          <option value="3.5">閷勫奖 3.5 绉�</option>
-          <option value="5.5" selected>閷勫奖 5.5 绉� (鎺ㄨ枽)</option>
-          <option value="8.0">閷勫奖 8.0 绉� (鍔犻暦)</option>
-          <option value="12.0">閷勫奖 12 绉� (瓒呴暦灞曠ず)</option>
+          <option value="3.5">錄影 3.5 秒</option>
+          <option value="5.5" selected>錄影 5.5 秒 (推薦)</option>
+          <option value="8.0">錄影 8.0 秒 (加長)</option>
+          <option value="12.0">錄影 12 秒 (超長展示)</option>
         </select>
-        <button onclick="exportTransitionVideo()" id="btnRecordVideo" style="background:#7c3aed; border-color:#a78bfa; color:#fff;">馃幀 鍖嚭褰辩墖 (WebM)</button>
-        <button onclick="exportTransitionGIF()" style="background:#0284c7; border-color:#38bdf8; color:#fff;">馃帪锔� 鍖嚭 GIF</button>
+        <button onclick="exportTransitionVideo()" id="btnRecordVideo" style="background:#7c3aed; border-color:#a78bfa; color:#fff;">🎬 匯出影片 (WebM)</button>
+        <button onclick="exportTransitionGIF()" style="background:#0284c7; border-color:#38bdf8; color:#fff;">🎞️ 匯出 GIF</button>
       </div>
     </div>
 
     <div class="display-toolbar">
       <div class="row">
-        <span id="dimInfo">妯″紡: 妯欐簴闋墝 | 灏哄: 128 脳 32</span>
+        <span id="dimInfo">模式: 標準頭牌 | 尺寸: 128 × 32</span>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#4ade80; font-weight:700;">
-          <input type="checkbox" id="soundEnableChk" checked onchange="unlockAudioContext()"> 馃攰 杞夌墝姗熸鑱叉晥
+          <input type="checkbox" id="soundEnableChk" checked onchange="unlockAudioContext()"> 🔊 轉牌機械聲效
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#fbbf24; font-weight:700;">
-          <input type="checkbox" id="windshieldFrameChk" onchange="drawCurrentCanvasFrame()"> 馃獰 鎿嬮ⅷ鐜荤拑瀵︽櫙妗�
+          <input type="checkbox" id="windshieldFrameChk" onchange="drawCurrentCanvasFrame()"> 🪟 擋風玻璃實景框
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#38bdf8; font-weight:700;">
-          <input type="checkbox" id="boxShadowLightingChk" onchange="toggleBoxLightingEffect()"> 鉁� 鐕堢绔嬮珨鍏夊奖
+          <input type="checkbox" id="boxShadowLightingChk" onchange="toggleBoxLightingEffect()"> ✨ 燈箱立體光影
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#f59e0b; font-weight:700;">
-          <input type="checkbox" id="ledGlowEnhanceChk" onchange="drawCurrentCanvasFrame()"> 馃専 鐕堢彔寮峰厜鏆�
+          <input type="checkbox" id="ledGlowEnhanceChk" onchange="drawCurrentCanvasFrame()"> 🌟 燈珠強光暈
         </label>
         <span>|</span>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-          <input type="radio" name="canvasTool" id="toolViewRadio" value="view" checked onchange="updateCanvasCursor()"> 鐎忚
+          <input type="radio" name="canvasTool" id="toolViewRadio" value="view" checked onchange="updateCanvasCursor()"> 瀏覽
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#38bdf8; font-weight:600;">
-          <input type="radio" name="canvasTool" id="toolDragRadio" value="drag" onchange="updateCanvasCursor()"> 鉁� 鎷栨洺绉讳綅
+          <input type="radio" name="canvasTool" id="toolDragRadio" value="drag" onchange="updateCanvasCursor()"> ✋ 拖曳移位
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#fbbf24; font-weight:700;">
-          <input type="radio" name="canvasTool" id="toolSelectGlyphRadio" value="selectGlyph" onchange="updateCanvasCursor()"> 鈻� 閬稿彇瀛楀舰瑾跨瘈
+          <input type="radio" name="canvasTool" id="toolSelectGlyphRadio" value="selectGlyph" onchange="updateCanvasCursor()"> ▣ 選取字形調節
         </label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-          <input type="radio" name="canvasTool" id="toolPaintRadio" value="paint" onchange="updateCanvasCursor()"> 鉁忥笍 鐣瓎
+          <input type="radio" name="canvasTool" id="toolPaintRadio" value="paint" onchange="updateCanvasCursor()"> ✏️ 畫筆
         </label>
-        <button onclick="clearManualPaint()" class="fs-hide">娓呴櫎鎵嬬躬</button>
+        <button onclick="clearManualPaint()" class="fs-hide">清除手繪</button>
       </div>
       <div class="row">
-        <button class="primary" onclick="toggleFullscreen()">鉀� 鍏ㄨ灑骞曟┇灞� (ESC閫€鍑�)</button>
+        <button class="primary" onclick="toggleFullscreen()">⛶ 全螢幕橫屏 (ESC退出)</button>
       </div>
     </div>
   </div>
 
   <div class="controls-grid">
-    <!-- ==================== 鍗＄墖 1锛氳矾绶氥€佷笁琛屽収瀹广€佺铏熷韩 & 甯冪墝瑷畾 ==================== -->
+    <!-- ==================== 卡片 1：路線、三行內容、符號庫 & 布牌設定 ==================== -->
     <div class="card">
-      <div class="card-title">1. 璺窔銆佷笁琛屽収瀹广€佸反澹皥鐢ㄧ铏� & 甯冪墝绱扮瘈</div>
+      <div class="card-title">1. 路線、三行內容、巴士專用符號 & 布牌細節</div>
       <div class="row">
         <div class="col" style="max-width: 115px;">
-          <label>璺窔铏熺⒓</label>
+          <label>路線號碼</label>
           <input type="text" id="routeInput" value="110" oninput="handleRouteInput(this)">
         </div>
         <div class="col">
-          <label>鑷嫊澶氶爜杓挱 (鑸囪綁鐗岄€熷害鐛ㄧ珛)</label>
+          <label>自動多頁輪播 (與轉牌速度獨立)</label>
           <select id="pageMode" onchange="updatePageTimer()">
-            <option value="static" selected>闈滄厠椤ず (涓嶈嚜鍕曡綁闋�)</option>
-            <option value="flip">鑷嫊寰挵杞夐爜 (杓祦鎾斁鍚勯爜)</option>
+            <option value="static" selected>靜態顯示 (不自動轉頁)</option>
+            <option value="flip">自動循環轉頁 (輪流播放各頁)</option>
           </select>
         </div>
         <div class="col" style="max-width: 110px;">
-          <label>杞夐爜鍋滅暀 (绉�)</label>
+          <label>轉頁停留 (秒)</label>
           <input type="number" id="pageIntervalInput" value="2.5" min="0.4" max="60" step="0.1" oninput="updatePageTimer()">
         </div>
       </div>
 
       <div class="sub-panel" style="gap:4px;">
         <div class="row" style="justify-content:space-between;">
-          <label style="color:#38bdf8; font-weight:700;">鈿� 杞夌墝鍕曠暙閫熷害 (Flip-Dot 纾佺墖缈昏綁 / 甯冪墝鎹插嫊蹇參)</label>
-          <span style="font-size:0.8rem; font-weight:700; color:#fbbf24;" id="flipSpeedVal">1.0x (鐪熸楂橀€� ~0.45s)</span>
+          <label style="color:#38bdf8; font-weight:700;">⚡ 轉牌動畫速度 (Flip-Dot 磁片翻轉 / 布牌捲動快慢)</label>
+          <span style="font-size:0.8rem; font-weight:700; color:#fbbf24;" id="flipSpeedVal">1.0x (真機高速 ~0.45s)</span>
         </div>
         <input type="range" id="flipSpeedSlider" min="0.2" max="2.5" step="0.1" value="1.0" oninput="updateFlipSpeedLabel()">
       </div>
 
       <div id="hybridBlindNotice" class="notice-pill" style="display:none; background:rgba(234,179,8,0.18); border-color:#facc15; color:#fef08a;">
-        馃帹 <b>鍩庡反瀵岃豹濂ф灄姣斿厠锛�666锛夊竷鐗岋紜纾佺炕鏉挎贩鍚堟ā寮忥紙鍠爜閹栧畾锛夛細</b>闋傞儴鍦撹榛冪墝绱呭瓧妯欒獙锛屼笅鏂规繁鑶犲竷绾栫董绱嬶紜涓嫳闆欒獮妤烽粦甯冨瓧锛屽彸閭婄崹绔嬮媮妗嗙缈绘澘銆�
+        🎨 <b>城巴富豪奧林比克（666）布牌＋磁翻板混合模式（單頁鎖定）：</b>頂部圓角黃牌紅字標誌，下方深膠布纖維紋＋中英雙語楷黑布字，右邊獨立鋁框磁翻板。
       </div>
       <div id="hybridBlindCustomBar" class="sub-panel" style="display:none; border-color:#eab308; background:#1c1912;">
         <div class="row">
           <div class="col">
-            <label style="color:#fde047;">闋傞儴榛冪墝妯欒獙鏂囧瓧 (鐣欑┖闅辫棌)</label>
-            <input type="text" id="blindLogoInput" value="CITYBUS 鍩庡反" oninput="renderSign()">
+            <label style="color:#fde047;">頂部黃牌標誌文字 (留空隱藏)</label>
+            <input type="text" id="blindLogoInput" value="CITYBUS 城巴" oninput="renderSign()">
           </div>
           <div class="col" style="max-width:155px;">
-            <label style="color:#fde047;">甯冪墝甯冮潰搴曡壊</label>
+            <label style="color:#fde047;">布牌布面底色</label>
             <select id="blindThemeSelect" onchange="renderSign()">
-              <option value="ctb_charcoal" selected>鍩庡反666鐪熻粖娣辩偔榛戝竷</option>
-              <option value="ctb_green">鍩庡反鏃╂湡娣卞ⅷ缍犲竷</option>
-              <option value="express_red">鐗瑰揩娣辩磪甯�</option>
+              <option value="ctb_charcoal" selected>城巴666真車深炭黑布</option>
+              <option value="ctb_green">城巴早期深墨綠布</option>
+              <option value="express_red">特快深紅布</option>
             </select>
           </div>
         </div>
       </div>
 
       <div id="fullBlindNotice" class="notice-pill" style="display:none; background:rgba(234,88,12,0.25); border-color:#fdba74; color:#ffedd5;">
-        馃摐 <b>鐝惧棣欐腐宸村＋鍏ㄦ嵅鍕曞竷鐗岋紙鍠爜閹栧畾锛夛細</b>閭勫師鏂板反 VA23 / 鍩庡反 / 涔濆反 / 涓反鐪熷鑶犲竷绠辫ō瑷堬紝鏀彺閬庢捣绱呭簳鐧藉瓧锛忛€氬榛戝簳鐧藉瓧锛忔櫘閫氱窔鐧藉簳榛戝瓧鐛ㄧ珛铏熺⒓甯冩嵅锛�
+        📜 <b>現實香港巴士全捲動布牌（單頁鎖定）：</b>還原新巴 VA23 / 城巴 / 九巴 / 中巴真實膠布箱設計，支援過海紅底白字／通宵黑底白字／普通線白底黑字獨立號碼布捲！
       </div>
       <div id="fullBlindCustomBar" class="sub-panel" style="display:none; border-color:#fb923c; background:#27170c;">
         <div class="row">
           <div class="col">
-            <label style="color:#fed7aa;">鍙抽倞鏁稿瓧甯冩嵅鏍兼暩瑷畾</label>
+            <label style="color:#fed7aa;">右邊數字布捲格數設定</label>
             <select id="fullBlindDigitsSelect" onchange="renderSign()">
-              <option value="3" selected>3 浣嶆暩甯冩嵅 (濡� 38 鐣欑┖鍙虫牸 / 101 婊挎牸)</option>
-              <option value="4">4 浣嶆暩甯冩嵅 (濡� 38 鐣欑┖鍏╂牸 / 111P 婊挎牸)</option>
+              <option value="3" selected>3 位數布捲 (如 38 留空右格 / 101 滿格)</option>
+              <option value="4">4 位數布捲 (如 38 留空兩格 / 111P 滿格)</option>
             </select>
           </div>
           <div class="col">
-            <label style="color:#fed7aa;">鍏ㄥ竷鐗屽叕鍙搁ⅷ鏍艰垏甯冭壊</label>
+            <label style="color:#fed7aa;">全布牌公司風格與布色</label>
             <select id="fullBlindThemeSelect" onchange="renderSign()">
-              <option value="nwfb_dark" selected>鏂板反 VA23 (娉㈡氮妯欒獙锛嬬偔榛戝竷锛嬭嚜鍕曢亷娴风磪瀛�)</option>
-              <option value="kmb_classic">涔濆反缍撳吀 (榛戝簳鐧藉瓧鍦伴粸锛嬬崹绔嬬櫧搴曢粦瀛�/閬庢捣绱呭簳铏熺⒓甯�)</option>
-              <option value="ctb_full">鍩庡反鍏ㄥ竷鐗� (榛冨簳绱呭瓧妯欒獙锛嬪ⅷ缍�/鐐粦甯�)</option>
-              <option value="cmb_classic">涓反缍撳吀 (绱旂偔榛戝竷锛嬬櫧瀛楋紜鐧藉簳榛戝瓧铏熺⒓)</option>
-              <option value="red_express">鐗瑰揩绶� (绱呭簳鐧藉瓧甯冩嵅)</option>
+              <option value="nwfb_dark" selected>新巴 VA23 (波浪標誌＋炭黑布＋自動過海紅字)</option>
+              <option value="kmb_classic">九巴經典 (黑底白字地點＋獨立白底黑字/過海紅底號碼布)</option>
+              <option value="ctb_full">城巴全布牌 (黃底紅字標誌＋墨綠/炭黑布)</option>
+              <option value="cmb_classic">中巴經典 (純炭黑布＋白字＋白底黑字號碼)</option>
+              <option value="red_express">特快線 (紅底白字布捲)</option>
             </select>
           </div>
         </div>
@@ -665,262 +665,262 @@
 
       <div class="sub-panel">
         <div class="row" style="justify-content: space-between;">
-          <span style="font-size:0.85rem; font-weight:700; color:#fbbf24;" id="editingPageBadge">姝ｅ湪绶ㄨ集锛氱 1 闋�</span>
+          <span style="font-size:0.85rem; font-weight:700; color:#fbbf24;" id="editingPageBadge">正在編輯：第 1 頁</span>
           <div class="row">
-            <button onclick="addNewPage()" id="btnAddPage" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">鉃� 鏂板涓嬩竴闋�</button>
-            <button onclick="deleteCurrentPage()" class="danger" id="btnDeletePage" style="padding:3px 8px; font-size:0.78rem;">馃棏锔� 鍒櫎姝ら爜</button>
+            <button onclick="addNewPage()" id="btnAddPage" style="padding:3px 8px; font-size:0.78rem; background:#1e3a5f; border-color:#38bdf8;">➕ 新增下一頁</button>
+            <button onclick="deleteCurrentPage()" class="danger" id="btnDeletePage" style="padding:3px 8px; font-size:0.78rem;">🗑️ 刪除此頁</button>
           </div>
         </div>
 
         <div class="symbol-bar">
-          <span style="font-size:0.74rem; color:#7dd3fc; font-weight:700;">馃敚 鎻掑叆宸村＋灏堢敤榛為櫍绗﹁櫉锛�</span>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[WC]')" title="鐒￠殰绀欒吉妞呯铏�">鈾� 杓</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[AIR]')" title="姗熷牬椋涙绗﹁櫉">鉁堬笍 姗熷牬</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[FERRY]')" title="纰奸牠娓¤吉绗﹁櫉">鉀达笍 纰奸牠</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[MTR]')" title="娓惖妯欒獙">馃殗 娓惖</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[HSR]')" title="楂橀惖瑗夸節榫嶆瑾�">馃殑 楂橀惖</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[LOOP]')" title="寰挵绶氶洐绠拃">馃攧 寰挵绶�</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[NIGHT]')" title="閫氬绶氭湀浜�">馃寵 閫氬</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARR_L]')" title="鍩庡反绠拃">猬� 绠拃</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[LRT]')" title="閻佃矾/杓曢惖鍦撴">鈯� 閻佃矾</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARCH]')" title="涔濋惖 / 涔濆反妯欒獙">馃殕 涔濋惖(涔濆反)</button>
-          <button type="button" class="sym-btn" onclick="insertBusSymbol('[SOCCER]')" title="澶х悆鍫�/瓒崇悆">鈿� 鐞冨牬</button>
+          <span style="font-size:0.74rem; color:#7dd3fc; font-weight:700;">🔣 插入巴士專用點陣符號：</span>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[WC]')" title="無障礙輪椅符號">♿ 輪椅</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[AIR]')" title="機場飛機符號">✈️ 機場</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[FERRY]')" title="碼頭渡輪符號">⛴️ 碼頭</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[MTR]')" title="港鐵標誌">🚇 港鐵</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[HSR]')" title="高鐵西九龍標誌">🚄 高鐵</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[LOOP]')" title="循環線雙箭咀">🔄 循環線</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[NIGHT]')" title="通宵線月亮">🌙 通宵</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARR_L]')" title="城巴箭咀">⬅ 箭咀</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[LRT]')" title="鐵路/輕鐵圓標">⊖ 鐵路</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[ARCH]')" title="九鐵 / 九巴標誌">🚆 九鐵(九巴)</button>
+          <button type="button" class="sym-btn" onclick="insertBusSymbol('[SOCCER]')" title="大球場/足球">⚽ 球場</button>
         </div>
 
         <div class="row" style="background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
           <div class="col">
-            <label style="color:#38bdf8;font-weight:700;">鏈爜瀛楅珨锛堟瘡闋佺崹绔嬶級</label>
+            <label style="color:#38bdf8;font-weight:700;">本頁字體（每頁獨立）</label>
             <select id="pageFontVariantSelect" onchange="saveCurrentPageFontSettings()">
-              <option value="global">璺熼毃鍏ㄥ煙瀛楅珨</option>
-              <option value="kmb">涔濆反 Hanover</option>
-              <option value="ctb_bold">鍩庡反鑻辨枃绮楅珨</option>
-              <option value="ctb_thin">鍩庡反鑻辨枃骞奸珨</option>
+              <option value="global">跟隨全域字體</option>
+              <option value="kmb">九巴 Hanover</option>
+              <option value="ctb_bold">城巴英文粗體</option>
+              <option value="ctb_thin">城巴英文幼體</option>
             </select>
           </div>
           <div class="col">
-            <label style="color:#38bdf8;font-weight:700;">鏈爜璺窔铏熺⒓楂樺害锛圠ED 鏍硷級</label>
+            <label style="color:#38bdf8;font-weight:700;">本頁路線號碼高度（LED 格）</label>
             <select id="pageRouteNumSizeSelect" onchange="saveCurrentPageFontSettings()">
-              <option value="global">璺熼毃鑷嫊楂樺害</option>
-              <option value="10">10 鏍�</option><option value="12">12 鏍�</option><option value="14">14 鏍�</option>
-              <option value="16">16 鏍�</option><option value="18">18 鏍�</option><option value="20">20 鏍�</option>
-              <option value="22">22 鏍�</option><option value="24">24 鏍�</option><option value="26">26 鏍�</option><option value="28">28 鏍�</option>
+              <option value="global">跟隨自動高度</option>
+              <option value="10">10 格</option><option value="12">12 格</option><option value="14">14 格</option>
+              <option value="16">16 格</option><option value="18">18 格</option><option value="20">20 格</option>
+              <option value="22">22 格</option><option value="24">24 格</option><option value="26">26 格</option><option value="28">28 格</option>
             </select>
           </div>
           <div class="col">
-            <label style="color:#38bdf8;font-weight:700;">鏈爜璺窔铏熺⒓绮楀辜</label>
-            <input type="number" id="pageRouteNumWeightInput" min="100" max="900" step="50" placeholder="璺熼毃鍏ㄥ煙" oninput="saveCurrentPageFontSettings()">
+            <label style="color:#38bdf8;font-weight:700;">本頁路線號碼粗幼</label>
+            <input type="number" id="pageRouteNumWeightInput" min="100" max="900" step="50" placeholder="跟隨全域" oninput="saveCurrentPageFontSettings()">
           </div>
         </div>
 
         <div class="row" style="background:#10141c; padding:6px 8px; border-radius:5px; border:1px solid #2b3545;">
           <div class="col">
-            <label style="color:#38bdf8; font-weight:700;">鉁掞笍 鏈爜涓枃绮楀辜 (姣忛爜鐛ㄧ珛鍙)</label>
+            <label style="color:#38bdf8; font-weight:700;">✒️ 本頁中文粗幼 (每頁獨立可調)</label>
             <div class="row" style="gap:4px;">
               <select id="pageZhWeightSelect" style="flex:1;" onchange="onPageWeightSelectChange('zh')">
-                <option value="global" selected>璺熼毃鍏ㄥ煙瑷畾</option>
-                <option value="900">鐗圭矖楂� (900)</option>
-                <option value="700">妯欐簴绮楅珨 (700)</option>
-                <option value="500">涓瓑鍋忓辜 (500)</option>
-                <option value="300">骞奸珨锛�300 鎴栦互涓嬶級</option>
-                <option value="custom">鑷▊鏁稿€�...</option>
+                <option value="global" selected>跟隨全域設定</option>
+                <option value="900">特粗體 (900)</option>
+                <option value="700">標準粗體 (700)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體（300 或以下）</option>
+                <option value="custom">自訂數值...</option>
               </select>
-              <input type="number" id="pageZhWeightCustom" placeholder="鍏ㄥ煙" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('zh')">
+              <input type="number" id="pageZhWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('zh')">
             </div>
           </div>
           <div class="col">
-            <label style="color:#38bdf8; font-weight:700;">鉁掞笍 鏈爜鑻辨枃绮楀辜 (绗�2鍙婄3琛�)</label>
+            <label style="color:#38bdf8; font-weight:700;">✒️ 本頁英文粗幼 (第2及第3行)</label>
             <div class="row" style="gap:4px;">
               <select id="pageEnWeightSelect" style="flex:1;" onchange="onPageWeightSelectChange('en')">
-                <option value="global" selected>璺熼毃鍏ㄥ煙瑷畾</option>
-                <option value="900">鐗圭矖楂� (900)</option>
-                <option value="800">妯欐簴绮楅珨 (800)</option>
-                <option value="500">涓瓑鍋忓辜 (500)</option>
-                <option value="300">骞奸珨锛�300 鎴栦互涓嬶級</option>
-                <option value="custom">鑷▊鏁稿€�...</option>
+                <option value="global" selected>跟隨全域設定</option>
+                <option value="900">特粗體 (900)</option>
+                <option value="800">標準粗體 (800)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體（300 或以下）</option>
+                <option value="custom">自訂數值...</option>
               </select>
-              <input type="number" id="pageEnWeightCustom" placeholder="鍏ㄥ煙" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('en')">
+              <input type="number" id="pageEnWeightCustom" placeholder="全域" min="100" max="900" step="10" style="width:64px;" oninput="onPageWeightInputChange('en')">
             </div>
           </div>
         </div>
 
         <div class="row" style="background:#101820; padding:6px 8px; border-radius:5px; border:1px solid #31506a; gap:8px; align-items:center;">
           <div class="col" style="min-width:0;">
-            <label style="color:#7dd3fc;font-weight:700;">绗� 1 琛屼腑鏂囧瓧璺濓紙LED 鏍硷級</label>
+            <label style="color:#7dd3fc;font-weight:700;">第 1 行中文字距（LED 格）</label>
             <div style="display:flex;align-items:center;gap:6px;">
               <input type="range" id="pageLine1Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line1',this.value)">
               <input type="number" id="pageLine1SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line1',this.value)" onchange="updatePageSpacing('line1',this.value,true)">
             </div>
           </div>
           <div class="col" style="min-width:0;">
-            <label style="color:#7dd3fc;font-weight:700;">绗� 2 琛岃嫳鏂囧瓧璺濓紙LED 鏍硷級</label>
+            <label style="color:#7dd3fc;font-weight:700;">第 2 行英文字距（LED 格）</label>
             <div style="display:flex;align-items:center;gap:6px;">
               <input type="range" id="pageLine2Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line2',this.value)">
               <input type="number" id="pageLine2SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line2',this.value)" onchange="updatePageSpacing('line2',this.value,true)">
             </div>
           </div>
           <div class="col" style="min-width:0;">
-            <label style="color:#7dd3fc;font-weight:700;">绗� 3 琛岃嫳鏂囧瓧璺濓紙LED 鏍硷級</label>
+            <label style="color:#7dd3fc;font-weight:700;">第 3 行英文字距（LED 格）</label>
             <div style="display:flex;align-items:center;gap:6px;">
               <input type="range" id="pageLine3Spacing" min="0" max="100" value="1" style="flex:1;" oninput="updatePageSpacing('line3',this.value)">
               <input type="number" id="pageLine3SpacingNumber" min="0" max="100" step="1" value="1" style="width:68px;align-self:center;" oninput="updatePageSpacing('line3',this.value)" onchange="updatePageSpacing('line3',this.value,true)">
             </div>
           </div>
-          <small style="width:100%;color:#94a3b8;">瀛楄窛鑸囧瓧楂樺垎闁嬭ō瀹氾紱涓夎瀛楄窛鍚勮嚜鐛ㄧ珛淇濈暀銆傚瓧楂樹害鍙€愯鑷▊锛氫腑鏂囩1琛� 1鈥�100 鏍硷紝鑻辨枃绗�2銆�3琛� 1鈥�50 鏍笺€�</small>
+          <small style="width:100%;color:#94a3b8;">字距與字高分開設定；三行字距各自獨立保留。字高亦可逐行自訂：中文第1行 1–100 格，英文第2、3行 1–50 格。</small>
         </div>
 
         <div class="row" style="background:#111419; padding:5px 6px; border-radius:4px; border:1px dashed #334155;">
           <div class="col">
-            <label style="color:#38bdf8;">鏈爜铏熺⒓涓婃柟灏忔枃瀛� (杞夐爜鍙笉鍚岋紝鐣欑┖鍓囪櫉纰兼豢楂�)</label>
-            <input type="text" id="pageRouteTopInput" placeholder="渚嬪: EXPRESS / 鐗瑰揩 / 鐗瑰垾鐝" value="" oninput="saveCurrentPageFields()">
+            <label style="color:#38bdf8;">本頁號碼上方小文字 (轉頁可不同，留空則號碼滿高)</label>
+            <input type="text" id="pageRouteTopInput" placeholder="例如: EXPRESS / 特快 / 特別班次" value="" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
-            <label>灏忔枃瀛楀瓧楂�</label>
+            <label>小文字字高</label>
             <select id="pageRouteTopSizeSelect" onchange="saveCurrentPageFields()">
-              <option value="auto" selected>鑷嫊 (5脳7鍍忕礌)</option>
-              <option value="5">5 鏍�</option>
-              <option value="6">6 鏍�</option>
-              <option value="7">7 鏍� (妯欐簴5脳7)</option>
-              <option value="8">8 鏍� (5脳7缃腑)</option>
-              <option value="9">9 鏍� (5脳7缃腑)</option>
-              <option value="10">10 鏍�</option>
-              <option value="12">12 鏍�</option>
+              <option value="auto" selected>自動 (5×7像素)</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格 (標準5×7)</option>
+              <option value="8">8 格 (5×7置中)</option>
+              <option value="9">9 格 (5×7置中)</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
             </select>
-            <label style="display:flex;align-items:center;gap:6px;margin-top:6px;"><input type="checkbox" id="pageRouteTopInvertChk" onchange="saveCurrentPageFields()"> 铏熺⒓涓婃柟灏忓瓧鍙嶇櫧</label>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:6px;"><input type="checkbox" id="pageRouteTopInvertChk" onchange="saveCurrentPageFields()"> 號碼上方小字反白</label>
           </div>
         </div>
 
         <div class="row">
           <div class="col">
-            <label>鏈爜绗� 1 琛� (鐩殑鍦� / 閫旂稉涓枃锛涘瓧楂樼崹绔嬭ō瀹�)</label>
-            <input type="text" id="pageLine1Input" value="绛茬畷鐏�" onfocus="lastFocusedLineInput='pageLine1Input'" oninput="saveCurrentPageFields()">
+            <label>本頁第 1 行 (目的地 / 途經中文；字高獨立設定)</label>
+            <input type="text" id="pageLine1Input" value="筲箕灣" onfocus="lastFocusedLineInput='pageLine1Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
-            <label>绗� 1 琛屽瓧楂�</label>
+            <label>第 1 行字高</label>
             <select id="pageZhSizeSelect" onchange="document.getElementById('pageLine1HeightNumber').value=''; saveCurrentPageFields()">
-              <option value="global" selected>璺熼毃鍏ㄥ煙</option>
-              <option value="10">10 鏍�</option>
-              <option value="12">12 鏍�</option>
-              <option value="14">14 鏍�</option>
-              <option value="15">15 鏍�</option>
-              <option value="16">16 鏍�</option>
-              <option value="18">18 鏍�</option>
-              <option value="20">20 鏍�</option>
-              <option value="22">22 鏍�</option>
-              <option value="24">24 鏍�</option>
-              <option value="28">28 鏍�</option>
-              <option value="32">32 鏍�</option>
-              <option value="40">40 鏍�</option>
-              <option value="50">50 鏍�</option>
-              <option value="64">64 鏍�</option>
-              <option value="80">80 鏍�</option>
-              <option value="100">100 鏍�</option>
-              <option value="custom">鑷▊澶у皬</option>
+              <option value="global" selected>跟隨全域</option>
+              <option value="10">10 格</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="15">15 格</option>
+              <option value="16">16 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="22">22 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
-            <input type="number" id="pageLine1HeightNumber" min="1" max="100" step="1" placeholder="1鈥�100 鏍�" title="閫愯鑷▊瀛楅珮锛圠ED鏍硷級" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line1',this.value)" onchange="updatePageLineHeight('line1',this.value,true)">
+            <input type="number" id="pageLine1HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line1',this.value)" onchange="updatePageLineHeight('line1',this.value,true)">
           </div>
         </div>
 
         <div class="row">
           <div class="col">
             <div class="row" style="justify-content:space-between;">
-              <label>鏈爜绗� 2 琛� (鑻辨枃涓昏锛涘瓧楂樼崹绔嬭ō瀹�)</label>
-              <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">馃敔 鍏ㄨ綁澶фシ</button>
+              <label>本頁第 2 行 (英文主行；字高獨立設定)</label>
+              <button type="button" onclick="convertCurrentEnglishToUpper()" style="padding:1px 6px; font-size:0.72rem; background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">🔠 全轉大楷</button>
             </div>
             <input type="text" id="pageLine2Input" value="SHAU KEI WAN" onfocus="lastFocusedLineInput='pageLine2Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
-            <label>绗� 2 琛屽瓧楂�</label>
+            <label>第 2 行字高</label>
             <select id="pageEnSizeSelect" onchange="document.getElementById('pageLine2HeightNumber').value=''; saveCurrentPageFields()">
-              <option value="global" selected>璺熼毃鍏ㄥ煙</option>
-              <option value="5">5 鏍�</option>
-              <option value="6">6 鏍�</option>
-              <option value="7">7 鏍� (妯欐簴5脳7)</option>
-              <option value="8">8 鏍� (5脳7鍍忕礌)</option>
-              <option value="9">9 鏍� (5脳7鍍忕礌)</option>
-              <option value="10">10 鏍� (5脳7鍍忕礌)</option>
-              <option value="12">12 鏍�</option>
-              <option value="14">14 鏍�</option>
-              <option value="16">16 鏍�</option>
-              <option value="18">18 鏍�</option>
-              <option value="20">20 鏍�</option>
-              <option value="24">24 鏍�</option>
-              <option value="28">28 鏍�</option>
-              <option value="32">32 鏍�</option>
-              <option value="40">40 鏍�</option>
-              <option value="50">50 鏍�</option>
-              <option value="22">22 鏍�</option>
-              <option value="64">64 鏍�</option>
-              <option value="80">80 鏍�</option>
-              <option value="100">100 鏍�</option>
-              <option value="custom">鑷▊澶у皬</option>
+              <option value="global" selected>跟隨全域</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格 (標準5×7)</option>
+              <option value="8">8 格 (5×7像素)</option>
+              <option value="9">9 格 (5×7像素)</option>
+              <option value="10">10 格 (5×7像素)</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="16">16 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="22">22 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
-            <input type="number" id="pageLine2HeightNumber" min="1" max="100" step="1" placeholder="1鈥�100 鏍�" title="閫愯鑷▊瀛楅珮锛圠ED鏍硷級" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line2',this.value)" onchange="updatePageLineHeight('line2',this.value,true)">
+            <input type="number" id="pageLine2HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line2',this.value)" onchange="updatePageLineHeight('line2',this.value,true)">
           </div>
         </div>
 
         <div class="row" style="background:#11151d; padding:5px 6px; border-radius:4px; border:1px dashed #2e3b4e;">
           <div class="col">
-            <label style="color:#7dd3fc;">鏈爜绗� 3 琛� (鑻辨枃鍓 2锛涘瓧楂樼崹绔嬭ō瀹氾紝绌虹櫧鍓囦笉椤ず)</label>
-            <input type="text" id="pageLine3Input" placeholder="渚嬪: VIA CROSS HARBOUR TUNNEL / (EXPRESS)" value="" onfocus="lastFocusedLineInput='pageLine3Input'" oninput="saveCurrentPageFields()">
+            <label style="color:#7dd3fc;">本頁第 3 行 (英文副行 2；字高獨立設定，空白則不顯示)</label>
+            <input type="text" id="pageLine3Input" placeholder="例如: VIA CROSS HARBOUR TUNNEL / (EXPRESS)" value="" onfocus="lastFocusedLineInput='pageLine3Input'" oninput="saveCurrentPageFields()">
           </div>
           <div class="col" style="max-width: 115px;">
-            <label>绗� 3 琛屽瓧楂�</label>
+            <label>第 3 行字高</label>
             <select id="pageEn2SizeSelect" onchange="document.getElementById('pageLine3HeightNumber').value=''; saveCurrentPageFields()">
-              <option value="auto" selected>鑷嫊 (5脳7鍍忕礌)</option>
-              <option value="5">5 鏍�</option>
-              <option value="6">6 鏍�</option>
-              <option value="7">7 鏍� (妯欐簴5脳7)</option>
-              <option value="8">8 鏍� (5脳7鍍忕礌)</option>
-              <option value="9">9 鏍� (5脳7鍍忕礌)</option>
-              <option value="10">10 鏍� (5脳7鍍忕礌)</option>
-              <option value="12">12 鏍�</option>
-              <option value="14">14 鏍�</option>
-              <option value="18">18 鏍�</option>
-              <option value="20">20 鏍�</option>
-              <option value="24">24 鏍�</option>
-              <option value="28">28 鏍�</option>
-              <option value="32">32 鏍�</option>
-              <option value="40">40 鏍�</option>
-              <option value="50">50 鏍�</option>
-              <option value="22">22 鏍�</option>
-              <option value="64">64 鏍�</option>
-              <option value="80">80 鏍�</option>
-              <option value="100">100 鏍�</option>
-              <option value="custom">鑷▊澶у皬</option>
+              <option value="auto" selected>自動 (5×7像素)</option>
+              <option value="5">5 格</option>
+              <option value="6">6 格</option>
+              <option value="7">7 格 (標準5×7)</option>
+              <option value="8">8 格 (5×7像素)</option>
+              <option value="9">9 格 (5×7像素)</option>
+              <option value="10">10 格 (5×7像素)</option>
+              <option value="12">12 格</option>
+              <option value="14">14 格</option>
+              <option value="18">18 格</option>
+              <option value="20">20 格</option>
+              <option value="24">24 格</option>
+              <option value="28">28 格</option>
+              <option value="32">32 格</option>
+              <option value="40">40 格</option>
+              <option value="50">50 格</option>
+              <option value="22">22 格</option>
+              <option value="64">64 格</option>
+              <option value="80">80 格</option>
+              <option value="100">100 格</option>
+              <option value="custom">自訂大小</option>
             </select>
-            <input type="number" id="pageLine3HeightNumber" min="1" max="100" step="1" placeholder="1鈥�100 鏍�" title="閫愯鑷▊瀛楅珮锛圠ED鏍硷級" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line3',this.value)" onchange="updatePageLineHeight('line3',this.value,true)">
+            <input type="number" id="pageLine3HeightNumber" min="1" max="100" step="1" placeholder="1–100 格" title="逐行自訂字高（LED格）" style="width:100%;margin-top:4px;" oninput="updatePageLineHeight('line3',this.value)" onchange="updatePageLineHeight('line3',this.value,true)">
           </div>
         </div>
 
         <div class="row" style="justify-content:flex-end;">
-          <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="width:100%; padding:7px;">鉁� 纰鸿獚姝ら爜鍏у涓﹁Ц鐧艰綁鐗岄亷鍫�</button>
+          <button class="confirm-ok" onclick="confirmAndTriggerTransition()" style="width:100%; padding:7px;">✔ 確認此頁內容並觸發轉牌過場</button>
         </div>
 
         <div class="sub-panel" style="background:#111419; border:1px solid #282e38; padding:6px 8px; gap:6px;">
           <div class="row" style="justify-content:space-between;">
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fbbf24; font-weight:700;">
               <input type="checkbox" id="marqueeEnableChk" onchange="updateMarqueeTimer()">
-              馃摐 鍩庡反 Hanover 璧伴Μ鐕� (鐩殑鍦版鍏ц鍒囨痪鍕曪紝涓嶉伄铏熺⒓)
+              📜 城巴 Hanover 走馬燈 (目的地框內裁切滾動，不遮號碼)
             </label>
             <div class="row" style="gap:4px;">
-              <span style="font-size:0.75rem; color:var(--text-muted);">閫熷害:</span>
+              <span style="font-size:0.75rem; color:var(--text-muted);">速度:</span>
               <input type="range" id="marqueeSpeedSlider" min="1" max="10" value="4" style="width:75px;" oninput="updateMarqueeTimer()">
             </div>
           </div>
           <div class="row" style="gap:6px;">
             <div class="col">
-              <label>璧伴Μ鐕堟ā寮� (鍩庡反瀵﹁粖閭忚集)</label>
+              <label>走馬燈模式 (城巴實車邏輯)</label>
               <select id="marqueeBehaviorSelect" onchange="marqueeStep=0; renderSign();">
-                <option value="always" selected>鎸佺簩鍚戝乏寰挵婊惧嫊 (鍩庡反闀峰伌鐗�/鍫辩珯棰ㄦ牸)</option>
-                <option value="overflow">鍍呯暥鏂囧瓧瓒呭嚭妗嗛棅鍏堟痪鍕� (鐭瓧瀹氭牸锛岄暦瀛楁痪鍕�)</option>
+                <option value="always" selected>持續向左循環滾動 (城巴長側牌/報站風格)</option>
+                <option value="overflow">僅當文字超出框闊先滾動 (短字定格，長字滾動)</option>
               </select>
             </div>
             <div class="col">
-              <label>婊惧嫊琛屾暩閬告搰</label>
+              <label>滾動行數選擇</label>
               <select id="marqueeLinesSelect" onchange="marqueeStep=0; renderSign();">
-                <option value="all" selected>涓嫳鏂囨墍鏈夎鍚屾涓€榻婃痪鍕� (鎺ㄨ枽)</option>
-                <option value="line1">鍍呯 1 琛� (涓枃) 婊惧嫊锛岃嫳鏂囧畾鏍�</option>
-                <option value="enOnly">鍍呯 2/3 琛� (闀疯嫳鏂�) 婊惧嫊锛屼腑鏂囧畾鏍�</option>
+                <option value="all" selected>中英文所有行同步一齊滾動 (推薦)</option>
+                <option value="line1">僅第 1 行 (中文) 滾動，英文定格</option>
+                <option value="enOnly">僅第 2/3 行 (長英文) 滾動，中文定格</option>
               </select>
             </div>
           </div>
@@ -929,31 +929,31 @@
         <div style="border-top:1px dashed #333a48; padding-top:6px; display:flex; flex-direction:column; gap:6px;">
           <div class="row" style="justify-content: space-between;">
             <label class="button" style="background:#263238; padding:5px 9px; border-radius:4px; border:1px solid #455a64; cursor:pointer; color:#e4e7ec; font-weight:600; font-size:0.78rem;">
-              馃柤锔� 鏈爜灏庡叆 PNG / 鍦栫墖 (鏀彺閫忔槑搴�)
+              🖼️ 本頁導入 PNG / 圖片 (支援透明底)
               <input type="file" id="pageImageInput" accept="image/png,image/*" style="display:none;" onchange="handlePageImageUpload(event)">
             </label>
-            <button onclick="clearPageImage()" id="btnClearPageImg" style="display:none; padding:4px 8px; font-size:0.78rem;" class="danger">绉婚櫎鏈爜鍦栫墖</button>
+            <button onclick="clearPageImage()" id="btnClearPageImg" style="display:none; padding:4px 8px; font-size:0.78rem;" class="danger">移除本頁圖片</button>
           </div>
           <div id="pageImageControls" style="display:none; flex-direction:column; gap:6px; background:#111118; padding:6px; border-radius:4px;">
             <div class="row">
               <div class="col">
-                <label>鍦栫墖楂樺害: <b id="imgHVal">20</b> 鏍�</label>
+                <label>圖片高度: <b id="imgHVal">20</b> 格</label>
                 <input type="range" id="imgHeightSlider" min="4" max="128" value="20" oninput="updatePageImageParams()">
               </div>
               <div class="col">
-                <label>榛戠櫧鑷ㄧ晫鍊�: <b id="imgThreshVal">180</b></label>
+                <label>黑白臨界值: <b id="imgThreshVal">180</b></label>
                 <input type="range" id="imgThreshSlider" min="10" max="245" value="180" oninput="updatePageImageParams()">
               </div>
             </div>
             <div class="row">
               <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="checkbox" id="imgInvertChk" onchange="updatePageImageParams()"> 鍙嶈綁榛戠櫧
+                <input type="checkbox" id="imgInvertChk" onchange="updatePageImageParams()"> 反轉黑白
               </label>
               <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="checkbox" id="imgHideTextChk" onchange="updatePageImageParams()"> 鍙’绀哄湒鐗� (闅辫棌鏂囧瓧)
+                <input type="checkbox" id="imgHideTextChk" onchange="updatePageImageParams()"> 只顯示圖片 (隱藏文字)
               </label>
               <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="checkbox" id="imgScrollChk" checked onchange="updatePageImageParams()"> 澶у湒姗悜鎹插嫊 (瓒呭嚭鐗岄潰鏅傚惊鐠�)
+                <input type="checkbox" id="imgScrollChk" checked onchange="updatePageImageParams()"> 大圖橫向捲動 (超出牌面時循環)
               </label>
             </div>
           </div>
@@ -961,17 +961,17 @@
       </div>
 
       <div id="shortSignNotice" class="notice-pill" style="display:none;">
-鈿狅笍 鐩墠鐐鸿純绱版瘮渚嬶紡鐭伌鐗屾ā寮忥細璺窔铏熺⒓鏈冩寜闆荤墝姣斾緥椤ず锛涗笁琛屽収瀹逛粛鍙几鍏ワ紝椤ず鏅傛渻鎸夐珮搴﹁嚜鍕曠府鎺掋€�
+⚠️ 目前為較細比例／短側牌模式：路線號碼會按電牌比例顯示；三行內容仍可輸入，顯示時會按高度自動縮排。
       </div>
 
       <div class="row" style="background:#16191e; padding:8px; border-radius:6px; border:1px solid #2c313a;">
         <div class="col">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
             <input type="checkbox" id="shrinkSuffixChk" onchange="renderSign()" disabled>
-            璺窔绶ㄨ櫉鑻辨枃瀛楁瘝淇濇寔鍏ㄩ珮锛堣垏鏁稿瓧鍚屽爆绶ㄨ櫉锛�
+            路線編號英文字母保持全高（與數字同屬編號）
           </label>
           <div class="row" style="margin-top:4px;">
-            <span style="font-size:0.78rem; color:var(--text-muted);">绶ㄨ櫉鑻辨枃瀛楁瘝楂樺害: <b id="suffixHeightVal">100%</b></span>
+            <span style="font-size:0.78rem; color:var(--text-muted);">編號英文字母高度: <b id="suffixHeightVal">100%</b></span>
             <input type="range" id="suffixHeightSlider" min="100" max="100" value="100" disabled style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText='100%'; renderSign();">
           </div>
         </div>
@@ -979,190 +979,190 @@
 
       <div class="row">
         <div class="col">
-          <label>璺窔铏熺⒓澹撶府瑕忓墖</label>
+          <label>路線號碼壓縮規則</label>
           <select id="routeCompressRule" onchange="clearFontCache(); renderSign();">
-            <option value="off">鍘熼棅搴︼紙涓嶆敹绐勶級</option>
-            <option value="always">鎵€鏈夎矾绶氳櫉纰兼敹绐�</option>
-            <option value="len2">2浣嶆垨浠ヤ笂澹撶府 (濡� 1A / 42 / 101)</option>
-            <option value="len3">3浣嶆垨浠ヤ笂澹撶府 (濡� 101 / 681 / 968)</option>
-            <option value="len4" selected>4浣嶆垨浠ヤ笂鏀剁獎 (鍩庡反 970X / 962X / 111P)</option>
+            <option value="off">原闊度（不收窄）</option>
+            <option value="always">所有路線號碼收窄</option>
+            <option value="len2">2位或以上壓縮 (如 1A / 42 / 101)</option>
+            <option value="len3">3位或以上壓縮 (如 101 / 681 / 968)</option>
+            <option value="len4" selected>4位或以上收窄 (城巴 970X / 962X / 111P)</option>
           </select>
         </div>
         <div class="col">
-          <label>璺窔瀛楀舰闂婂害鏀剁獎锛�<span id="routeWidthVal">85%</span></label>
+          <label>路線字形闊度收窄：<span id="routeWidthVal">85%</span></label>
           <div style="display:flex;align-items:center;gap:10px;">
             <input type="range" id="routeWidthSlider" min="50" max="130" value="85" oninput="document.getElementById('routeWidthVal').innerText=this.value+'%'; document.getElementById('routeSpacingNumber').value=this.value; clearFontCache(); renderSign();" style="flex:1;">
-            <input type="number" id="routeSpacingNumber" min="50" max="130" step="1" value="85" aria-label="璺窔瀛楀舰闂婂害鐧惧垎姣�" oninput="setRouteSpacingNumber(this.value, false)" onchange="setRouteSpacingNumber(this.value, true)" onblur="setRouteSpacingNumber(this.value, true)" style="width:76px;padding:7px;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
+            <input type="number" id="routeSpacingNumber" min="50" max="130" step="1" value="85" aria-label="路線字形闊度百分比" oninput="setRouteSpacingNumber(this.value, false)" onchange="setRouteSpacingNumber(this.value, true)" onblur="setRouteSpacingNumber(this.value, true)" style="width:76px;padding:7px;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
           </div>
-          <small style="color:#94a3b8;">100% = 鍘熸湰闂婂害锛�85% = 杓曞井鏀剁獎锛�50% = 鏄庨’鏀剁獎銆傚彧瑾挎暣瀛楀舰宸﹀彸闂婂害锛屽瓧鑸囧瓧涔嬮枔淇濈暀鍘熸湁绌轰綅銆�</small>
+          <small style="color:#94a3b8;">100% = 原本闊度；85% = 輕微收窄；50% = 明顯收窄。只調整字形左右闊度，字與字之間保留原有空位。</small>
         </div>
       </div>
       <div class="card" style="margin-top:10px;background:#111820;border:1px solid #475569;">
-        <div style="font-weight:700;color:#fbbf24;margin-bottom:8px;">Hanover 瀛楀舰姣斾緥寰</div>
+        <div style="font-weight:700;color:#fbbf24;margin-bottom:8px;">Hanover 字形比例微調</div>
         <div class="row">
           <div class="col">
-            <label>璺窔绶ㄨ櫉楂樺害鎷変几锛堜緥濡� 2A銆丒11锛夛細<b id="hanoverRouteNumberHeightVal">100%</b></label>
+            <label>路線編號高度拉伸（例如 2A、E11）：<b id="hanoverRouteNumberHeightVal">100%</b></label>
             <input type="range" id="hanoverRouteNumberHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('routeNumberHeight',this.value)">
           </div>
           <div class="col">
-            <label>璺窔铏熺⒓鍏ц嫳鏂囧瓧姣嶉珮搴︼細<b id="hanoverRouteLetterHeightVal">100%</b></label>
+            <label>路線號碼內英文字母高度：<b id="hanoverRouteLetterHeightVal">100%</b></label>
             <input type="range" id="hanoverRouteLetterHeight" min="50" max="100" value="100" oninput="updateHanoverGlyphControls('routeLetterHeight',this.value)">
           </div>
           <div class="col">
-            <label>鏅€氭暩瀛楅珮搴︽媺浼革細<b id="hanoverNumberHeightVal">100%</b></label>
+            <label>普通數字高度拉伸：<b id="hanoverNumberHeightVal">100%</b></label>
             <input type="range" id="hanoverNumberHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('numberHeight',this.value)">
           </div>
           <div class="col">
-            <label>鍏ㄩ儴鑻辨枃瀛楁瘝楂樺害鎷変几锛�<b id="hanoverEnglishHeightVal">100%</b></label>
+            <label>全部英文字母高度拉伸：<b id="hanoverEnglishHeightVal">100%</b></label>
             <input type="range" id="hanoverEnglishHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('englishHeight',this.value)">
           </div>
           <div class="col">
-            <label>鍏ㄩ儴涓枃瀛楅珮搴︽媺浼革細<b id="hanoverChineseHeightVal">100%</b></label>
+            <label>全部中文字高度拉伸：<b id="hanoverChineseHeightVal">100%</b></label>
             <input type="range" id="hanoverChineseHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('chineseHeight',this.value)">
           </div>
         </div>
         <div class="row" style="margin-top:8px;">
           <div class="col">
-            <label>鍏ㄩ儴瀛楀舰闂婂害锛忓绺紙鍖呮嫭涔濆反鏁稿瓧锛夛細<b id="hanoverGlobalWidthVal">100%</b></label>
+            <label>全部字形闊度／壓縮（包括九巴數字）：<b id="hanoverGlobalWidthVal">100%</b></label>
             <input type="range" id="hanoverGlobalWidth" min="50" max="150" value="100" oninput="updateHanoverGlyphControls('globalWidth',this.value)">
           </div>
           <div class="col">
           </div>
         </div>
         <div style="border-top:1px solid #334155;margin:10px 0;padding-top:10px;">
-          <label>鍠崹瑾挎暣涓€鍊嬪瓧锛堣几鍏ヤ竴鍊嬩腑鏂囧瓧銆佽嫳鏂囧瓧姣嶆垨鏁稿瓧锛�</label>
-          <input id="hanoverGlyphTarget" type="text" maxlength="2" list="hanoverGlyphQuickList" placeholder="鍙洿鎺ラ粸閬搁’绀哄睆瀛楀舰锛屾垨杓稿叆 7銆丄銆佺仯" oninput="updateHanoverGlyphControls('target',this.value)" style="width:100%;padding:8px;margin:5px 0;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
+          <label>單獨調整一個字（輸入一個中文字、英文字母或數字）</label>
+          <input id="hanoverGlyphTarget" type="text" maxlength="2" list="hanoverGlyphQuickList" placeholder="可直接點選顯示屏字形，或輸入 7、A、灣" oninput="updateHanoverGlyphControls('target',this.value)" style="width:100%;padding:8px;margin:5px 0;background:#0b1220;color:#fff;border:1px solid #64748b;border-radius:6px;">
           <datalist id="hanoverGlyphQuickList">
             <option value="0"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="6"><option value="7"><option value="8"><option value="9">
             <option value="A"><option value="B"><option value="C"><option value="D"><option value="E"><option value="F"><option value="G"><option value="H"><option value="I"><option value="J"><option value="K"><option value="L"><option value="M"><option value="N"><option value="O"><option value="P"><option value="Q"><option value="R"><option value="S"><option value="T"><option value="U"><option value="V"><option value="W"><option value="X"><option value="Y"><option value="Z">
           </datalist>
-          <div id="hanoverGlyphPickStatus" style="font-size:.76rem;color:#7dd3fc;margin:3px 0 7px;">閬稿彇銆岄伕鍙栧瓧褰㈣绡€銆嶆ā寮忥紝鍐嶇洿鎺ラ粸鎿婇’绀哄睆涓婅瑾挎暣鐨勫瓧銆�</div>
+          <div id="hanoverGlyphPickStatus" style="font-size:.76rem;color:#7dd3fc;margin:3px 0 7px;">選取「選取字形調節」模式，再直接點擊顯示屏上要調整的字。</div>
           <div class="row">
             <div class="col">
-              <label>鎵€閬稿瓧褰㈤珮搴︼細<b id="hanoverSingleHeightVal">100%</b></label>
+              <label>所選字形高度：<b id="hanoverSingleHeightVal">100%</b></label>
               <input type="range" id="hanoverSingleHeight" min="50" max="180" value="100" oninput="updateHanoverGlyphControls('singleHeight',this.value)">
             </div>
             <div class="col">
-              <label>鎵€閬稿瓧褰㈤棅搴︼細<b id="hanoverSingleWidthVal">100%</b></label>
+              <label>所選字形闊度：<b id="hanoverSingleWidthVal">100%</b></label>
               <input type="range" id="hanoverSingleWidth" min="50" max="150" value="100" oninput="updateHanoverGlyphControls('singleWidth',this.value)">
             </div>
           </div>
-          <button type="button" class="secondary" onclick="resetHanoverSingleGlyph()" style="margin-top:6px;">閲嶈ō鎵€閬稿瓧褰�</button>
+          <button type="button" class="secondary" onclick="resetHanoverSingleGlyph()" style="margin-top:6px;">重設所選字形</button>
         </div>
-        <div style="font-size:0.78rem;color:#94a3b8;">鍩庡反鍙婁節宸村瓧褰㈤棅搴﹀彲瑾匡紱涔濆反璺窔鏁稿瓧浜︽敮鎻村叏鍩熷強鍠瓧鏀剁獎锛忓姞闂娿€傚柈瀛楄ō瀹氱崹绔嬩繚鐣欍€傝ō瀹氭渻璺熼毃鏈鍎插瓨鍙� JSON 鍖嚭銆�</div>
+        <div style="font-size:0.78rem;color:#94a3b8;">城巴及九巴字形闊度可調；九巴路線數字亦支援全域及單字收窄／加闊。單字設定獨立保留。設定會跟隨本機儲存及 JSON 匯出。</div>
       </div>
     </div>
 
-    <!-- ==================== 鍗＄墖 2锛氱Щ浣嶃€佸瓧楂旂矖骞� & 鎶€琛撴瘮渚� ==================== -->
+    <!-- ==================== 卡片 2：移位、字體粗幼 & 技術比例 ==================== -->
     <div class="card">
-      <div class="card-title">2. 鏂囧瓧/鍦栫墖鑷敱绉讳綅 & 鑷▊瀛楅珨鍖叆 (.TTF / .OTF)</div>
+      <div class="card-title">2. 文字/圖片自由移位 & 自訂字體匯入 (.TTF / .OTF)</div>
       <div class="move-box">
         <div class="row">
           <div class="col">
-            <label>閬告搰瑕佺Щ鍕曞槄闋呯洰 (鎴栫敤涓婃柟銆屾嫋鏇崇Щ浣嶆ā寮忋€嶇洿鎺ユ媺)</label>
+            <label>選擇要移動嘅項目 (或用上方「拖曳移位模式」直接拉)</label>
             <select id="moveTargetSelect" onchange="syncMoveInputs()">
-              <option value="route">璺窔铏熺⒓ (渚嬪 110 / 970X / 967X)</option>
-              <option value="routeTop">铏熺⒓涓婃柟灏忔枃瀛�</option>
-              <option value="line1" selected>鏈爜绗� 1 琛� (涓枃涓昏)</option>
-              <option value="line2">鏈爜绗� 2 琛� (鑻辨枃涓昏)</option>
-              <option value="line3">鏈爜绗� 3 琛� (鑻辨枃鍓 2)</option>
-              <option value="image">鏈爜灏庡叆鍦栫墖</option>
+              <option value="route">路線號碼 (例如 110 / 970X / 967X)</option>
+              <option value="routeTop">號碼上方小文字</option>
+              <option value="line1" selected>本頁第 1 行 (中文主行)</option>
+              <option value="line2">本頁第 2 行 (英文主行)</option>
+              <option value="line3">本頁第 3 行 (英文副行 2)</option>
+              <option value="image">本頁導入圖片</option>
             </select>
           </div>
-          <button onclick="resetAllOffsets()">鍏ㄩ儴浣嶇疆姝搁浂</button>
+          <button onclick="resetAllOffsets()">全部位置歸零</button>
         </div>
 
         <div class="row" style="justify-content: space-between; align-items: center;">
           <div class="dpad">
             <div></div>
-            <button onclick="nudgeOffset(0, -1)" title="鍚戜笂绉� 1 鏍�">鈻�</button>
+            <button onclick="nudgeOffset(0, -1)" title="向上移 1 格">▲</button>
             <div></div>
-            <button onclick="nudgeOffset(-1, 0)" title="鍚戝乏绉� 1 鏍�">鈼€</button>
-            <button onclick="resetCurrentOffset()" title="閲嶈ō姝ら爡浣嶇疆" style="font-size:0.75rem;">姝搁浂</button>
-            <button onclick="nudgeOffset(1, 0)" title="鍚戝彸绉� 1 鏍�">鈻�</button>
+            <button onclick="nudgeOffset(-1, 0)" title="向左移 1 格">◀</button>
+            <button onclick="resetCurrentOffset()" title="重設此項位置" style="font-size:0.75rem;">歸零</button>
+            <button onclick="nudgeOffset(1, 0)" title="向右移 1 格">▶</button>
             <div></div>
-            <button onclick="nudgeOffset(0, 1)" title="鍚戜笅绉� 1 鏍�">鈻�</button>
+            <button onclick="nudgeOffset(0, 1)" title="向下移 1 格">▼</button>
             <div></div>
           </div>
 
           <div class="col" style="gap: 6px;">
             <div class="row">
-              <label style="width: 72px;">姘村钩 (X 鏍�):</label>
+              <label style="width: 72px;">水平 (X 格):</label>
               <input type="number" id="offsetXInput" value="0" min="-250" max="250" onchange="updateOffsetFromInput()">
             </div>
             <div class="row">
-              <label style="width: 72px;">鍨傜洿 (Y 鏍�):</label>
+              <label style="width: 72px;">垂直 (Y 格):</label>
               <input type="number" id="offsetYInput" value="0" min="-80" max="80" onchange="updateOffsetFromInput()">
             </div>
           </div>
         </div>
         <div id="offsetSummary" style="font-size: 0.75rem; color: var(--text-muted);">
-          鐩墠鍋忕Щ 鈥� 铏熺⒓:(0,0) | 绗�1琛�:(0,0) | 绗�2琛�:(0,0) | 绗�3琛�:(0,0)
+          目前偏移 — 號碼:(0,0) | 第1行:(0,0) | 第2行:(0,0) | 第3行:(0,0)
         </div>
       </div>
 
       <div class="sub-panel" style="border-color:#38bdf8; background:#111924;">
         <div class="row" style="justify-content:space-between;">
-          <span style="font-size:0.8rem; color:#7dd3fc; font-weight:700;">馃敜 鍖叆澶栭儴鑷▊瀛楅珨 (.TTF / .OTF / .WOFF)</span>
+          <span style="font-size:0.8rem; color:#7dd3fc; font-weight:700;">🔤 匯入外部自訂字體 (.TTF / .OTF / .WOFF)</span>
           <label class="button" style="background:#0284c7; border-color:#38bdf8; color:#fff; padding:4px 9px; border-radius:4px; cursor:pointer; font-size:0.78rem; font-weight:700;">
-            馃搧 閬告搰瀛楅珨妾�
+            📁 選擇字體檔
             <input type="file" id="customFontFileInput" accept=".ttf,.otf,.woff,.woff2" style="display:none;" onchange="handleCustomFontUpload(event)">
           </label>
         </div>
         <div id="customFontStatus" style="font-size:0.75rem; color:#94a3b8;">
-          灏氭湭杓夊叆澶栭儴瀛楅珨锛堣級鍏ュ緦鍙鐢ㄨ嚦涓枃鎴栬嫳鏂囷級銆�
+          尚未載入外部字體（載入後可套用至中文或英文）。
         </div>
         <div id="customFontApplyRow" style="display:none; gap:8px; align-items:center; flex-wrap:wrap;">
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#e0f2fe;">
-            <input type="checkbox" id="useCustomFontZhChk" checked onchange="clearFontCache(); renderSign();"> 濂楃敤鑷充腑鏂囧瓧楂�
+            <input type="checkbox" id="useCustomFontZhChk" checked onchange="clearFontCache(); renderSign();"> 套用至中文字體
           </label>
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer; color:#e0f2fe;">
-            <input type="checkbox" id="useCustomFontEnChk" checked onchange="clearFontCache(); renderSign();"> 濂楃敤鑷宠嫳鏂囧瓧楂�
+            <input type="checkbox" id="useCustomFontEnChk" checked onchange="clearFontCache(); renderSign();"> 套用至英文字體
           </label>
-          <button onclick="unloadCustomFont()" class="danger" style="padding:2px 7px; font-size:0.74rem; margin-left:auto;">绉婚櫎瀛楅珨</button>
+          <button onclick="unloadCustomFont()" class="danger" style="padding:2px 7px; font-size:0.74rem; margin-left:auto;">移除字體</button>
         </div>
       </div>
 
-      <div class="card-title" style="margin-top:2px;">椤ず鎶€琛撱€佹瘮渚� (闇€纰哄畾/鍙栨秷) & 鍏ㄦā寮忚嚜閬搁鑹�</div>
+      <div class="card-title" style="margin-top:2px;">顯示技術、比例 (需確定/取消) & 全模式自選顏色</div>
       <div class="row">
         <div class="col">
-          <label>闆荤墝榛為櫍姣斾緥 (鏇存敼寰岄渶鎸夈€岀⒑瀹氥€�)</label>
+          <label>電牌點陣比例 (更改後需按「確定」)</label>
           <select id="sizePreset" onchange="onSizePresetSelectChange()">
-            <optgroup label="妯欐簴闋墝 / 闀峰伌鐗� / 纾佺炕鏉� / Gorba / 甯冪墝">
-              <option value="128x32" selected>128 脳 32 (闋愯ō妯欐簴闋墝 4:1)</option>
-              <option value="128x24">128 脳 24 (鍌崇当闋墝 16:3)</option>
-              <option value="144x24">144 脳 24 (鍔犻暦闋墝 6:1)</option>
-              <option value="160x24">160 脳 24 (瓒呴暦闋墝 20:3)</option>
-              <option value="96x16">96 脳 16 (闀峰伌鐗� / 缍撳吀纾佺炕鍋寸墝 6:1)</option>
-              <option value="112x16">112 脳 16 (鍔犻暦鍋寸墝 7:1)</option>
+            <optgroup label="標準頭牌 / 長側牌 / 磁翻板 / Gorba / 布牌">
+              <option value="128x32" selected>128 × 32 (預設標準頭牌 4:1)</option>
+              <option value="128x24">128 × 24 (傳統頭牌 16:3)</option>
+              <option value="144x24">144 × 24 (加長頭牌 6:1)</option>
+              <option value="160x24">160 × 24 (超長頭牌 20:3)</option>
+              <option value="96x16">96 × 16 (長側牌 / 經典磁翻側牌 6:1)</option>
+              <option value="112x16">112 × 16 (加長側牌 7:1)</option>
             </optgroup>
-            <optgroup label="杓冪窗姣斾緥锛氱煭鍋寸墝 / 灏剧墝锛堟敮鎻翠笁琛屽収瀹癸級">
-              <option value="48x16">48 脳 16 (鐭伌鐗� / 灏剧墝 3:1)</option>
-              <option value="40x16">40 脳 16 (瓒呯煭灏剧墝 2.5:1)</option>
-              <option value="32x16">32 脳 16 (鏂瑰瀷璺窔鐗� 2:1)</option>
-              <option value="64x16">64 脳 16 (杩蜂綘鍋寸墝/灏剧墝 4:1)</option>
+            <optgroup label="較細比例：短側牌 / 尾牌（支援三行內容）">
+              <option value="48x16">48 × 16 (短側牌 / 尾牌 3:1)</option>
+              <option value="40x16">40 × 16 (超短尾牌 2.5:1)</option>
+              <option value="32x16">32 × 16 (方型路線牌 2:1)</option>
+              <option value="64x16">64 × 16 (迷你側牌/尾牌 4:1)</option>
             </optgroup>
-            <optgroup label="楂樻竻楂樺瘑搴﹁鏍� (HD 楂樻竻鐗� / Gorba 绱伴粸)">
-              <option value="128x32">128 脳 32 (涓瘑搴﹂牠鐗� 4:1)</option>
-              <option value="192x32">192 脳 32 (楂樻竻闋墝 6:1)</option>
-              <option value="224x32">224 脳 32 (鍔犻暦楂樻竻闋墝 7:1)</option>
-              <option value="256x48">256 脳 48 (瓒呴珮娓呭ぇ鐗� 16:3)</option>
-              <option value="288x48">288 脳 48 (鍔犻暦瓒呴珮娓呭ぇ鐗� 6:1)</option>
+            <optgroup label="高清高密度規格 (HD 高清牌 / Gorba 細點)">
+              <option value="128x32">128 × 32 (中密度頭牌 4:1)</option>
+              <option value="192x32">192 × 32 (高清頭牌 6:1)</option>
+              <option value="224x32">224 × 32 (加長高清頭牌 7:1)</option>
+              <option value="256x48">256 × 48 (超高清大牌 16:3)</option>
+              <option value="288x48">288 × 48 (加長超高清大牌 6:1)</option>
             </optgroup>
-            <option value="custom" id="customPresetOpt">鑷▊姣斾緥 (Custom)</option>
+            <option value="custom" id="customPresetOpt">自訂比例 (Custom)</option>
           </select>
         </div>
         <div class="col">
-          <label>椤ず鎶€琛� / 鐕堢彔椤炲瀷</label>
+          <label>顯示技術 / 燈珠類型</label>
           <select id="ledColor" onchange="onDisplayTechChange()">
-            <option value="amber" selected>LED 缍撳吀姗欓粌鑹� (Hanover)</option>
-            <option value="white">LED 鏂版绱旂櫧鑹�</option>
-            <option value="green">LED 寰╁彜缍犺壊</option>
-            <option value="flipdot">馃煛 Flip-Dot 纾佺炕鏉� (Hanover 7080/7090)</option>
-            <option value="gorba">馃摕 涔濆反 Gorba LCD 娑叉櫠鐗� (4鎷兼澘锛嬬洿闀峰儚绱狅紜鏄庨珨)</option>
-            <option value="gorbaled">馃煚 Gorba 姗欒壊 LED 绱伴粸闄� (鏂扮窗鏄庨珨)</option>
-            <option value="hybridblind">馃帹 鍩庡反 666 寮忓竷鐗� + 纾佺炕鏉挎贩鍚堢墝 (鍠爜)</option>
-            <option value="fullblind">馃摐 鐝惧棣欐腐宸村＋鍏ㄦ嵅鍕曞竷鐗� (鏂板反/涔濆反/鍩庡反)</option>
+            <option value="amber" selected>LED 經典橙黃色 (Hanover)</option>
+            <option value="white">LED 新款純白色</option>
+            <option value="green">LED 復古綠色</option>
+            <option value="flipdot">🟡 Flip-Dot 磁翻板 (Hanover 7080/7090)</option>
+            <option value="gorba">📟 九巴 Gorba LCD 液晶牌 (4拼板＋直長像素＋明體)</option>
+            <option value="gorbaled">🟠 Gorba 橙色 LED 細點陣 (新細明體)</option>
+            <option value="hybridblind">🎨 城巴 666 式布牌 + 磁翻板混合牌 (單頁)</option>
+            <option value="fullblind">📜 現實香港巴士全捲動布牌 (新巴/九巴/城巴)</option>
           </select>
         </div>
       </div>
@@ -1170,45 +1170,45 @@
       <div class="sub-panel" style="gap:6px;">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fbbf24; font-weight:700;">
           <input type="checkbox" id="customColorEnableChk" onchange="onCustomColorToggle()">
-          馃帹 鑷伕椤忚壊 (閬╃敤鏂� LED銆丗lip-Dot 纾佺炕鏉裤€丟orba 浠讳綍鐗岀ó)
+          🎨 自選顏色 (適用於 LED、Flip-Dot 磁翻板、Gorba 任何牌種)
         </label>
         <div id="customColorControls" style="display:none; gap:10px; flex-wrap:wrap; align-items:center;">
           <div class="row" style="gap:6px;">
             <input type="color" id="customFgColor" value="#c8f014" onchange="onCustomColorChange('fg')">
             <input type="text" id="customFgHex" value="#c8f014" maxlength="7" placeholder="#xxxxxx" style="width:82px; font-family:'Courier New',monospace; font-weight:700; text-transform:lowercase;" oninput="onCustomHexInput('fg')" onchange="normalizeHexField('fg')">
-            <label style="margin:0;">浜粸 / 纾佺墖 / 瀛楅珨鑹�</label>
+            <label style="margin:0;">亮點 / 磁片 / 字體色</label>
           </div>
           <div class="row" style="gap:6px;">
             <input type="color" id="customBgColor" value="#0c2a0d" onchange="onCustomColorChange('bg')">
             <input type="text" id="customBgHex" value="#0c2a0d" maxlength="7" placeholder="#xxxxxx" style="width:82px; font-family:'Courier New',monospace; font-weight:700; text-transform:lowercase;" oninput="onCustomHexInput('bg')" onchange="normalizeHexField('bg')">
-            <label style="margin:0;">搴曟澘 / 鏆楅粸鑹�</label>
+            <label style="margin:0;">底板 / 暗點色</label>
           </div>
         </div>
       </div>
 
       <div class="row" style="background:#15181e; padding:6px 8px; border-radius:6px; border:1px solid #2d333f;">
-        <span style="font-size:0.78rem; color:#38bdf8; font-weight:700;">馃搻 鑷▊闆荤墝姣斾緥锛�</span>
+        <span style="font-size:0.78rem; color:#38bdf8; font-weight:700;">📐 自訂電牌比例：</span>
         <div class="row" style="gap:4px; flex:1;">
-          <input type="number" id="customWInput" value="144" min="16" max="512" style="width:68px;" title="鑷▊瀵害(鏍�)">
-          <span style="color:var(--text-muted); font-weight:700;">脳</span>
-          <input type="number" id="customHInput" value="32" min="8" max="128" style="width:62px;" title="鑷▊楂樺害(鏍�)">
-          <button type="button" onclick="requestCustomRatio()" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd; padding:5px 10px;">濂楃敤姣斾緥</button>
+          <input type="number" id="customWInput" value="144" min="16" max="512" style="width:68px;" title="自訂寬度(格)">
+          <span style="color:var(--text-muted); font-weight:700;">×</span>
+          <input type="number" id="customHInput" value="32" min="8" max="128" style="width:62px;" title="自訂高度(格)">
+          <button type="button" onclick="requestCustomRatio()" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd; padding:5px 10px;">套用比例</button>
         </div>
       </div>
 
       <div class="row" style="background:#101a18; padding:6px 8px; border-radius:6px; border:1px solid #2c6654; align-items:center;">
-        <label for="globalLedDotShape" style="color:#86efac;font-weight:700;">鍏ㄩ浕鐗� LED 鍍忕礌褰㈢媭</label>
+        <label for="globalLedDotShape" style="color:#86efac;font-weight:700;">全電牌 LED 像素形狀</label>
         <select id="globalLedDotShape" onchange="setGlobalLedDotShape(this.value)" style="min-width:130px;">
-          <option value="auto">璺熼毃鍘熸湰鐗岀ó瑷畾</option>
-          <option value="square">鍏ㄩ儴鏂瑰舰</option>
-          <option value="round">鍏ㄩ儴鍦撳舰</option>
+          <option value="auto">跟隨原本牌種設定</option>
+          <option value="square">全部方形</option>
+          <option value="round">全部圓形</option>
         </select>
       </div>
 
       <div class="row" style="background:#16191e; padding:6px 8px; border-radius:6px; border:1px solid #2c313a;">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
           <input type="checkbox" id="invertDisplayChk" onchange="renderSign()">
-          馃寳 鍙嶇櫧椤ず (浜簳鏆楀瓧锛屾ā鎿壒蹇�/鐗瑰垾绶氬弽鐧介浕鐗�)
+          🌗 反白顯示 (亮底暗字，模擬特快/特別線反白電牌)
         </label>
       </div>
 
@@ -1216,9 +1216,9 @@
         <div class="row" style="justify-content: space-between;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#d9f99d; font-weight:700;">
             <input type="checkbox" id="flipDotNightLightChk" checked onchange="flipStaticCanvas=null; renderSign();">
-            馃挕 闁嬪暉鐗岀绱扮噲 (闋傞儴鍏夌 / LED 鐓ф槑)
+            💡 開啟牌箱細燈 (頂部光管 / LED 照明)
           </label>
-          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">馃攧 娲楃墝涓﹂噸鎾亷鍫�</button>
+          <button onclick="replayFlipDotAnimation()" style="padding:3px 8px; font-size:0.75rem; background:#263618; border-color:#4d7c0f; color:#d9f99d;">🔄 洗牌並重播過場</button>
         </div>
       </div>
 
@@ -1226,93 +1226,93 @@
         <div class="col" style="gap:6px;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#c8f014; font-weight:700;">
             <input type="checkbox" id="gorbaBacklightChk" checked onchange="renderSign()">
-            馃挕 闁嬪暉 Gorba 閫忓皠鑳屽厜 (娣卞ⅷ缍犵幓鐠冿紜鐩撮暦娑叉櫠鏍硷紜鏂扮窗鏄庨珨)
+            💡 開啟 Gorba 透射背光 (深墨綠玻璃＋直長液晶格＋新細明體)
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#a3e635; font-size:0.76rem;">
             <input type="checkbox" id="gorbaGridLinesChk" checked onchange="renderSign()">
-            馃獰 椤ず Gorba 4 濉婄崹绔嬫ā濉婃嫾鎺ュ垎闅旂斧 (閲嶇従鐪熸3姊濆辜娣辩稜鍨傜洿閭婃)
+            🪟 顯示 Gorba 4 塊獨立模塊拼接分隔縫 (重現真機3條幼深綠垂直邊框)
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#fde047; font-size:0.76rem;">
             <input type="checkbox" id="gorbaSunAgedChk" onchange="renderSign()">
-            鈽€锔� 妯℃摤闀锋湡鏃ユ洭鑰佸寲娑叉櫠搴曡壊 (搴曟澘寰亸鏆栭粌瑜愶紝閭勫師涔濆反鑸婅粖瀵︽硜)
+            ☀️ 模擬長期日曬老化液晶底色 (底板微偏暖黃褐，還原九巴舊車實況)
           </label>
         </div>
       </div>
 
       <div class="row">
         <div class="col">
-          <label>楂樻竻鍍忕礌鍊嶅 (淇濇寔姣斾緥涓嶈畩)</label>
+          <label>高清像素倍增 (保持比例不變)</label>
           <select id="hdMultiplier" onchange="applyCurrentSizeDirectly()">
-            <option value="1">1x 鍘熺敓榛為櫍 (妯欐簴椤嗙矑)</option>
-            <option value="1.5" selected>1.5x 楂樻竻鍔犲瘑 (绱扮噲鐝犻珮瀵嗗害)</option>
-            <option value="2">2x 瓒呴珮娓呭姞瀵� (闆欏€嶈В鏋愬害)</option>
+            <option value="1">1x 原生點陣 (標準顆粒)</option>
+            <option value="1.5" selected>1.5x 高清加密 (細燈珠高密度)</option>
+            <option value="2">2x 超高清加密 (雙倍解析度)</option>
           </select>
         </div>
         <div class="col" style="max-width: 130px;">
-          <label>铏熺⒓浣嶇疆</label>
+          <label>號碼位置</label>
           <select id="sideRoutePos" onchange="renderSign()">
-            <option value="left">宸﹂倞 (鍋寸墝)</option>
-            <option value="right" selected>鍙抽倞 (闋墝)</option>
-            <option value="center">缃腑 (绱旇矾绶氱墝)</option>
+            <option value="left">左邊 (側牌)</option>
+            <option value="right" selected>右邊 (頭牌)</option>
+            <option value="center">置中 (純路線牌)</option>
           </select>
         </div>
       </div>
 
       <div class="row">
         <div class="col">
-          <label>闋愯ō涓枃瀛楅珮 (鍏ㄥ煙)</label>
+          <label>預設中文字高 (全域)</label>
           <select id="zhSizeSelect" onchange="clearFontCache(); renderSign();">
-            <option value="auto" selected>鑷嫊閰嶅悎鐗岄珮 (鎺ㄨ枽)</option>
-            <option value="14">14 鏍�</option>
-            <option value="16">16 鏍�</option>
-            <option value="18">18 鏍�</option>
-            <option value="20">20 鏍�</option>
-            <option value="24">24 鏍� (楂樻竻澶у瓧)</option>
-            <option value="28">28 鏍� (瓒呴珮娓呭ぇ瀛�)</option>
-            <option value="32">32 鏍� (瓒呴珮娓呯壒澶у瓧)</option>
-            <option value="40">40 鏍� (48楂樼墝鍠婊挎牸)</option>
+            <option value="auto" selected>自動配合牌高 (推薦)</option>
+            <option value="14">14 格</option>
+            <option value="16">16 格</option>
+            <option value="18">18 格</option>
+            <option value="20">20 格</option>
+            <option value="24">24 格 (高清大字)</option>
+            <option value="28">28 格 (超高清大字)</option>
+            <option value="32">32 格 (超高清特大字)</option>
+            <option value="40">40 格 (48高牌單行滿格)</option>
           </select>
         </div>
         <div class="col">
-          <label>闋愯ō鑻辨枃瀛楅珮 (10鏍间互涓嬬敤5脳7鍍忕礌瀛楀韩)</label>
+          <label>預設英文字高 (10格以下用5×7像素字庫)</label>
           <select id="enSizeSelect" onchange="clearFontCache(); renderSign();">
-            <option value="auto" selected>鑷嫊閰嶅悎鐗岄珮 (鎺ㄨ枽)</option>
-            <option value="7">7 鏍奸珮 (妯欐簴 5脳7)</option>
-            <option value="8">8 鏍奸珮 (5脳7 鍍忕礌)</option>
-            <option value="10">10 鏍奸珮 (5脳7 鍍忕礌)</option>
-            <option value="12">12 鏍奸珮 (楂樻竻澶ц嫳鏂�)</option>
-            <option value="14">14 鏍奸珮 (瓒呴珮娓呰嫳鏂�)</option>
-            <option value="16">16 鏍奸珮 (48楂樼墝鐗瑰ぇ鑻辨枃)</option>
+            <option value="auto" selected>自動配合牌高 (推薦)</option>
+            <option value="7">7 格高 (標準 5×7)</option>
+            <option value="8">8 格高 (5×7 像素)</option>
+            <option value="10">10 格高 (5×7 像素)</option>
+            <option value="12">12 格高 (高清大英文)</option>
+            <option value="14">14 格高 (超高清英文)</option>
+            <option value="16">16 格高 (48高牌特大英文)</option>
           </select>
         </div>
       </div>
 
       <div class="sub-panel" style="gap:6px;">
-        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">鉁掞笍 鍏ㄥ煙闋愯ō瀛楅珨绮楀辜 (鏀彺 Hanover 鍩庡反/涔濆反涓嫳鏁哥矖骞艰绡€)锛�</div>
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">✒️ 全域預設字體粗幼 (支援 Hanover 城巴/九巴中英數粗幼調節)：</div>
         <div class="row">
           <div class="col">
-            <label>鍏ㄥ煙涓枃瀛楅珨绮楀辜</label>
+            <label>全域中文字體粗幼</label>
             <div class="row" style="gap:4px;">
               <select id="zhWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('zh')">
-                <option value="900">鐗圭矖楂� (900)</option>
-                <option value="800" selected>妯欐簴绮楅珨 (800)</option>
-                <option value="700">涓矖楂� (700)</option>
-                <option value="500">涓瓑鍋忓辜 (500)</option>
-                <option value="300">骞奸珨锛�300 鎴栦互涓嬶級</option>
-                <option value="custom">鑷▊鏁稿€�...</option>
+                <option value="900">特粗體 (900)</option>
+                <option value="800" selected>標準粗體 (800)</option>
+                <option value="700">中粗體 (700)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體（300 或以下）</option>
+                <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="zhWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('zh')">
             </div>
           </div>
           <div class="col">
-            <label>鍏ㄥ煙鑻辨枃瀛楅珨绮楀辜</label>
+            <label>全域英文字體粗幼</label>
             <div class="row" style="gap:4px;">
               <select id="enWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('en')">
-                <option value="900">鐗圭矖楂� (900)</option>
-                <option value="800" selected>妯欐簴绮楅珨 (800)</option>
-                <option value="500">涓瓑鍋忓辜 (500)</option>
-                <option value="300">骞奸珨锛�300 鎴栦互涓嬶級</option>
-                <option value="custom">鑷▊鏁稿€�...</option>
+                <option value="900">特粗體 (900)</option>
+                <option value="800" selected>標準粗體 (800)</option>
+                <option value="500">中等偏幼 (500)</option>
+                <option value="300">幼體（300 或以下）</option>
+                <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="enWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('en')">
             </div>
@@ -1320,15 +1320,15 @@
         </div>
         <div class="row">
           <div class="col">
-            <label>鏁稿瓧瀛楅珨绮楀辜 (Hanover 璺窔铏熺⒓鏀彺瑾跨矖骞�)</label>
+            <label>數字字體粗幼 (Hanover 路線號碼支援調粗幼)</label>
             <div class="row" style="gap:4px;">
               <select id="numWeightSelect" style="flex:1;" onchange="syncWeightCustomInput('num')">
-                <option value="900">鐗圭矖楂� (900 鈥� 鍔犵矖榛為櫍)</option>
-                <option value="800" selected>妯欐簴绮楅珨 (800 鈥� 鍘熺増3鏍肩瓎鍔�)</option>
-                <option value="600">涓瓑鍋忓辜 (600 鈥� 2鏍肩瓎鍔�)</option>
-                <option value="400">妯欐簴绱伴珨 (400 鈥� 2鏍肩瓎鍔�)</option>
-                <option value="200">妤靛辜楂� (200 鈥� 1鏍煎辜绶�)</option>
-                <option value="custom">鑷▊鏁稿€�...</option>
+                <option value="900">特粗體 (900 — 加粗點陣)</option>
+                <option value="800" selected>標準粗體 (800 — 原版3格筆劃)</option>
+                <option value="600">中等偏幼 (600 — 2格筆劃)</option>
+                <option value="400">標準細體 (400 — 2格筆劃)</option>
+                <option value="200">極幼體 (200 — 1格幼線)</option>
+                <option value="custom">自訂數值...</option>
               </select>
               <input type="number" id="numWeightCustom" value="800" min="100" max="900" step="10" style="width:66px;" oninput="onWeightCustomInput('num')">
             </div>
@@ -1338,44 +1338,44 @@
 
       <div class="row">
         <div class="col">
-          <label>鑻辨枃/鏁稿瓧瀵害姣斾緥 (澶у瓧鏈夋晥): <span id="enWidthVal">68%</span></label>
+          <label>英文/數字寬度比例 (大字有效): <span id="enWidthVal">68%</span></label>
           <input type="range" id="enWidthSlider" min="50" max="90" value="68" oninput="document.getElementById('enWidthVal').innerText=this.value+'%'; clearFontCache(); renderSign();">
         </div>
         <div class="col">
-          <label>鑷ㄧ晫鍊� (绮楀辜): <span id="threshVal">120</span></label>
+          <label>臨界值 (粗幼): <span id="threshVal">120</span></label>
           <input type="range" id="thresholdSlider" min="40" max="220" value="120" oninput="document.getElementById('threshVal').innerText=this.value; clearFontCache(); renderSign();">
         </div>
       </div>
 
       <div class="row">
         <div class="col">
-          <label>绯荤当闋愯ō涓枃瀛楅珨 (閫ｅ嫊涓�/鑻�/璺窔鏁稿瓧棰ㄦ牸)</label>
+          <label>系統預設中文字體 (連動中/英/路線數字風格)</label>
           <select id="fontFamilySelect" onchange="clearFontCache(); renderSign();">
-            <option value="HANOVER_CTB" selected>Hanover 鍩庡反瀛楅珨 (CH16绮楅粦涓枃 + 楂樿韩Super X鏁稿瓧 + 娓呮櫚绐勮韩鑻辨枃)</option>
-            <option value="HANOVER_KMB">Hanover 涔濆反瀛楅珨 (鏄庨珨瑗窔涓枃 + 鍦撳姬绶婃箠鏁稿瓧 + 绐勯珨鑻辨枃)</option>
-            <option value="REAL_KMB">鐝惧涔濆反瀛楅珨 (瀹嬮珨澶х⒓涓枃 + KMB 11脳26 璺窔鏁稿瓧 + 绐勮韩澶фシ鑻辨枃瀛楅珨)</option>
-            <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>绯荤当榛戦珨 (铇嬫柟 / 寰粺姝ｉ粦)</option>
-            <option value='"Heiti TC", "SimHei", sans-serif'>绮楅粦楂� (Heiti / SimHei)</option>
-            <option value='"DFKai-SB", "BiauKai", "KaiTi", "Noto Serif CJK TC", serif'>娓紡甯冪墝绮楁シ楂� / 妯欐シ楂�</option>
-            <option value='"MingLiU", "PMingLiU", "Noto Serif TC", serif'>鏄庨珨 / 鏂扮窗鏄庨珨 (Gorba 瀵︽闋愯ō)</option>
+            <option value="HANOVER_CTB" selected>Hanover 城巴字體 (CH16粗黑中文 + 高身Super X數字 + 清晰窄身英文)</option>
+            <option value="HANOVER_KMB">Hanover 九巴字體 (明體襯線中文 + 圓弧緊湊數字 + 窄體英文)</option>
+            <option value="REAL_KMB">現實九巴字體 (宋體大碼中文 + KMB 11×26 路線數字 + 窄身大楷英文字體)</option>
+            <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>系統黑體 (蘋方 / 微軟正黑)</option>
+            <option value='"Heiti TC", "SimHei", sans-serif'>粗黑體 (Heiti / SimHei)</option>
+            <option value='"DFKai-SB", "BiauKai", "KaiTi", "Noto Serif CJK TC", serif'>港式布牌粗楷體 / 標楷體</option>
+            <option value='"MingLiU", "PMingLiU", "Noto Serif TC", serif'>明體 / 新細明體 (Gorba 實機預設)</option>
           </select>
         </div>
         <div class="col" style="max-width: 95px;">
-          <label>瀛楁ā鍏у井瑾�(Y)</label>
+          <label>字模內微調(Y)</label>
           <input type="number" id="yOffsetInput" value="1" min="-5" max="5" onchange="clearFontCache(); renderSign();">
         </div>
       </div>
       <div class="row">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" id="preferCustomFont" checked onchange="clearFontCache(); renderSign();">
-          鍎厛浣跨敤鑷▊/鍏у缓娓紡榛為櫍瀛楀韩 (鍚煄宸�/涔濆反璺窔澶у瓧鍙� 5脳7 绱拌嫳鏂囧儚绱犲瓧搴�)
+          優先使用自訂/內建港式點陣字庫 (含城巴/九巴路線大字及 5×7 細英文像素字庫)
         </label>
       </div>
     </div>
 
-    <!-- ==================== 鍗＄墖 3锛氱湡姗� Hanover EG3/DG3 鎺у埗鍣� & 鐎忚鍣ㄦ案涔呰矾绶氳鎲堕珨 ==================== -->
+    <!-- ==================== 卡片 3：真機 Hanover EG3/DG3 控制器 & 瀏覽器永久路線記憶體 ==================== -->
     <div class="card">
-      <div class="card-title">3. 鐪熷 Hanover EG3 / DG3 椐曢瀹ゆ帶鍒舵 & 鎴戠殑璺窔绨胯鎲堕珨</div>
+      <div class="card-title">3. 真實 Hanover EG3 / DG3 駕駛室控制機 & 我的路線簿記憶體</div>
       <div class="eg3-hardware-chassis">
         <div class="eg3-screw-row">
           <div class="eg3-screw"></div>
@@ -1394,10 +1394,10 @@
             </div>
             <div class="eg3-lcd-main">
               <span id="ctrlCode">CODE: 110_</span>
-              <span id="ctrlDirBadge" style="font-size:0.75rem; background:rgba(0,0,0,0.14); padding:1px 5px; border-radius:2px;">鏂瑰悜: 闋愯ō</span>
+              <span id="ctrlDirBadge" style="font-size:0.75rem; background:rgba(0,0,0,0.14); padding:1px 5px; border-radius:2px;">方向: 預設</span>
             </div>
             <div class="eg3-lcd-sub">
-              <span id="ctrlStatus">DEST: 绛茬畷鐏�</span>
+              <span id="ctrlStatus">DEST: 筲箕灣</span>
               <span id="ctrlPresetTag">READY</span>
             </div>
           </div>
@@ -1407,13 +1407,13 @@
           <span class="led-ind"><span class="led-bulb pwr" id="ledPwrBulb"></span>PWR 24V</span>
           <span class="led-ind"><span class="led-bulb tx" id="ledTxBulb"></span>RS485 TX</span>
           <span class="led-ind"><span class="led-bulb err" id="ledErrBulb"></span>GPS/IBIS</span>
-          <button type="button" onclick="toggleControllerBacklight()" style="padding:1px 6px; font-size:0.68rem; background:#262d38; border-color:#475569; color:#cbd5e1;">鍒囨彌LCD鑳屽厜鑹�</button>
+          <button type="button" onclick="toggleControllerBacklight()" style="padding:1px 6px; font-size:0.68rem; background:#262d38; border-color:#475569; color:#cbd5e1;">切換LCD背光色</button>
         </div>
 
         <div id="helenDbPanel" style="display:none; background:#14281d; border:1px solid #22c55e; border-radius:6px; padding:6px; flex-direction:column; gap:5px;">
           <div class="row" style="justify-content:space-between;">
-            <span style="font-size:0.75rem; color:#86efac; font-weight:700;" id="helenDbTitle">馃搨 Helen 3.3 鑸婄増璺窔搴凡杓夊叆</span>
-            <button onclick="unloadHelenDatabase()" class="danger" style="padding:2px 6px; font-size:0.7rem;">鍗歌級 .bin</button>
+            <span style="font-size:0.75rem; color:#86efac; font-weight:700;" id="helenDbTitle">📂 Helen 3.3 舊版路線庫已載入</span>
+            <button onclick="unloadHelenDatabase()" class="danger" style="padding:2px 6px; font-size:0.7rem;">卸載 .bin</button>
           </div>
           <select id="helenRouteSelect" onchange="selectHelenDbRoute(this.value)" style="font-size:0.8rem; background:#0d1a13; border-color:#15803d; color:#dcfce7;"></select>
         </div>
@@ -1429,34 +1429,34 @@
             <button class="eg3-key" onclick="pressKey('7')"><span class="k-main">7</span><span class="k-sub">STU</span></button>
             <button class="eg3-key" onclick="pressKey('8')"><span class="k-main">8</span><span class="k-sub">VWX</span></button>
             <button class="eg3-key" onclick="pressKey('9')"><span class="k-main">9</span><span class="k-sub">YZ-</span></button>
-            <button class="eg3-key" onclick="pressKey('BACK')" style="color:#fbbf24;"><span class="k-main">鈱�</span><span class="k-sub">DEL</span></button>
+            <button class="eg3-key" onclick="pressKey('BACK')" style="color:#fbbf24;"><span class="k-main">⌫</span><span class="k-sub">DEL</span></button>
             <button class="eg3-key" onclick="pressKey('0')"><span class="k-main">0</span><span class="k-sub">SPACE</span></button>
             <button class="eg3-key" onclick="pressKey('CLR')" style="color:#f87171;"><span class="k-main">CLR</span><span class="k-sub">RESET</span></button>
           </div>
           <div class="eg3-func-col">
-            <button class="eg3-key-func" onclick="cycleCtrlAlpha(-1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">鈻� F1 瀛楁瘝</button>
-            <button class="eg3-key-func" onclick="insertCtrlAlpha()" id="btnInsertAlpha" style="background:#0f766e; border-color:#14b8a6; color:#ccfbf1;">杓稿叆 [A]</button>
-            <button class="eg3-key-func" onclick="cycleCtrlAlpha(1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">鈻� F2 瀛楁瘝</button>
-            <button class="eg3-key-func" onclick="applyControllerCode()" style="background:#15803d; border-color:#22c55e; color:#ffffff; font-size:0.82rem;">ENT 纰鸿獚</button>
+            <button class="eg3-key-func" onclick="cycleCtrlAlpha(-1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">▲ F1 字母</button>
+            <button class="eg3-key-func" onclick="insertCtrlAlpha()" id="btnInsertAlpha" style="background:#0f766e; border-color:#14b8a6; color:#ccfbf1;">輸入 [A]</button>
+            <button class="eg3-key-func" onclick="cycleCtrlAlpha(1)" style="background:#1e3a5f; border-color:#38bdf8; color:#bae6fd;">▼ F2 字母</button>
+            <button class="eg3-key-func" onclick="applyControllerCode()" style="background:#15803d; border-color:#22c55e; color:#ffffff; font-size:0.82rem;">ENT 確認</button>
           </div>
         </div>
 
         <div class="sub-panel" style="background:#141820; border-color:#f59e0b; padding:7px;">
           <div class="row" style="justify-content:space-between;">
-            <span style="font-size:0.78rem; color:#fbbf24; font-weight:800;">馃捑 鎴戠殑璺窔绨� (鐎忚鍣ㄦ案涔呰鎲讹紝鍏煎鑸婄増瀛樻獢)</span>
+            <span style="font-size:0.78rem; color:#fbbf24; font-weight:800;">💾 我的路線簿 (瀏覽器永久記憶，兼容舊版存檔)</span>
           </div>
           <div class="row" style="gap:5px;">
-            <button type="button" onclick="saveCurrentRouteToMemory()" style="flex:1; background:#b45309; border-color:#f59e0b; color:#fff; font-size:0.78rem;">猸� 鍎插瓨鐩墠璺窔鑷宠鎲堕珨</button>
-            <button type="button" onclick="exportAllSavedRoutesJSON()" style="background:#1e293b; border-color:#64748b; color:#cbd5e1; font-size:0.75rem;" title="鍖嚭鏁存湰璺窔绨垮倷浠�">馃摛 鍖嚭鍏ㄧ翱</button>
-            <label class="button" style="background:#1e293b; border:1px solid #64748b; color:#cbd5e1; padding:5px 7px; border-radius:4px; font-size:0.75rem; cursor:pointer; font-weight:600;" title="鍖叆涔嬪墠鍌欎唤鐨勮矾绶氱翱">
-              馃摜 鍖叆
+            <button type="button" onclick="saveCurrentRouteToMemory()" style="flex:1; background:#b45309; border-color:#f59e0b; color:#fff; font-size:0.78rem;">⭐ 儲存目前路線至記憶體</button>
+            <button type="button" onclick="exportAllSavedRoutesJSON()" style="background:#1e293b; border-color:#64748b; color:#cbd5e1; font-size:0.75rem;" title="匯出整本路線簿備份">📤 匯出全簿</button>
+            <label class="button" style="background:#1e293b; border:1px solid #64748b; color:#cbd5e1; padding:5px 7px; border-radius:4px; font-size:0.75rem; cursor:pointer; font-weight:600;" title="匯入之前備份的路線簿">
+              📥 匯入
               <input type="file" accept=".json" style="display:none;" onchange="importAllSavedRoutesJSON(event)">
             </label>
           </div>
           <div class="row" style="gap:5px;">
             <select id="savedRoutesSelect" style="flex:1; font-size:0.8rem;" onchange="loadSavedRouteFromMemory(this.value)"></select>
-            <button type="button" onclick="loadSavedRouteFromMemory(document.getElementById('savedRoutesSelect').value)" style="background:#0284c7; border-color:#38bdf8; color:#fff; font-size:0.76rem;">杓夊叆</button>
-            <button type="button" onclick="deleteSavedRouteFromMemory()" class="danger" style="font-size:0.76rem;">鍒櫎</button>
+            <button type="button" onclick="loadSavedRouteFromMemory(document.getElementById('savedRoutesSelect').value)" style="background:#0284c7; border-color:#38bdf8; color:#fff; font-size:0.76rem;">載入</button>
+            <button type="button" onclick="deleteSavedRouteFromMemory()" class="danger" style="font-size:0.76rem;">刪除</button>
           </div>
         </div>
 
@@ -1468,14 +1468,14 @@
       </div>
     </div>
 
-    <!-- ==================== 鍗＄墖 4锛氬柈瀛楅粸闄ｅ井瑾跨法杓櫒 & 妾旀鍖嚭 ==================== -->
+    <!-- ==================== 卡片 4：單字點陣微調編輯器 & 檔案匯出 ==================== -->
     <div class="card">
-      <div class="card-title">4. 鍠瓧榛為櫍寰绶ㄨ集鍣� & 妾旀 / 鍕曠暙褰辩墖鍖嚭</div>
+      <div class="card-title">4. 單字點陣微調編輯器 & 檔案 / 動畫影片匯出</div>
       <div class="char-grid-wrap">
         <canvas id="charEditorCanvas" width="168" height="168"></canvas>
         <div class="col">
           <div class="row">
-            <input type="text" id="editCharInput" maxlength="1" value="閭�" style="width:50px; text-align:center; font-weight:bold;">
+            <input type="text" id="editCharInput" maxlength="1" value="邨" style="width:50px; text-align:center; font-weight:bold;">
             <select id="editCharSize" style="width:95px;" onchange="loadCharToEditor()">
               <option value="16" selected>16x16</option>
               <option value="20">20x20</option>
@@ -1483,64 +1483,64 @@
               <option value="32">32x32</option>
               <option value="12">12x12</option>
             </select>
-            <button onclick="loadCharToEditor()">璁€鍙�</button>
+            <button onclick="loadCharToEditor()">讀取</button>
           </div>
           <div class="row">
-            <button onclick="extractSystemCharToEditor()">寰炵郴绲卞瓧楂旀姄鍙�</button>
-            <button class="primary" onclick="saveEditedChar()">鍎插瓨姝ゅ瓧</button>
+            <button onclick="extractSystemCharToEditor()">從系統字體抓取</button>
+            <button class="primary" onclick="saveEditedChar()">儲存此字</button>
           </div>
-          <div class="glyph-editor-help">绶ㄨ集鐣竷宸叉斁澶э紱鐩存帴榛炴牸浠斿彲闁嬶紡闂滃儚绱犮€傞伕鎿囧瓧褰㈠強灏哄寰屾寜銆岃畝鍙栥€嶏紝淇敼瀹屾垚鍐嶅劜瀛樸€�</div>
+          <div class="glyph-editor-help">編輯畫布已放大；直接點格仔可開／關像素。選擇字形及尺寸後按「讀取」，修改完成再儲存。</div>
           <div class="helen-editor-toolbar">
-            <span style="font-size:0.72rem; color:#38bdf8; font-weight:700;">Helen 绶ㄨ集鍣細</span>
-            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,-1)" title="涓婄Щ1鏍�">鈻�</button>
-            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,1)" title="涓嬬Щ1鏍�">鈻�</button>
-            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(-1,0)" title="宸︾Щ1鏍�">鈼€</button>
-            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(1,0)" title="鍙崇Щ1鏍�">鈻�</button>
-            <button type="button" class="helen-mini-btn" onclick="centerEditorMatrix()" title="鑷嫊缃腑">馃幆 缃腑</button>
-            <button type="button" class="helen-mini-btn" onclick="flipEditorMatrixH()" title="姘村钩缈昏綁">鈬� 缈昏綁</button>
-            <button type="button" class="helen-mini-btn" onclick="invertEditorMatrix()" title="鍙嶈綁浜殫">馃寭 鍙嶇櫧</button>
-            <button type="button" class="helen-mini-btn" onclick="clearEditorMatrix()" style="color:#fca5a5;">娓呯┖</button>
+            <span style="font-size:0.72rem; color:#38bdf8; font-weight:700;">Helen 編輯器：</span>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,-1)" title="上移1格">▲</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(0,1)" title="下移1格">▼</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(-1,0)" title="左移1格">◀</button>
+            <button type="button" class="helen-mini-btn" onclick="shiftEditorMatrix(1,0)" title="右移1格">▶</button>
+            <button type="button" class="helen-mini-btn" onclick="centerEditorMatrix()" title="自動置中">🎯 置中</button>
+            <button type="button" class="helen-mini-btn" onclick="flipEditorMatrixH()" title="水平翻轉">⇄ 翻轉</button>
+            <button type="button" class="helen-mini-btn" onclick="invertEditorMatrix()" title="反轉亮暗">🌓 反白</button>
+            <button type="button" class="helen-mini-btn" onclick="clearEditorMatrix()" style="color:#fca5a5;">清空</button>
           </div>
           <div class="helen-editor-toolbar">
-            <span style="font-size:0.72rem; color:#fbbf24; font-weight:700;">闋愯ō鍦栨锛�</span>
-            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[WC]')">鈾�</button>
-            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[AIR]')">鉁堬笍</button>
-            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[MTR]')">馃殗</button>
-            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[LOOP]')">馃攧</button>
-            <button type="button" class="helen-mini-btn" onclick="applyEditorMatrixAsSignBitmap()" style="background:#14532d; border-color:#22c55e; color:#dcfce7; margin-left:auto;">馃摬 濂楃敤鑷抽浕鐗岀暙闈�</button>
+            <span style="font-size:0.72rem; color:#fbbf24; font-weight:700;">預設圖案：</span>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[WC]')">♿</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[AIR]')">✈️</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[MTR]')">🚇</button>
+            <button type="button" class="helen-mini-btn" onclick="loadSymbolToEditor('[LOOP]')">🔄</button>
+            <button type="button" class="helen-mini-btn" onclick="applyEditorMatrixAsSignBitmap()" style="background:#14532d; border-color:#22c55e; color:#dcfce7; margin-left:auto;">📲 套用至電牌畫面</button>
           </div>
           <div class="glyph-file-tools">
-            <select id="savedGlyphSetSelect" aria-label="宸插劜瀛樺瓧搴�" style="min-width:150px;flex:1;"><option value="">閬告搰宸插劜瀛樺瓧搴�</option></select>
-            <button type="button" onclick="loadNamedGlyphSet()">杓夊叆瀛楀韩</button>
-            <button type="button" onclick="saveGlyphSetAsNew()" style="background:#6d28d9;border-color:#a78bfa;color:#fff;">鍙﹀瓨鐐烘柊瀛楀韩</button>
-            <button type="button" onclick="exportGlyphSetJSON()" style="background:#1e3a5f;border-color:#38bdf8;color:#fff;">鍖嚭瀛楀韩 JSON</button>
-            <button type="button" onclick="restoreDefaultGlyphLibrary()" style="background:#7f1d1d;border-color:#ef4444;color:#fff;">鎭㈠京闋愯ō瀛楀韩</button>
-            <label class="button" style="background:#1e3a5f;padding:6px 10px;border-radius:4px;border:1px solid #38bdf8;cursor:pointer;color:#e0f2fe;font-weight:700;">鍖叆瀛楀韩 JSON<input type="file" accept=".json,application/json" style="display:none;" onchange="importGlyphSetJSON(event)"></label>
-            <button type="button" onclick="exportEditedGlyphPNG()" style="background:#15803d;border-color:#22c55e;color:#fff;">姝ゅ瓧 PNG</button>
-            <button type="button" onclick="exportEditedGlyphBMP()" style="background:#0e7490;border-color:#22d3ee;color:#fff;">姝ゅ瓧 BMP</button>
+            <select id="savedGlyphSetSelect" aria-label="已儲存字庫" style="min-width:150px;flex:1;"><option value="">選擇已儲存字庫</option></select>
+            <button type="button" onclick="loadNamedGlyphSet()">載入字庫</button>
+            <button type="button" onclick="saveGlyphSetAsNew()" style="background:#6d28d9;border-color:#a78bfa;color:#fff;">另存為新字庫</button>
+            <button type="button" onclick="exportGlyphSetJSON()" style="background:#1e3a5f;border-color:#38bdf8;color:#fff;">匯出字庫 JSON</button>
+            <button type="button" onclick="restoreDefaultGlyphLibrary()" style="background:#7f1d1d;border-color:#ef4444;color:#fff;">恢復預設字庫</button>
+            <label class="button" style="background:#1e3a5f;padding:6px 10px;border-radius:4px;border:1px solid #38bdf8;cursor:pointer;color:#e0f2fe;font-weight:700;">匯入字庫 JSON<input type="file" accept=".json,application/json" style="display:none;" onchange="importGlyphSetJSON(event)"></label>
+            <button type="button" onclick="exportEditedGlyphPNG()" style="background:#15803d;border-color:#22c55e;color:#fff;">此字 PNG</button>
+            <button type="button" onclick="exportEditedGlyphBMP()" style="background:#0e7490;border-color:#22d3ee;color:#fff;">此字 BMP</button>
           </div>
-          <div class="glyph-editor-help">JSON 鍙繚瀛樻暣濂楀瓧搴甫鏃ュ緦閲嶆柊鍖叆绻肩簩绶ㄨ集锛汸NG锛廈MP 鍖嚭鐩墠閬稿彇鐨勫柈涓€瀛楀舰鍦栫墖銆傚師鏈夌€忚鍣ㄨ嚜鍕曞劜瀛樹粛鐒朵繚鐣欍€�</div>
+          <div class="glyph-editor-help">JSON 可保存整套字庫並日後重新匯入繼續編輯；PNG／BMP 匯出目前選取的單一字形圖片。原有瀏覽器自動儲存仍然保留。</div>
           <div class="row" style="margin-top:6px;">
-            <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">馃柤锔� 鍖嚭楂樻竻 PNG</button>
-            <button class="primary" onclick="exportBMP()">馃捑 鍖嚭 1:1 褰╄壊 BMP</button>
-            <button style="background:#0f766e; border-color:#2dd4bf; color:#fff;" onclick="exportHighResBMP()">馃捑 鍖嚭楂樻竻 BMP锛堣垏 PNG 鍚岃В鍍忓害锛�</button>
+            <button style="background:#15803d; border-color:#22c55e; color:#fff;" onclick="exportPNG()">🖼️ 匯出高清 PNG</button>
+            <button class="primary" onclick="exportBMP()">💾 匯出 1:1 彩色 BMP</button>
+            <button style="background:#0f766e; border-color:#2dd4bf; color:#fff;" onclick="exportHighResBMP()">💾 匯出高清 BMP（與 PNG 同解像度）</button>
           </div>
           <div class="row">
-            <button style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="exportTransitionVideo()">馃幀 杞夌墝褰辩墖 (WebM)</button>
-            <button style="background:#475569; border-color:#94a3b8; color:#fff;" onclick="exportOmsiHofWorksheet()">馃殞 鍖嚭 OMSI HOF 鐩殑鍦板伐浣滆〃锛圕SV锛�</button>
-            <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportTransitionGIF()">馃帪锔� 杞夌墝 GIF</button>
+            <button style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="exportTransitionVideo()">🎬 轉牌影片 (WebM)</button>
+            <button style="background:#475569; border-color:#94a3b8; color:#fff;" onclick="exportOmsiHofWorksheet()">🚌 匯出 OMSI HOF 目的地工作表（CSV）</button>
+            <button style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="exportTransitionGIF()">🎞️ 轉牌 GIF</button>
           </div>
           <div class="row">
-            <button style="background:#0e7490; border-color:#22d3ee; color:#fff;" onclick="exportMarqueeGIF()">馃摐 璧伴Μ鐕堟痪鍕� GIF</button>
+            <button style="background:#0e7490; border-color:#22d3ee; color:#fff;" onclick="exportMarqueeGIF()">📜 走馬燈滾動 GIF</button>
             <label class="button" style="background:#1e3a5f; padding:6px 10px; border-radius:4px; border:1px solid #38bdf8; cursor:pointer; color:#e0f2fe; font-weight:700;">
-              馃搨 鍖叆 Helen 3.3 .BIN
+              📂 匯入 Helen 3.3 .BIN
               <input type="file" id="binFileInput" accept=".bin,.lst,.json" style="display:none;" onchange="importBinFile(event)">
             </label>
           </div>
           <div class="warn-box">
-            鈿狅笍 <b>.BIN 璁€鍙栭檺鍒惰伈鏄庯細</b><br>
-            鈥� <b>鍍呮敮鎻磋垔鐗� Hanover Helen 3.3</b>锛圖G3/EG3 鏈姞瀵嗛粸闄ｈ硣鏂欏韩鏍煎紡锛夛紝<b>鏂扮増锛圚elen 4.x 鎴栦互涓婏級涓︿笉閬╃敤</b>銆�<br>
-            鈥� 鐢辨柤鍚勫反澹叕鍙革紡寤犲晢鍖嚭鍙冩暩鍙婇粸闄ｆ帓鍒楀瓨鍦ㄥ樊鐣帮紝<b>璁€鍙栦粛鏈夊彲鑳藉け鏁楁垨鍑虹従閷綅</b>锛涜嫢澶辨晽绯荤当鏈冭嚜鍕曟彁绀轰甫淇濈暀鐝炬湁鐣潰銆�
+            ⚠️ <b>.BIN 讀取限制聲明：</b><br>
+            • <b>僅支援舊版 Hanover Helen 3.3</b>（DG3/EG3 未加密點陣資料庫格式），<b>新版（Helen 4.x 或以上）並不適用</b>。<br>
+            • 由於各巴士公司／廠商匯出參數及點陣排列存在差異，<b>讀取仍有可能失敗或出現錯位</b>；若失敗系統會自動提示並保留現有畫面。
           </div>
         </div>
       </div>
@@ -1551,7 +1551,7 @@
 <canvas id="offscreenCanvas" width="128" height="128" style="display:none;"></canvas>
 
 <script>
-// ==================== 绺介浕婧愰枊闂滄帶鍒� (闁嬫娲楃墝 / 鐔勬鏂烽浕锛屼笉閲嶈ō璺窔鍏у) ====================
+// ==================== 總電源開關控制 (開機洗牌 / 熄機斷電，不重設路線內容) ====================
 let isMasterPowerOn = true;
 let powerBootSequenceActive = false;
 let powerBootTimer = null;
@@ -1572,7 +1572,7 @@ function toggleMasterPower() {
 
   if (!isMasterPowerOn) {
     btn.className = "mode-btn power-btn-off";
-    btn.innerText = "馃攲 绺介浕婧愶細鐔� (OFF)";
+    btn.innerText = "🔌 總電源：熄 (OFF)";
     if (lcd) lcd.classList.add("lcd-power-off");
     if (pwrBulb) pwrBulb.classList.add("off");
     if (txBulb) txBulb.classList.add("off");
@@ -1585,7 +1585,7 @@ function toggleMasterPower() {
     drawCurrentCanvasFrame();
   } else {
     btn.className = "mode-btn power-btn-on";
-    btn.innerText = "馃攲 绺介浕婧愶細闁� (ON)";
+    btn.innerText = "🔌 總電源：開 (ON)";
     if (lcd) lcd.classList.remove("lcd-power-off");
     if (pwrBulb) pwrBulb.classList.remove("off");
     if (txBulb) txBulb.classList.remove("off");
@@ -1644,7 +1644,7 @@ function toggleMasterPower() {
   }
 }
 
-// ==================== Web Audio API 瀵︽檪鍚屾杞夌墝姗熸鑱叉晥寮曟搸 ====================
+// ==================== Web Audio API 實時同步轉牌機械聲效引擎 ====================
 let audioCtx = null;
 let lastFrameSoundTime = 0;
 
@@ -1780,7 +1780,7 @@ function playRollerMotorSound(startTime, dur) {
   source.start(startTime); source.stop(startTime + duration);
 }
 
-// ==================== 宸村＋灏堢敤鐗规畩榛為櫍绗﹁櫉搴� ====================
+// ==================== 巴士專用特殊點陣符號庫 ====================
 const BUS_SPECIAL_SYMBOLS = {
   "[WC]": [
     "00110000",
@@ -1999,7 +1999,7 @@ function getSymbolBitmap(token, targetSize) {
   return out;
 }
 
-// ==================== 鍏у缓娓紡宸村＋闆荤墝妯欐簴 5x7 鍍忕礌榛為櫍瀛楀韩 ====================
+// ==================== 內建港式巴士電牌標準 5x7 像素點陣字庫 ====================
 const PIXEL_FONT_5X7 = {
   "A": [
     "01110",
@@ -2717,7 +2717,7 @@ const PIXEL_FONT_KMB_4X7 = {
   "9": ["0110","1001","1001","0111","0001","0001","0110"]
 };
 
-// ==================== 姝ｅ畻棣欐腐 Hanover Super X 楂樿В鏋愬害榛為櫍璺窔瀛楀韩 (13x26) ====================
+// ==================== 正宗香港 Hanover Super X 高解析度點陣路線字庫 (13x26) ====================
 const HANOVER_CTB_ROUTE_13X26 = {
   "0": ["0000111110000","0011111111100","0111100011110","1111000001111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1110000000111","1111000001111","0111100011110","0011111111100","0000111110000"],
   "1": ["0000001110000","0000011110000","0001111110000","0111111110000","0111101110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0000001110000","0111111111110","0111111111110","0111111111110"],
@@ -2786,7 +2786,7 @@ const HANOVER_KMB_ROUTE_11X26 = {
   "X": ["111000000111", "111000000111", "111000000111", "011100001110", "011100001110", "001110011100", "001110011100", "000111111000", "000111111000", "000011110000", "000011110000", "000011110000", "000011110000", "000111111000", "000111111000", "001110011100", "001110011100", "011100001110", "011100001110", "111000000111", "111000000111", "111000000111", "111000000111", "111000000111", "111000000111", "111000000111"]
 };
 
-// ==================== 鐪熷鍩庡反 970X / 962X Hanover 绶婃箠瀛楀韩 (9x26 灏堢敤绐勯珨锛岀瓎鍔冮＝婊夸笉璁婂舰) ====================
+// ==================== 真實城巴 970X / 962X Hanover 緊湊字庫 (9x26 專用窄體，筆劃飽滿不變形) ====================
 const HANOVER_CTB_CONDENSED_9X26 = {
   "0": ["001111100","011111110","111000111","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","110000011","111000111","011111110","001111100"],
   "1": ["000011000","000111000","001111000","011111000","011011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","000011000","011111110","011111110","011111110"],
@@ -3062,7 +3062,7 @@ function triggerBlobDownload(blob, filename) {
   }, 1500);
 }
 
-// ==================== 澶栭儴鑷▊瀛楅珨杓夊叆 (.TTF / .OTF / .WOFF) ====================
+// ==================== 外部自訂字體載入 (.TTF / .OTF / .WOFF) ====================
 let customLoadedFontName = null;
 
 async function handleCustomFontUpload(e) {
@@ -3077,19 +3077,19 @@ async function handleCustomFontUpload(e) {
     customLoadedFontName = fontFamilyId;
 
     document.getElementById("customFontStatus").innerHTML =
-      `鉁� 宸茶級鍏ュ瓧楂旓細<b style="color:#4ade80;">${file.name}</b>`;
+      `✅ 已載入字體：<b style="color:#4ade80;">${file.name}</b>`;
     document.getElementById("customFontApplyRow").style.display = "flex";
     clearFontCache();
     renderSign();
   } catch (err) {
-    alert("瀛楅珨妾旇級鍏ュけ鏁楋紝璜嬬⒑瑾嶆獢妗堢偤鏈夋晥鐨� .ttf / .otf / .woff 鏍煎紡锛�");
+    alert("字體檔載入失敗，請確認檔案為有效的 .ttf / .otf / .woff 格式！");
   }
   e.target.value = "";
 }
 
 function unloadCustomFont() {
   customLoadedFontName = null;
-  document.getElementById("customFontStatus").innerText = "灏氭湭杓夊叆澶栭儴瀛楅珨锛堣級鍏ュ緦鍙鐢ㄨ嚦涓枃鎴栬嫳鏂囷級銆�";
+  document.getElementById("customFontStatus").innerText = "尚未載入外部字體（載入後可套用至中文或英文）。";
   document.getElementById("customFontApplyRow").style.display = "none";
   clearFontCache();
   renderSign();
@@ -3133,10 +3133,10 @@ function getFlipSpeedMultiplier() {
 
 function updateFlipSpeedLabel() {
   const sp = getFlipSpeedMultiplier();
-  let tag = "鐪熸楂橀€� ~0.45s";
-  if (sp < 0.6) tag = "鎱㈠嫊浣滆瀵�";
-  else if (sp > 1.6) tag = "妤甸€熺灛缈�";
-  else if (sp > 1.1) tag = "鍋忓揩";
+  let tag = "真機高速 ~0.45s";
+  if (sp < 0.6) tag = "慢動作觀察";
+  else if (sp > 1.6) tag = "極速瞬翻";
+  else if (sp > 1.1) tag = "偏快";
   document.getElementById("flipSpeedVal").innerText = `${sp.toFixed(1)}x (${tag})`;
   updateDimInfo();
 }
@@ -3329,14 +3329,14 @@ let helenLoadedRoutes = {};
 
 let lastCommittedState = {
   route: "110",
-  line1: "绛茬畷鐏�",
+  line1: "筲箕灣",
   line2: "SHAU KEI WAN",
   line3: "",
   routeTopText: "",
   grid: null
 };
 
-// ==================== Flip-Dot 纾佺炕鏉跨墿鐞嗗紩鎿� ====================
+// ==================== Flip-Dot 磁翻板物理引擎 ====================
 let currentFlipState = null;
 let flipRowJitter = null;
 let flipTargetGrid = null;
@@ -3347,9 +3347,9 @@ let flipStaticCanvas = null;
 let flipStaticStateKey = "";
 let flipStaticDrawnState = null;
 
-// ==================== 甯冪墝鎹插嫊鐙€鎱� ====================
+// ==================== 布牌捲動狀態 ====================
 let blindRollProgress = 1.0;
-let blindPrevState = { route: "110", l1: "绛茬畷鐏�", l2: "SHAU KEI WAN", l3: "", logo: "CITYBUS 鍩庡反" };
+let blindPrevState = { route: "110", l1: "筲箕灣", l2: "SHAU KEI WAN", l3: "", logo: "CITYBUS 城巴" };
 let blindRollRaf = null;
 let lastBlindTimestamp = 0;
 // Hybrid sign's right-hand green magnetic route panel has its own visible flip animation.
@@ -3709,7 +3709,7 @@ let signPages = [
     routeTopText: "",
     routeTopSize: "auto",
     routeTopInvert: false,
-    line1: "绛茬畷鐏�",
+    line1: "筲箕灣",
     line2: "SHAU KEI WAN",
     line3: "",
     zhSize: "global",
@@ -3750,12 +3750,12 @@ let elementBounds = {
 };
 
 const builtInGlyphs = {
-  "閭╛16": ["0011111000000000","0010001001111110","0111111101000010","0010001001000100","0011111001001000","0000100001000100","0111111101000010","0000100001000010","0001100001000010","0001110001000110","0010101001000000","0100100101000000","0000100001000000","0001100001000000","0000000001000000","0000000000000000"],
-  "宸確16": ["0111111111111000","0100001000001000","0100001000001000","0100001000001000","0100001000001000","0111111111111000","0100000000000000","0100000000000000","0100000000000000","0100000000000000","0100000000000010","0100000000000010","0011111111111100","0000000000000000","0000000000000000","0000000000000000"],
-  "澹玙16": ["0000000100000000","0000000100000000","0000000100000000","0000000100000000","0111111111111100","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0011111111111000","0000000000000000","0000000000000000","0000000000000000","0000000000000000","0000000000000000"]
+  "邨_16": ["0011111000000000","0010001001111110","0111111101000010","0010001001000100","0011111001001000","0000100001000100","0111111101000010","0000100001000010","0001100001000010","0001110001000110","0010101001000000","0100100101000000","0000100001000000","0001100001000000","0000000001000000","0000000000000000"],
+  "巴_16": ["0111111111111000","0100001000001000","0100001000001000","0100001000001000","0100001000001000","0111111111111000","0100000000000000","0100000000000000","0100000000000000","0100000000000000","0100000000000010","0100000000000010","0011111111111100","0000000000000000","0000000000000000","0000000000000000"],
+  "士_16": ["0000000100000000","0000000100000000","0000000100000000","0000000100000000","0111111111111100","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0000000100000000","0011111111111000","0000000000000000","0000000000000000","0000000000000000","0000000000000000","0000000000000000"]
 };
 
-// 淇濈暀绋嬪紡鍏х疆瀛楀韩蹇収锛屼緵浣跨敤鑰呮槑纰虹⒑瑾嶅緦鎭㈠京闋愯ō銆�
+// 保留程式內置字庫快照，供使用者明確確認後恢復預設。
 const defaultBuiltInGlyphs = JSON.parse(JSON.stringify(builtInGlyphs));
 
 try {
@@ -3771,7 +3771,7 @@ try {
 
 function confirmAndTriggerTransition() {
   if (!isMasterPowerOn) {
-    alert("闆荤墝绺介浕婧愮洰鍓嶇偤銆岀唲 (OFF)銆嶇媭鎱嬶紝璜嬪厛鎸夐爞閮ㄣ€岎煍� 绺介浕婧愩€嶉枊姗燂紒");
+    alert("電牌總電源目前為「熄 (OFF)」狀態，請先按頂部「🔌 總電源」開機！");
     return;
   }
 
@@ -3841,7 +3841,7 @@ function showRatioConfirm(targetW, targetH, sourceType, extraParams = {}) {
   const bar = document.getElementById("ratioConfirmBar");
   const txt = document.getElementById("ratioConfirmText");
   const isSmall = isSmallSideOrRearRatio(targetW, targetH);
-  txt.innerHTML = `鈿狅笍 婧栧倷鍒囨彌姣斾緥鑷� <b>${targetW} 脳 ${targetH}</b>${isSmall ? "锛堢窗姣斾緥锛氳嚜鍕曞鐢ㄦ暩瀛�+鑻辨枃闄愬埗锛�" : ""}锛岀⒑瀹氳鏇存敼鍡庯紵`;
+  txt.innerHTML = `⚠️ 準備切換比例至 <b>${targetW} × ${targetH}</b>${isSmall ? "（細比例：自動套用數字+英文限制）" : ""}，確定要更改嗎？`;
   bar.classList.add("show");
 }
 
@@ -3868,7 +3868,7 @@ function confirmRatioChange() {
   }
   if (!found) {
     const cOpt = document.getElementById("customPresetOpt");
-    cOpt.text = `鑷▊姣斾緥 (${w} 脳 ${h})`;
+    cOpt.text = `自訂比例 (${w} × ${h})`;
     sel.value = "custom";
   }
 
@@ -4061,7 +4061,7 @@ function updateInvertDisplayAvailability() {
   if (!checkbox) return;
   const flipDot = tech === "flipdot";
   checkbox.disabled = flipDot;
-  checkbox.title = flipDot ? "纾佺炕鏉夸笉鏀彺鍙嶇櫧椤ず" : "浜簳鏆楀瓧鍙嶇櫧椤ず";
+  checkbox.title = flipDot ? "磁翻板不支援反白顯示" : "亮底暗字反白顯示";
   const label = checkbox.closest("label");
   if (label) {
     label.style.opacity = flipDot ? "0.55" : "1";
@@ -4128,16 +4128,16 @@ function enforceShortSignConstraints() {
 
 function renderPageTabs() {
   const container = document.getElementById("pageTabsContainer");
-  container.innerHTML = `<span style="font-size:0.78rem; color:var(--text-muted);">鍒嗛爜鍒楄〃锛�</span>`;
+  container.innerHTML = `<span style="font-size:0.78rem; color:var(--text-muted);">分頁列表：</span>`;
   signPages.forEach((p, idx) => {
     const btn = document.createElement("button");
     btn.className = "page-tab-btn" + (idx === activePageIdx ? " active" : "");
-    const title = p.imgHideText && p.imageBitmap ? "[鍦栫墖闋乚" : (p.line1 || p.line2 || "绌虹櫧闋�");
-    btn.innerText = `绗� ${idx + 1} 闋�: ${title.slice(0, 7)}`;
+    const title = p.imgHideText && p.imageBitmap ? "[圖片頁]" : (p.line1 || p.line2 || "空白頁");
+    btn.innerText = `第 ${idx + 1} 頁: ${title.slice(0, 7)}`;
     btn.onclick = () => switchPage(idx);
     container.appendChild(btn);
   });
-  document.getElementById("editingPageBadge").innerText = `姝ｅ湪绶ㄨ集锛氱 ${activePageIdx + 1} 闋� (鍏� ${signPages.length} 闋�)`;
+  document.getElementById("editingPageBadge").innerText = `正在編輯：第 ${activePageIdx + 1} 頁 (共 ${signPages.length} 頁)`;
 }
 
 function switchPage(idx) {
@@ -4302,7 +4302,7 @@ function convertCurrentEnglishToUpper() {
 
 function addNewPage() {
   if (isAnyBlindMode()) {
-    alert("甯冪墝妯″紡妯℃摤鐪熷鍠竴甯冨付椤ず锛屽凡閹栧畾鐐哄柈闋佹ā寮忥紒");
+    alert("布牌模式模擬真實單一布帶顯示，已鎖定為單頁模式！");
     return;
   }
   const cur = signPages[activePageIdx];
@@ -4310,7 +4310,7 @@ function addNewPage() {
     routeTopText: cur.routeTopText || "",
     routeTopSize: cur.routeTopSize || "auto",
     routeTopInvert: !!cur.routeTopInvert,
-    line1: "缍擄細閵呴懠鐏�",
+    line1: "經：銅鑼灣",
     line2: "VIA CAUSEWAY BAY",
     line3: "",
     zhSize: cur.zhSize || "global",
@@ -4345,7 +4345,7 @@ function addNewPage() {
 
 function deleteCurrentPage() {
   if (signPages.length <= 1) {
-    alert("鏈€灏戦渶瑕佷繚鐣� 1 闋侊紒");
+    alert("最少需要保留 1 頁！");
     return;
   }
   signPages.splice(activePageIdx, 1);
@@ -4477,7 +4477,7 @@ function resetAllOffsets() {
 function updateOffsetSummary() {
   const r = elementOffsets.route, l1 = elementOffsets.line1, l2 = elementOffsets.line2, l3 = elementOffsets.line3;
   document.getElementById("offsetSummary").innerText =
-    `鐩墠鍋忕Щ 鈥� 铏熺⒓:(${r.x},${r.y}) | 绗�1琛�:(${l1.x},${l1.y}) | 绗�2琛�:(${l2.x},${l2.y}) | 绗�3琛�:(${l3.x},${l3.y})`;
+    `目前偏移 — 號碼:(${r.x},${r.y}) | 第1行:(${l1.x},${l1.y}) | 第2行:(${l2.x},${l2.y}) | 第3行:(${l3.x},${l3.y})`;
 }
 
 function updateCanvasCursor() {
@@ -4528,7 +4528,7 @@ function selectHanoverGlyphAtGrid(gx, gy) {
   const bounds = key && elementBounds[key];
   if (!text || !bounds) {
     const status = document.getElementById("hanoverGlyphPickStatus");
-    if (status) status.textContent = "鍛㈠€嬩綅缃唶鍙伕鍙栧槄鏂囧瓧锛涜珛榛炴搳鏁稿瓧鎴栧瓧姣嶆湰韬€�";
+    if (status) status.textContent = "呢個位置冇可選取嘅文字；請點擊數字或字母本身。";
     return;
   }
   const chars = Array.from(text);
@@ -4546,7 +4546,7 @@ function selectHanoverGlyphAtGrid(gx, gy) {
   input.value = chosen;
   syncHanoverSingleGlyphControls();
   const status = document.getElementById("hanoverGlyphPickStatus");
-  if (status) status.textContent = `宸查伕鍙栥€�${chosen}銆嶏紱鑰屽瑾挎暣涓嬮潰鍢呴珮搴︼紡闂婂害锛屽彧鏈冨奖闊垮憿鍊嬪瓧褰€€俙;
+  if (status) status.textContent = `已選取「${chosen}」；而家調整下面嘅高度／闊度，只會影響呢個字形。`;
 }
 
 const mainCanvas = document.getElementById("ledCanvas");
@@ -4635,17 +4635,17 @@ function updateDimInfo() {
   const mult = parseFloat(document.getElementById("hdMultiplier").value) || 1;
   const tech = document.getElementById("ledColor").value;
   const sp = getFlipSpeedMultiplier();
-  let modeLabel = "妯欐簴闋墝";
-  if (displayMode === "triview") modeLabel = "鍏ㄨ粖涓夌墝鑱嫊 (闋�+闀峰伌+灏�)";
-  else if (tech === "fullblind") modeLabel = "鐝惧棣欐腐宸村＋鍏ㄥ竷鐗� (鍠爜)";
-  else if (tech === "hybridblind") modeLabel = "鍩庡反666甯冪墝+纾佺炕鏉挎贩鍚� (鍠爜)";
-  else if (tech === "gorba") modeLabel = "涔濆反 Gorba 4鎷兼澘LCD (鏄庨珨)";
-  else if (tech === "gorbaled") modeLabel = "Gorba 姗欒壊LED绱伴粸闄� (鏄庨珨)";
-  else if (tech === "flipdot") modeLabel = "Flip-Dot 纾佺炕鏉�";
-  else if (displayMode === "hd") modeLabel = "楂樻竻闆荤墝";
-  else if (displayMode === "side") modeLabel = "闀峰伌鐗�";
-  else if (displayMode === "shortside") modeLabel = "鐭伌/灏剧墝 (鍍呰嫳鏁�)";
-  document.getElementById("dimInfo").innerText = `妯″紡: ${modeLabel} | 瑕忔牸: ${baseWidth}脳${baseHeight} (${mult}x -> ${signWidth}脳${signHeight}) | 杞夌墝閫熷害: ${sp.toFixed(1)}x`;
+  let modeLabel = "標準頭牌";
+  if (displayMode === "triview") modeLabel = "全車三牌聯動 (頭+長側+尾)";
+  else if (tech === "fullblind") modeLabel = "現實香港巴士全布牌 (單頁)";
+  else if (tech === "hybridblind") modeLabel = "城巴666布牌+磁翻板混合 (單頁)";
+  else if (tech === "gorba") modeLabel = "九巴 Gorba 4拼板LCD (明體)";
+  else if (tech === "gorbaled") modeLabel = "Gorba 橙色LED細點陣 (明體)";
+  else if (tech === "flipdot") modeLabel = "Flip-Dot 磁翻板";
+  else if (displayMode === "hd") modeLabel = "高清電牌";
+  else if (displayMode === "side") modeLabel = "長側牌";
+  else if (displayMode === "shortside") modeLabel = "短側/尾牌 (僅英數)";
+  document.getElementById("dimInfo").innerText = `模式: ${modeLabel} | 規格: ${baseWidth}×${baseHeight} (${mult}x -> ${signWidth}×${signHeight}) | 轉牌速度: ${sp.toFixed(1)}x`;
 }
 
 function clearFontCache() { fontCache = {}; }
@@ -4692,7 +4692,7 @@ function resampleHanoverBitmapCoverage(source, targetH, targetW, coverageThresho
 }
 
 // Optically corrected compact English alphabet for small Hanover destination rows.
-// At 10鈥�23 cells, directly shrinking the full-height OTF outline destroys counters
+// At 10–23 cells, directly shrinking the full-height OTF outline destroys counters
 // and makes H/N/E/I visually ambiguous. This 5x7 LED matrix keeps each letter legible.
 const CITYBUS_HANOVER_COMPACT_5X7 = {
   A:["01110","10001","10001","11111","10001","10001","10001"],
@@ -5074,7 +5074,7 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
 
   const srcW = maxX - minX + 1;
   const srcH = maxY - minY + 1;
-  // 10鈥�16-cell lettering is the user's everyday size range: use the full
+  // 10–16-cell lettering is the user's everyday size range: use the full
   // available height so counters and diagonals in B/R/S/X remain distinguishable.
   const targetGlyphH = Math.max(1, Math.min(targetSize,
     Math.round(targetSize * (targetSize >= 10 && targetSize <= 16 ? 1.0 : 0.82))));
@@ -5121,7 +5121,7 @@ function renderCitybusHanoverOTFGlyph(ch, targetSize, isRouteNum, compressWidthF
 function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthFactor, enWidthPct, effectiveWeight = 800) {
   // Keep the supplied Hanover dot-cell contours. Coverage resampling retains
   // narrow strokes when reducing the original high-resolution outlines to
-  // practical 10鈥�16-cell signs, instead of dropping rows/columns by flooring.
+  // practical 10–16-cell signs, instead of dropping rows/columns by flooring.
   const naturalEnWidth = enWidthPct / 0.68;
   // 24-cell signs retain the original OTF rendering. Other practical sizes use
   // an optically corrected LED alphabet so narrow counters and diagonals survive.
@@ -5133,7 +5133,7 @@ function renderCitybusHanoverDotGlyph(ch, targetSize, isRouteNum, compressWidthF
   const source = CITYBUS_HANOVER_DOT_GLYPHS[key];
   if (!source) return null;
   // Preserve the previous 24-cell rendering exactly; the user does not use
-  // this size. Improve all other sizes, with extra cap-height at 10鈥�16 cells.
+  // this size. Improve all other sizes, with extra cap-height at 10–16 cells.
   if (targetSize === 24) {
     const srcH = source.length, srcW = source[0].length;
     const glyphHeightRatio = isRouteNum ? 0.92 : (/^[0-9]$/.test(key) ? 0.807 : ((targetSize >= 9 && targetSize <= 12) ? 0.78 : 0.682));
@@ -6143,9 +6143,9 @@ function formatBlindDisplayText(str, isLine1 = false) {
   if (!str) return "";
   const tokens = tokenizeLineWithSymbols(str, isLine1);
   const map = {
-    "[WC]": "鈾�", "[AIR]": "鉁堬笍", "[FERRY]": "鉀达笍", "[MTR]": "馃殗",
-    "[HSR]": "馃殑", "[LOOP]": "馃攧", "[NIGHT]": "馃寵", "[ARR_L]": "猬�",
-    "[ARCH]": "馃殕", "[LRT]": "鈯�", "[SOCCER]": "鈿�"
+    "[WC]": "♿", "[AIR]": "✈️", "[FERRY]": "⛴️", "[MTR]": "🚇",
+    "[HSR]": "🚄", "[LOOP]": "🔄", "[NIGHT]": "🌙", "[ARR_L]": "⬅",
+    "[ARCH]": "🚆", "[LRT]": "⊖", "[SOCCER]": "⚽"
   };
   return tokens.map(t => map[t] || t).join("");
 }
@@ -6184,7 +6184,7 @@ function renderHybridBlindCanvas(targetCanvas, overrideW = null, overrideH = nul
   const cw = targetCanvas.width, ch = targetCanvas.height;
   const px = cw / W, py = ch / H;
   const page = signPages[activePageIdx] || signPages[0];
-  const logoText = (document.getElementById("blindLogoInput")?.value || "CITYBUS 鍩庡反").trim();
+  const logoText = (document.getElementById("blindLogoInput")?.value || "CITYBUS 城巴").trim();
   const routeText = document.getElementById("routeInput").value.trim() || "666";
   const routePos = document.getElementById("sideRoutePos").value;
   const routeZoneW = Math.round(cw * Math.min(0.34, Math.max(0.25, routeText.length * 0.075 + 0.045)));
@@ -6274,7 +6274,7 @@ function renderHybridBlindCanvas(targetCanvas, overrideW = null, overrideH = nul
     ctx.fillStyle = "#d6b12b";
     ctx.font = `italic 700 ${Math.max(5, Math.round(brandH * 0.48))}px Arial, sans-serif`;
     ctx.textAlign = "left";
-    ctx.fillText("CITYBUS 鍩庡反", brandX + 1, brandY + brandH + Math.max(5, ch * 0.11), brandW);
+    ctx.fillText("CITYBUS 城巴", brandX + 1, brandY + brandH + Math.max(5, ch * 0.11), brandW);
 
     const textX = brandX + brandW + Math.max(5, ch * 0.07);
     const textW = Math.max(8, clothX + clothW - textX - Math.max(4, ch * 0.06));
@@ -6919,7 +6919,7 @@ function renderTriViewCanvas(canvas) {
   const fy = 26;
   ctx.fillStyle = "#94a3b8";
   ctx.font = "bold 13px sans-serif";
-  ctx.fillText("鈶� 闋墝 FRONT SIGN (144 脳 32)", fx, fy - 7);
+  ctx.fillText("① 頭牌 FRONT SIGN (144 × 32)", fx, fy - 7);
   ctx.strokeStyle = "#334155";
   ctx.lineWidth = 3;
   ctx.strokeRect(fx - 2, fy - 2, offFront.width + 4, offFront.height + 4);
@@ -6936,7 +6936,7 @@ function renderTriViewCanvas(canvas) {
   const sx = fx;
   const sy = fy + offFront.height + 42;
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText("鈶� 闀峰伌鐗� SIDE SIGN (96 脳 16)", sx, sy - 7);
+  ctx.fillText("② 長側牌 SIDE SIGN (96 × 16)", sx, sy - 7);
   ctx.strokeRect(sx - 2, sy - 2, offSide.width + 4, offSide.height + 4);
   ctx.drawImage(offSide, sx, sy);
 
@@ -6951,7 +6951,7 @@ function renderTriViewCanvas(canvas) {
   const rx = sx + offSide.width + 24;
   const ry = sy;
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText("鈶� 灏剧墝 REAR (48 脳 16)", rx, ry - 7);
+  ctx.fillText("③ 尾牌 REAR (48 × 16)", rx, ry - 7);
   ctx.strokeRect(rx - 2, ry - 2, offRear.width + 4, offRear.height + 4);
   ctx.drawImage(offRear, rx, ry);
 }
@@ -7117,7 +7117,7 @@ function updateMarqueeTimer() {
   }
 }
 
-// ==================== 璺窔铏熺⒓瑷樻喍搴� (鐎忚鍣� localStorage 姘镐箙淇濆瓨 + 鑸婄増鐩稿) ====================
+// ==================== 路線號碼記憶庫 (瀏覽器 localStorage 永久保存 + 舊版相容) ====================
 const SAVED_ROUTES_STORAGE_KEY = "hk_bus_saved_routes_memory_v1";
 const LEGACY_STORAGE_KEYS = [
   "hk_bus_saved_routes",
@@ -7154,52 +7154,52 @@ function initSavedRoutesMemory() {
     loaded = [
       {
         id: "preset_970x",
-        name: "970X 棣欐腐浠� (鍩庡反绶婃箠鍥涗綅闋墝)",
+        name: "970X 香港仔 (城巴緊湊四位頭牌)",
         route: "970X",
         tech: "amber",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "棣欐腐浠�", line2: "ABERDEEN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "香港仔", line2: "ABERDEEN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       },
       {
         id: "preset_110",
-        name: "110 绛茬畷鐏� (閬庢捣闅ч亾绶�)",
+        name: "110 筲箕灣 (過海隧道線)",
         route: "110",
         tech: "amber",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
         pages: [
-          { routeTopText: "", routeTopSize: "auto", line1: "绛茬畷鐏�", line2: "SHAU KEI WAN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" },
-          { routeTopText: "EXPRESS", routeTopSize: "auto", line1: "缍擄細绱呯！娴峰簳闅ч亾", line2: "VIA CROSS HARBOUR TUNNEL", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }
+          { routeTopText: "", routeTopSize: "auto", line1: "筲箕灣", line2: "SHAU KEI WAN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" },
+          { routeTopText: "EXPRESS", routeTopSize: "auto", line1: "經：紅磡海底隧道", line2: "VIA CROSS HARBOUR TUNNEL", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }
         ]
       },
       {
         id: "preset_101",
-        name: "101 鍫呭凹鍦板煄 (缍撳吀閬庢捣绶�)",
+        name: "101 堅尼地城 (經典過海線)",
         route: "101",
         tech: "amber",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "鍫呭凹鍦板煄", line2: "KENNEDY TOWN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "堅尼地城", line2: "KENNEDY TOWN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       },
       {
         id: "preset_666",
-        name: "666 鐟簵閱櫌 (鍩庡反甯冪墝+纾佺炕鏉挎贩鍚�)",
+        name: "666 瑪麗醫院 (城巴布牌+磁翻板混合)",
         route: "666",
         tech: "hybridblind",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
-        blindLogo: "CITYBUS 鍩庡反",
+        blindLogo: "CITYBUS 城巴",
         blindTheme: "ctb_charcoal",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "鐟簵閱櫌", line2: "QUEEN MARY HOSPITAL", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "瑪麗醫院", line2: "QUEEN MARY HOSPITAL", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       },
       {
         id: "preset_38_va23",
-        name: "38 缃瘜鑺卞湌 (鏂板反 VA23 鍏ㄦ嵅鍕曞竷鐗�)",
+        name: "38 置富花園 (新巴 VA23 全捲動布牌)",
         route: "38",
         tech: "fullblind",
         baseWidth: 144,
@@ -7207,27 +7207,27 @@ function initSavedRoutesMemory() {
         sideRoutePos: "right",
         fullBlindTheme: "nwfb_dark",
         fullBlindDigits: "3",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "缃瘜鑺卞湌", line2: "CHI FU FA YUEN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "置富花園", line2: "CHI FU FA YUEN", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       },
       {
         id: "preset_968_gorba",
-        name: "968 鍏冩湕(瑗�) (涔濆反 Gorba 4鎷兼澘LCD)",
+        name: "968 元朗(西) (九巴 Gorba 4拼板LCD)",
         route: "968",
         tech: "gorba",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "鍏冩湕(瑗�)", line2: "YUEN LONG (WEST)", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "元朗(西)", line2: "YUEN LONG (WEST)", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       },
       {
         id: "preset_111p",
-        name: "111P 褰╃ (鏅ㄦ棭鐗瑰垾绶�)",
+        name: "111P 彩福 (晨早特別線)",
         route: "111P",
         tech: "amber",
         baseWidth: 144,
         baseHeight: 32,
         sideRoutePos: "right",
-        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "褰╃", line2: "CHOI FOOK", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
+        pages: [{ routeTopText: "", routeTopSize: "auto", line1: "彩福", line2: "CHOI FOOK", line3: "", zhSize: "global", enSize: "global", en2Size: "auto", zhWeight: "global", enWeight: "global" }]
       }
     ];
     persistSavedRoutesMemory(loaded);
@@ -7272,7 +7272,7 @@ function normalizeLegacyRouteEntry(raw) {
     pages = [{
       routeTopText: raw.routeTopText || "",
       routeTopSize: "auto",
-      line1: raw.line1 || raw.destZh || raw.zh || "绛茬畷鐏�",
+      line1: raw.line1 || raw.destZh || raw.zh || "筲箕灣",
       line2: raw.line2 || raw.destEn || raw.en || "SHAU KEI WAN",
       line3: raw.line3 || "",
       zhSize: "global",
@@ -7293,7 +7293,7 @@ function normalizeLegacyRouteEntry(raw) {
     baseWidth: raw.baseWidth || 144,
     baseHeight: raw.baseHeight || 32,
     sideRoutePos: raw.sideRoutePos || "right",
-    blindLogo: raw.blindLogo || "CITYBUS 鍩庡反",
+    blindLogo: raw.blindLogo || "CITYBUS 城巴",
     blindTheme: raw.blindTheme || "ctb_charcoal",
     fullBlindTheme: raw.fullBlindTheme || "nwfb_dark",
     fullBlindDigits: raw.fullBlindDigits || "3",
@@ -7306,7 +7306,7 @@ function persistSavedRoutesMemory(list = savedRoutesMemory) {
   try {
     localStorage.setItem(SAVED_ROUTES_STORAGE_KEY, JSON.stringify(list));
   } catch (e) {
-    alert("鐎忚鍣ㄥ劜瀛樼┖闁撳凡婊匡紝寤鸿鎸夈€屽尟鍑哄叏绨裤€嶅倷浠芥垚 JSON 妾旀锛�");
+    alert("瀏覽器儲存空間已滿，建議按「匯出全簿」備份成 JSON 檔案！");
   }
 }
 
@@ -7314,7 +7314,7 @@ function renderSavedRoutesDropdown() {
   const sel = document.getElementById("savedRoutesSelect");
   if (!sel) return;
   const prevVal = sel.value;
-  sel.innerHTML = `<option value="">-- 閬告搰宸插劜瀛樼殑璺窔 (${savedRoutesMemory.length} 姊�) --</option>`;
+  sel.innerHTML = `<option value="">-- 選擇已儲存的路線 (${savedRoutesMemory.length} 條) --</option>`;
   savedRoutesMemory.forEach((item, idx) => {
     const opt = document.createElement("option");
     opt.value = item.id;
@@ -7330,7 +7330,7 @@ function saveCurrentRouteToMemory() {
   const r = document.getElementById("routeInput").value.trim() || "110";
   const p0 = signPages[0] || {};
   const defaultTitle = `${r} ${p0.line1 || p0.line2 || ""}`.trim();
-  const customName = prompt("璜嬭几鍏ユ璺窔鐨勮鎲跺悕绋憋紙鐩稿悓鍚嶇ū灏囨渻瑕嗚搵鏇存柊锛夛細", defaultTitle);
+  const customName = prompt("請輸入此路線的記憶名稱（相同名稱將會覆蓋更新）：", defaultTitle);
   if (customName === null) return;
   const finalName = customName.trim() || defaultTitle;
 
@@ -7516,7 +7516,7 @@ function deleteSavedRouteFromMemory() {
   if (!id) return;
   const idx = savedRoutesMemory.findIndex(x => x.id === id);
   if (idx < 0) return;
-  if (!confirm(`纰哄畾瑕佸緸瑷樻喍楂斿埅闄ゃ€�${savedRoutesMemory[idx].name}銆嶅棊锛焋)) return;
+  if (!confirm(`確定要從記憶體刪除「${savedRoutesMemory[idx].name}」嗎？`)) return;
   savedRoutesMemory.splice(idx, 1);
   persistSavedRoutesMemory();
   renderSavedRoutesDropdown();
@@ -7546,7 +7546,7 @@ function importAllSavedRoutesJSON(e) {
       else if (data.route || data.routeInput) importedList = [data];
 
       if (importedList.length === 0) {
-        alert("妾旀鍏ф壘涓嶅埌鏈夋晥鐨勮矾绶氳硣鏂欙紒");
+        alert("檔案內找不到有效的路線資料！");
         return;
       }
 
@@ -7560,16 +7560,16 @@ function importAllSavedRoutesJSON(e) {
       }
       persistSavedRoutesMemory();
       renderSavedRoutesDropdown();
-      alert(`鉁� 鎴愬姛鍖叆涓﹀悎浣� ${added} 姊濊矾绶氳嚦鐎忚鍣ㄨ鎲堕珨锛乣);
+      alert(`✅ 成功匯入並合併 ${added} 條路線至瀏覽器記憶體！`);
     } catch (err) {
-      alert("璁€鍙� JSON 澶辨晽锛岃珛纰鸿獚妾旀鏍煎紡姝ｇ⒑锛�");
+      alert("讀取 JSON 失敗，請確認檔案格式正確！");
     }
   };
   reader.readAsText(file);
   e.target.value = "";
 }
 
-// ==================== 鐪熸 Hanover EG3 閸电洡鎺у埗 ====================
+// ==================== 真機 Hanover EG3 鍵盤控制 ====================
 function toggleControllerBacklight() {
   document.getElementById("eg3LcdScreen").classList.toggle("amber-lcd");
   playControlKeyBeep(1400, 0.04);
@@ -7583,10 +7583,10 @@ function updateControllerLCD(statusMsg, tagMsg = "READY") {
 
   const ch = CTRL_ALPHABET[ctrlAlphaIdx];
   document.getElementById("ctrlCharHint").innerText = `ALPHA: [ ${ch} ]`;
-  document.getElementById("btnInsertAlpha").innerText = `杓稿叆 [${ch}]`;
+  document.getElementById("btnInsertAlpha").innerText = `輸入 [${ch}]`;
 
   const dirMatch = ctrlBuffer.match(/-(1|2|A|B)$/);
-  document.getElementById("ctrlDirBadge").innerText = dirMatch ? `鏂瑰悜: ${dirMatch[1]}` : "鏂瑰悜: 闋愯ō";
+  document.getElementById("ctrlDirBadge").innerText = dirMatch ? `方向: ${dirMatch[1]}` : "方向: 預設";
 }
 
 function cycleCtrlAlpha(delta) {
@@ -7622,7 +7622,7 @@ function pressKey(k) {
 
 function applyControllerCode() {
   if (!isMasterPowerOn) {
-    alert("闆荤墝绺介浕婧愮洰鍓嶇偤銆岀唲 (OFF)銆嶇媭鎱嬶紝璜嬪厛鎸夐爞閮ㄣ€岎煍� 绺介浕婧愩€嶉枊姗燂紒");
+    alert("電牌總電源目前為「熄 (OFF)」狀態，請先按頂部「🔌 總電源」開機！");
     return;
   }
 
@@ -7649,7 +7649,7 @@ function applyControllerCode() {
   confirmAndTriggerTransition();
 }
 
-// ==================== 鍠瓧榛為櫍寰绶ㄨ集鍣� & Helen 绶ㄨ集鍣ㄥ伐鍏� ====================
+// ==================== 單字點陣微調編輯器 & Helen 編輯器工具 ====================
 const charCanvas = document.getElementById("charEditorCanvas");
 const charCtx = charCanvas.getContext("2d");
 let editorGrid = [];
@@ -7749,7 +7749,7 @@ function applyEditorMatrixAsSignBitmap() {
 }
 
 function loadCharToEditor() {
-  const ch = document.getElementById("editCharInput").value || "閭�";
+  const ch = document.getElementById("editCharInput").value || "邨";
   const size = parseInt(document.getElementById("editCharSize").value);
   initEditorGrid(size);
   const key = `${ch}_${size}`;
@@ -7760,7 +7760,7 @@ function loadCharToEditor() {
 }
 
 function extractSystemCharToEditor() {
-  const ch = document.getElementById("editCharInput").value || "閭�";
+  const ch = document.getElementById("editCharInput").value || "邨";
   const size = parseInt(document.getElementById("editCharSize").value);
   initEditorGrid(size);
   const bmp = getCharBitmap(ch, size, false, 1.0, getEffectivePageWeight("zh"));
@@ -7782,14 +7782,14 @@ function saveEditedChar() {
 
 function persistGlyphLibrary() {
   try { localStorage.setItem("hk_bus_custom_glyphs_v2", JSON.stringify(builtInGlyphs)); }
-  catch(e) { alert("鐎忚鍣ㄥ劜瀛樼┖闁撲笉瓒筹紝璜嬪厛鍖嚭 JSON 鍌欎唤銆�"); }
+  catch(e) { alert("瀏覽器儲存空間不足，請先匯出 JSON 備份。"); }
 }
 function restoreDefaultGlyphLibrary() {
   const ok = confirm(
-    "纰哄畾瑕佹仮寰╁瓧楂旂法杓櫒鐨勯爯瑷瓧搴棊锛焅n\n" +
-    "鎸夈€岀⒑瀹氥€嶏細鐩墠姝ｅ湪浣跨敤鐨勮嚜瑷傚瓧褰㈡渻琚爯瑷瓧褰㈠彇浠ｃ€俓n" +
-    "鎸夈€屽彇娑堛€嶏細涓嶆渻浣滃嚭浠讳綍鏀瑰嫊銆俓n\n" +
-    "宸插彟瀛樼殑瀛楀韩銆佸反澹矾绶氬強鍏朵粬椤ず瑷畾涓嶆渻琚埅闄ゃ€�"
+    "確定要恢復字體編輯器的預設字庫嗎？\n\n" +
+    "按「確定」：目前正在使用的自訂字形會被預設字形取代。\n" +
+    "按「取消」：不會作出任何改動。\n\n" +
+    "已另存的字庫、巴士路線及其他顯示設定不會被刪除。"
   );
   if (!ok) return;
 
@@ -7801,11 +7801,11 @@ function restoreDefaultGlyphLibrary() {
   const sizeSelect = document.getElementById("editCharSize");
   if (chInput && sizeSelect) loadCharToEditor();
   renderSign();
-  alert("宸叉仮寰╁瓧楂旂法杓櫒鐨勯爯瑷瓧搴€�");
+  alert("已恢復字體編輯器的預設字庫。");
 }
 
 function saveGlyphSetAsNew() {
-  const name = prompt("璜嬬偤鏂板瓧搴懡鍚嶏細", "鎴戠殑 Hanover 瀛楀韩");
+  const name = prompt("請為新字庫命名：", "我的 Hanover 字庫");
   if (!name || !name.trim()) return;
   let sets = {};
   try { sets = JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1") || "{}"); } catch(e) {}
@@ -7813,25 +7813,25 @@ function saveGlyphSetAsNew() {
   try {
     localStorage.setItem("hk_bus_named_glyph_sets_v1", JSON.stringify(sets));
     refreshNamedGlyphSets(name.trim());
-    alert("宸插彟瀛樻柊瀛楀韩銆�" + name.trim() + "銆嶃€傚瓧搴繚瀛樺湪姝ょ€忚鍣紱寤鸿鍚屾檪鍖嚭 JSON 鍌欎唤銆�");
-  } catch(e) { alert("鍎插瓨澶辨晽锛氱€忚鍣ㄧ┖闁撳彲鑳戒笉瓒筹紝璜嬪厛鍖嚭 JSON銆�"); }
+    alert("已另存新字庫「" + name.trim() + "」。字庫保存在此瀏覽器；建議同時匯出 JSON 備份。");
+  } catch(e) { alert("儲存失敗：瀏覽器空間可能不足，請先匯出 JSON。"); }
 }
 function refreshNamedGlyphSets(selectName="") {
   const select=document.getElementById("savedGlyphSetSelect"); if(!select) return;
   let sets={}; try{sets=JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1")||"{}");}catch(e){}
-  select.innerHTML='<option value="">閬告搰宸插劜瀛樺瓧搴�</option>';
+  select.innerHTML='<option value="">選擇已儲存字庫</option>';
   Object.keys(sets).forEach(name=>{const opt=document.createElement("option");opt.value=name;opt.textContent=name;select.appendChild(opt);});
   if(selectName && sets[selectName]) select.value=selectName;
 }
 function loadNamedGlyphSet() {
   const select=document.getElementById("savedGlyphSetSelect"), name=select.value;
-  if(!name) { alert("璜嬪厛閬告搰宸插劜瀛樺瓧搴€�"); return; }
+  if(!name) { alert("請先選擇已儲存字庫。"); return; }
   let sets={}; try{sets=JSON.parse(localStorage.getItem("hk_bus_named_glyph_sets_v1")||"{}");}catch(e){}
-  if(!sets[name] || typeof sets[name]!=="object") { alert("鎵句笉鍒版瀛楀韩瀛樻獢銆�"); refreshNamedGlyphSets(); return; }
-  if(!confirm("杓夊叆銆�"+name+"銆嶆渻鍙栦唬鐩墠姝ｅ湪浣跨敤鐨勫瓧搴紝鏄惁绻肩簩锛�")) return;
+  if(!sets[name] || typeof sets[name]!=="object") { alert("找不到此字庫存檔。"); refreshNamedGlyphSets(); return; }
+  if(!confirm("載入「"+name+"」會取代目前正在使用的字庫，是否繼續？")) return;
   Object.keys(builtInGlyphs).forEach(k=>delete builtInGlyphs[k]);
   Object.assign(builtInGlyphs,JSON.parse(JSON.stringify(sets[name])));
-  persistGlyphLibrary(); clearFontCache(); renderSign(); alert("宸茶級鍏ュ瓧搴細銆�"+name+"銆嶃€�");
+  persistGlyphLibrary(); clearFontCache(); renderSign(); alert("已載入字庫：「"+name+"」。");
 }
 document.addEventListener("DOMContentLoaded",()=>{
   refreshNamedGlyphSets(); initGlobalLedDotShapeControl(); updateInvertDisplayAvailability();
@@ -7853,18 +7853,18 @@ function importGlyphSetJSON(event) {
     try {
       const data = JSON.parse(reader.result);
       const incoming = data && data.glyphs && typeof data.glyphs === "object" ? data.glyphs : data;
-      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw new Error("鏍煎紡涓嶆纰�");
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw new Error("格式不正確");
       const keys = Object.keys(incoming).filter(k => /_\d+$/.test(k) || !k.includes("_"));
-      if (!keys.length) throw new Error("鎵句笉鍒版湁鏁堝瓧褰㈣硣鏂�");
-      const replace = confirm("鎸夈€岀⒑瀹氥€嶆渻浠ュ尟鍏ュ瓧搴彇浠ｇ洰鍓嶅瓧搴紱鎸夈€屽彇娑堛€嶆渻鍚堜降瀛楀舰锛堝悓鍚嶅瓧褰互鍖叆鐗堟湰鐐烘簴锛夈€�");
+      if (!keys.length) throw new Error("找不到有效字形資料");
+      const replace = confirm("按「確定」會以匯入字庫取代目前字庫；按「取消」會合併字形（同名字形以匯入版本為準）。");
       if (replace) Object.keys(builtInGlyphs).forEach(k => delete builtInGlyphs[k]);
       keys.forEach(k => {
         const rows = incoming[k];
         if (Array.isArray(rows) && rows.length && rows.every(r => typeof r === "string" && /^[01]+$/.test(r))) builtInGlyphs[k.includes("_") ? k : `${k}_16`] = rows.slice();
       });
       persistGlyphLibrary(); clearFontCache(); renderSign();
-      alert("瀛楀韩鍖叆瀹屾垚銆�" + (replace ? "宸插彇浠ｇ洰鍓嶅瓧搴€�" : "宸插悎浣靛瓧褰€€�"));
-    } catch(err) { alert("鍖叆澶辨晽锛�" + err.message); }
+      alert("字庫匯入完成。" + (replace ? "已取代目前字庫。" : "已合併字形。"));
+    } catch(err) { alert("匯入失敗：" + err.message); }
     event.target.value = "";
   };
   reader.readAsText(file);
@@ -7899,7 +7899,7 @@ charCanvas.addEventListener("pointerdown", (e) => {
   }
 });
 
-// ==================== 灏堟 JSON 鍖嚭 / 璁€鍙� (瀹屾暣鍏煎鑸婄増 Save File) ====================
+// ==================== 專案 JSON 匯出 / 讀取 (完整兼容舊版 Save File) ====================
 function saveProjectJSON() {
   const data = {
     version: 6,
@@ -8130,7 +8130,7 @@ function loadProjectJSON(e) {
         signPages = [{
           routeTopText: data.routeTopText || "",
           routeTopSize: "auto",
-          line1: data.line1 || data.destZh || data.zh || "绛茬畷鐏�",
+          line1: data.line1 || data.destZh || data.zh || "筲箕灣",
           line2: data.line2 || data.destEn || data.en || "SHAU KEI WAN",
           line3: data.line3 || "",
           zhSize: "global",
@@ -8164,14 +8164,14 @@ function loadProjectJSON(e) {
       updateMarqueeTimer();
       updateControllerLCD("DEST: " + (signPages[0].line1 || rVal), "LOADED");
     } catch (err) {
-      alert("璁€鍙� JSON 澶辨晽锛岃珛纰鸿獚妾旀鏍煎紡姝ｇ⒑锛�");
+      alert("讀取 JSON 失敗，請確認檔案格式正確！");
     }
   };
   reader.readAsText(file);
   e.target.value = "";
 }
 
-// ==================== 鑸婄増 Helen 3.3 .BIN / .LST 瑙ｆ瀽 ====================
+// ==================== 舊版 Helen 3.3 .BIN / .LST 解析 ====================
 function importBinFile(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -8181,13 +8181,13 @@ function importBinFile(e) {
       const buf = ev.target.result;
       const bytes = new Uint8Array(buf);
       if (bytes.length < 16) {
-        throw new Error("妾旀閬庣窗锛屼甫闈炴湁鏁堢殑 Hanover Helen 3.3 璩囨枡搴€�");
+        throw new Error("檔案過細，並非有效的 Hanover Helen 3.3 資料庫。");
       }
 
       const asciiText = new TextDecoder("latin1").decode(bytes);
       const headerSample = asciiText.slice(0, 64);
       if (/HELEN\s*4|HELEN\s*5|ENCRYPTED|ERIC4/i.test(headerSample)) {
-        throw new Error("鍋垫脯鍒版柊鐗� Hanover Helen 4.x 鎴栧姞瀵嗘牸寮忥紝鏈ā鎿櫒鍍呮敮鎻磋垔鐗� Helen 3.3锛�");
+        throw new Error("偵測到新版 Hanover Helen 4.x 或加密格式，本模擬器僅支援舊版 Helen 3.3！");
       }
 
       const routeRecords = {};
@@ -8206,7 +8206,7 @@ function importBinFile(e) {
 
       const foundCodes = Object.keys(routeRecords);
       if (foundCodes.length === 0) {
-        throw new Error("鐒℃硶鍦ㄦ .BIN 鍏цВ鏋愬嚭鑸婄増 Helen 3.3 璺窔琛紙鍙兘鐐烘柊鐗堝姞瀵嗘牸寮忋€佸瓧搴獢鎴栭潪妯欐簴鎺掑垪锛夈€�");
+        throw new Error("無法在此 .BIN 內解析出舊版 Helen 3.3 路線表（可能為新版加密格式、字庫檔或非標準排列）。");
       }
 
       helenLoadedRoutes = routeRecords;
@@ -8215,16 +8215,16 @@ function importBinFile(e) {
       foundCodes.forEach(c => {
         const opt = document.createElement("option");
         opt.value = c;
-        opt.text = `${c} 鈥� ${routeRecords[c].line2}`;
+        opt.text = `${c} — ${routeRecords[c].line2}`;
         sel.appendChild(opt);
       });
 
-      document.getElementById("helenDbTitle").innerText = `馃搨 Helen 3.3 宸茶級鍏� (${foundCodes.length} 姊濊矾绶�)`;
+      document.getElementById("helenDbTitle").innerText = `📂 Helen 3.3 已載入 (${foundCodes.length} 條路線)`;
       document.getElementById("helenDbPanel").style.display = "flex";
       selectHelenDbRoute(foundCodes[0]);
-      alert(`鉁� 鎴愬姛璁€鍙栬垔鐗� Helen 3.3 璩囨枡搴紝鍏辫В鏋� ${foundCodes.length} 姊濊矾绶氾紒`);
+      alert(`✅ 成功讀取舊版 Helen 3.3 資料庫，共解析 ${foundCodes.length} 條路線！`);
     } catch (err) {
-      alert(`鉂� 璁€鍙栧け鏁楋細${err.message}\n\n鎻愮ず锛氭湰鍔熻兘鍍呴仼鐢ㄦ柤鑸婄増 Hanover Helen 3.3 鏈姞瀵� .BIN 妾旀锛屾柊鐗堬紙4.x 鎴栦互涓婏級涓嶉仼鐢ㄣ€俙);
+      alert(`❌ 讀取失敗：${err.message}\n\n提示：本功能僅適用於舊版 Hanover Helen 3.3 未加密 .BIN 檔案，新版（4.x 或以上）不適用。`);
     }
   };
   reader.readAsArrayBuffer(file);
@@ -8399,14 +8399,14 @@ function createTransitionSnapshotCanvas(targetGrid, overrideFlipState, overrideG
 
 function exportTransitionVideo() {
   if (typeof MediaRecorder === "undefined") {
-    alert("浣犵洰鍓嶄娇鐢ㄥ槄鐎忚鍣ㄥ敂鏀彺褰辩墖閷勮＝锛岃珛鏀圭敤銆岎煄烇笍 鍖嚭 GIF銆嶏紒\n锛堟彁绀猴細Chrome / Edge / Android 鏀彺鐩存帴鍖嚭 WebM 褰辩墖锛宨Phone Safari 寤鸿鐢ㄥ尟鍑� GIF锛�");
+    alert("你目前使用嘅瀏覽器唔支援影片錄製，請改用「🎞️ 匯出 GIF」！\n（提示：Chrome / Edge / Android 支援直接匯出 WebM 影片，iPhone Safari 建議用匯出 GIF）");
     return;
   }
   const btn = document.getElementById("btnRecordVideo");
   const origLabel = btn.innerText;
   const totalSec = parseFloat(document.getElementById("videoDurationSelect")?.value || "5.5");
   btn.disabled = true;
-  btn.innerText = `馃敶 閷勫奖涓� (${totalSec}s)...`;
+  btn.innerText = `🔴 錄影中 (${totalSec}s)...`;
 
   const mainC = document.getElementById("ledCanvas");
   const stream = mainC.captureStream(30);
@@ -8649,7 +8649,7 @@ function exportMarqueeGIF() {
   triggerBlobDownload(gifBlob, `HKBusLED_${route}_Marquee.gif`);
 }
 
-// ==================== 鍒濆鍖� ====================
+// ==================== 初始化 ====================
 initSavedRoutesMemory();
 renderPageTabs();
 loadPageToInputs(0);
@@ -8659,33 +8659,33 @@ applyCurrentSizeDirectly();
 initEditorGrid(16);
 extractSystemCharToEditor();
 lastCommittedState.grid = buildSignMatrix();
-updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
+updateControllerLCD("DEST: 筲箕灣", "READY");
 </script>
 
 <section id="routeSuite">
-  <h2>璺窔銆佹帶鍒跺櫒鍙婂牨绔欑郴绲�</h2>
-  <p class="suite-intro">LECIP 棰ㄦ牸鍫辩珯锛氳粖绔欐搴忋€佷笅涓€绔欙紡姝ょ珯椤ず锛堢磪锛忕稜鍦撻粸锛夊強鍙級鍏� MP3锛廤AV 閷勯煶锛涜矾绶氳硣鏂欏彲鑷寤虹珛鍙婂劜瀛樸€�</p>
-  <div class="suite-tabs" role="tablist" aria-label="鍔熻兘闋侀潰">
-    <button type="button" class="active" data-suite-tab="display">闆荤墝</button>
-    <button type="button" data-suite-tab="announce">鍫辩珯</button>
-    <button type="button" data-suite-tab="controller">璺窔锛忔帶鍒跺櫒</button>
-    <button type="button" data-suite-tab="combined">涓夊悎涓€</button>
+  <h2>路線、控制器及報站系統</h2>
+  <p class="suite-intro">LECIP 風格報站：車站次序、下一站／此站顯示（紅／綠圓點）及可載入 MP3／WAV 錄音；路線資料可自行建立及儲存。</p>
+  <div class="suite-tabs" role="tablist" aria-label="功能頁面">
+    <button type="button" class="active" data-suite-tab="display">電牌</button>
+    <button type="button" data-suite-tab="announce">報站</button>
+    <button type="button" data-suite-tab="controller">路線／控制器</button>
+    <button type="button" data-suite-tab="combined">三合一</button>
   </div>
 
   <div class="suite-panel active" data-suite-panel="display">
     <div class="suite-grid">
       <div class="suite-card">
-        <h3>鐩墠闆荤墝璩囨枡</h3>
-        <div class="suite-field"><label for="suiteRouteNo">璺窔绶ㄨ櫉</label><input id="suiteRouteNo" placeholder="渚嬪锛�968"></div>
-        <div class="suite-field"><label for="suiteDestination">鐩殑鍦帮紙涓枃锛�</label><input id="suiteDestination" placeholder="杓稿叆鐩殑鍦�"></div>
-        <div class="suite-field"><label for="suiteDestinationEn">鐩殑鍦帮紙鑻辨枃锛�</label><input id="suiteDestinationEn" placeholder="Destination"></div>
-        <button type="button" class="primary" id="suiteApplyDisplay">濂楃敤鍒板師鏈夐浕鐗�</button>
-        <p class="suite-muted">鍙洿鏂板師鏈夐浕鐗岀殑璺窔绶ㄨ櫉鍙婄洰鐨勫湴鏂囧瓧锛涘瓧楂斻€侀’绀烘ā寮忋€佸昂瀵稿強鍏朵粬瑷畾浠嶇敱鍘熺法杓櫒鎺у埗銆�</p>
+        <h3>目前電牌資料</h3>
+        <div class="suite-field"><label for="suiteRouteNo">路線編號</label><input id="suiteRouteNo" placeholder="例如：968"></div>
+        <div class="suite-field"><label for="suiteDestination">目的地（中文）</label><input id="suiteDestination" placeholder="輸入目的地"></div>
+        <div class="suite-field"><label for="suiteDestinationEn">目的地（英文）</label><input id="suiteDestinationEn" placeholder="Destination"></div>
+        <button type="button" class="primary" id="suiteApplyDisplay">套用到原有電牌</button>
+        <p class="suite-muted">只更新原有電牌的路線編號及目的地文字；字體、顯示模式、尺寸及其他設定仍由原編輯器控制。</p>
       </div>
       <div class="suite-card">
-        <h3>闆荤墝闋愯璩囨枡</h3>
-        <div class="suite-display" id="suiteDisplayPreview">璺窔绶ㄨ櫉銆€鐩殑鍦�</div>
-        <p class="suite-muted">瀵﹂殯椤ず鏁堟灉浠嶄互闋侀潰涓婃柟鍘熸湁闆荤墝鐣竷鐐烘簴銆�</p>
+        <h3>電牌預覽資料</h3>
+        <div class="suite-display" id="suiteDisplayPreview">路線編號　目的地</div>
+        <p class="suite-muted">實際顯示效果仍以頁面上方原有電牌畫布為準。</p>
       </div>
     </div>
   </div>
@@ -8693,41 +8693,41 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   <div class="suite-panel" data-suite-panel="announce">
     <div class="suite-grid">
       <div class="suite-card">
-        <h3>鍫辩珯鎺у埗</h3>
-        <div class="suite-display" id="suiteAnnouncement">灏氭湭閬告搰璺窔</div>
+        <h3>報站控制</h3>
+        <div class="suite-display" id="suiteAnnouncement">尚未選擇路線</div>
         <div class="suite-display" id="suiteLecipPassengerDisplay" style="margin-top:9px;color:#e5e7eb;background:#101820;border-color:#52616e;">
-          <div style="display:flex;align-items:center;gap:8px;font-size:.82rem;color:#94a3b8;"><span id="suiteLecipDot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#64748b;"></span><span id="suiteLecipState">鏈枊濮嬪牨绔�</span></div>
-          <div id="suiteLecipMainStop" style="font-size:1.25rem;color:#f8fafc;margin:7px 0 3px;">璜嬪厛杓夊叆璺窔</div>
-          <div id="suiteLecipFollowing" style="font-size:.82rem;color:#cbd5e1;">鏈湁寰岀簩杌婄珯璩囨枡</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:.82rem;color:#94a3b8;"><span id="suiteLecipDot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#64748b;"></span><span id="suiteLecipState">未開始報站</span></div>
+          <div id="suiteLecipMainStop" style="font-size:1.25rem;color:#f8fafc;margin:7px 0 3px;">請先載入路線</div>
+          <div id="suiteLecipFollowing" style="font-size:.82rem;color:#cbd5e1;">未有後續車站資料</div>
         </div>
         <div class="suite-row" style="margin-top:10px">
-          <button type="button" id="suitePrevStop">涓婁竴绔�</button>
-          <button type="button" class="primary" id="suiteNextStop">涓嬩竴绔欙紡鎾牨</button>
-          <button type="button" id="suiteThisStop">姝ょ珯锛忓埌绔�</button>
-          <button type="button" id="suiteRepeatStop">閲嶆挱</button>
+          <button type="button" id="suitePrevStop">上一站</button>
+          <button type="button" class="primary" id="suiteNextStop">下一站／播報</button>
+          <button type="button" id="suiteThisStop">此站／到站</button>
+          <button type="button" id="suiteRepeatStop">重播</button>
         </div>
         <div class="suite-grid" style="margin-top:10px">
           <div class="suite-card">
-            <h3>涓嬩竴绔欏唬鎾寗闊�</h3>
+            <h3>下一站廣播錄音</h3>
             <input type="file" id="suiteNextVoiceFile" accept="audio/mpeg,audio/wav,audio/*">
-            <p class="suite-muted">鍙偤鐩墠閬稿彇杌婄珯杓夊叆 MP3锛廤AV銆傞寗闊虫毇瀛樻柤鏈闁嬪暉鏈熼枔锛岄噸鏂版暣鐞嗗緦闇€閲嶆柊杓夊叆銆�</p>
+            <p class="suite-muted">可為目前選取車站載入 MP3／WAV。錄音暫存於本次開啟期間，重新整理後需重新載入。</p>
           </div>
           <div class="suite-card">
-            <h3>姝ょ珯寤ｆ挱閷勯煶</h3>
+            <h3>此站廣播錄音</h3>
             <input type="file" id="suiteThisVoiceFile" accept="audio/mpeg,audio/wav,audio/*">
-            <p class="suite-muted">鍒扮珯鏅傛挱鏀炬绔欓寗闊筹紱娌掓湁閷勯煶鏅傚彧鏇存柊椤ず鐙€鎱嬨€�</p>
+            <p class="suite-muted">到站時播放此站錄音；沒有錄音時只更新顯示狀態。</p>
           </div>
         </div>
-        <div class="suite-field"><label for="suiteAutoSeconds">鑷嫊鍫辩珯闁撻殧锛堢锛�</label><input id="suiteAutoSeconds" type="number" min="2" max="3600" value="15"></div>
+        <div class="suite-field"><label for="suiteAutoSeconds">自動報站間隔（秒）</label><input id="suiteAutoSeconds" type="number" min="2" max="3600" value="15"></div>
         <div class="suite-row">
-          <button type="button" id="suiteAutoStart">闁嬪鑷嫊鍫辩珯</button>
-          <button type="button" id="suiteAutoStop">鍋滄</button>
+          <button type="button" id="suiteAutoStart">開始自動報站</button>
+          <button type="button" id="suiteAutoStop">停止</button>
         </div>
         <div class="suite-status" id="suiteAnnounceStatus"></div>
       </div>
       <div class="suite-card">
-        <h3>琛岃粖閫插害</h3>
-        <div id="suiteProgress">璜嬪厛鍒般€岃矾绶氾紡鎺у埗鍣ㄣ€嶉伕鎿囨垨寤虹珛璺窔銆�</div>
+        <h3>行車進度</h3>
+        <div id="suiteProgress">請先到「路線／控制器」選擇或建立路線。</div>
         <ol class="suite-stoplist" id="suiteStopList"></ol>
       </div>
     </div>
@@ -8736,36 +8736,36 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   <div class="suite-panel" data-suite-panel="controller">
     <div class="suite-grid">
       <div class="suite-card">
-        <h3>鎺у埗鍣ㄩ鍨�</h3>
-        <div class="suite-field"><label for="suiteOperator">宸村＋鍏徃</label>
-          <select id="suiteOperator"><option value="citybus">鍩庡反 Citybus</option><option value="kmb">涔濆反 KMB</option></select>
+        <h3>控制器類型</h3>
+        <div class="suite-field"><label for="suiteOperator">巴士公司</label>
+          <select id="suiteOperator"><option value="citybus">城巴 Citybus</option><option value="kmb">九巴 KMB</option></select>
         </div>
-        <div class="suite-field"><label for="suiteControllerType">鎺у埗鍣ㄤ粙闈�</label>
-          <select id="suiteControllerType"><option value="t-head">鍩庡反 T 瀛楅牠鎺у埗鍣ㄩⅷ鏍�</option><option value="ddu">DDU 鍫辩珯锛忛浕鐗屾帶鍒跺櫒</option><option value="kmb">涔濆反鎺у埗鍣ㄩⅷ鏍�</option></select>
+        <div class="suite-field"><label for="suiteControllerType">控制器介面</label>
+          <select id="suiteControllerType"><option value="t-head">城巴 T 字頭控制器風格</option><option value="ddu">DDU 報站／電牌控制器</option><option value="kmb">九巴控制器風格</option></select>
         </div>
-        <div class="suite-display" id="suiteControllerScreen">READY<br>璜嬮伕鎿囪矾绶�</div>
-        <p class="suite-muted">T 瀛楅牠浠嬮潰鍏堜互鍙搷浣滅殑绨″寲鎺у埗鍣ㄦ柟寮忓姞鍏ワ紝鏈湁瓒冲瀵︾墿鍙冭€冨墠涓嶆渻鍐掔ū瀹屽叏閭勫師鏌愪竴娆剧湡姗熴€�</p>
+        <div class="suite-display" id="suiteControllerScreen">READY<br>請選擇路線</div>
+        <p class="suite-muted">T 字頭介面先以可操作的簡化控制器方式加入，未有足夠實物參考前不會冒稱完全還原某一款真機。</p>
       </div>
       <div class="suite-card">
-        <h3>閬告搰鎴栧缓绔嬭矾绶�</h3>
-        <div class="suite-field"><label for="suiteSavedRoutes">宸插劜瀛樿矾绶�</label><select id="suiteSavedRoutes"><option value="">-- 閬告搰璺窔 --</option></select></div>
+        <h3>選擇或建立路線</h3>
+        <div class="suite-field"><label for="suiteSavedRoutes">已儲存路線</label><select id="suiteSavedRoutes"><option value="">-- 選擇路線 --</option></select></div>
         <div class="suite-row">
-          <button type="button" id="suiteLoadRoute">杓夊叆</button>
-          <button type="button" id="suiteDeleteRoute">鍒櫎宸查伕璺窔</button>
+          <button type="button" id="suiteLoadRoute">載入</button>
+          <button type="button" id="suiteDeleteRoute">刪除已選路線</button>
         </div>
-        <div class="suite-field"><label for="suiteNewRouteNo">璺窔绶ㄨ櫉</label><input id="suiteNewRouteNo" placeholder="渚嬪锛�968"></div>
-        <div class="suite-field"><label for="suiteNewDest">鐩殑鍦帮紙涓枃锛�</label><input id="suiteNewDest" placeholder="鐩殑鍦�"></div>
-        <div class="suite-field"><label for="suiteNewDestEn">鐩殑鍦帮紙鑻辨枃锛�</label><input id="suiteNewDestEn" placeholder="Destination"></div>
-        <div class="suite-field"><label for="suiteNewStops">娌块€旇粖绔欙紙姣忚涓€绔欙紝鎸夋搴忚几鍏ワ級</label><textarea id="suiteNewStops" placeholder="绗竴绔�&#10;绗簩绔�&#10;绗笁绔�"></textarea></div>
+        <div class="suite-field"><label for="suiteNewRouteNo">路線編號</label><input id="suiteNewRouteNo" placeholder="例如：968"></div>
+        <div class="suite-field"><label for="suiteNewDest">目的地（中文）</label><input id="suiteNewDest" placeholder="目的地"></div>
+        <div class="suite-field"><label for="suiteNewDestEn">目的地（英文）</label><input id="suiteNewDestEn" placeholder="Destination"></div>
+        <div class="suite-field"><label for="suiteNewStops">沿途車站（每行一站，按次序輸入）</label><textarea id="suiteNewStops" placeholder="第一站&#10;第二站&#10;第三站"></textarea></div>
         <div class="suite-row">
-          <button type="button" class="primary" id="suiteSaveRoute">鍎插瓨锛忔洿鏂拌矾绶�</button>
-          <button type="button" id="suiteClearRouteForm">娓呯┖琛ㄦ牸</button>
+          <button type="button" class="primary" id="suiteSaveRoute">儲存／更新路線</button>
+          <button type="button" id="suiteClearRouteForm">清空表格</button>
         </div>
         <div class="suite-row" style="margin-top:8px">
-          <button type="button" id="suiteExportRoutes">鍖嚭璺窔 JSON</button>
-          <label style="display:block; flex:1 1 120px; border:1px solid #475569; border-radius:9px; padding:9px 12px; background:#1e293b; color:#e2e8f0; text-align:center; cursor:pointer">鍖叆璺窔 JSON<input type="file" id="suiteImportRoutes" accept=".json,application/json" style="display:none"></label>
+          <button type="button" id="suiteExportRoutes">匯出路線 JSON</button>
+          <label style="display:block; flex:1 1 120px; border:1px solid #475569; border-radius:9px; padding:9px 12px; background:#1e293b; color:#e2e8f0; text-align:center; cursor:pointer">匯入路線 JSON<input type="file" id="suiteImportRoutes" accept=".json,application/json" style="display:none"></label>
         </div>
-        <p class="suite-muted">璺窔鍙劜瀛樺湪鐩墠鐎忚鍣紱鍙尟鍑� JSON 鍌欎唤锛屼害鍙尟鍏ュ叾浠栬缃缓绔嬬殑璺窔銆�</p>
+        <p class="suite-muted">路線只儲存在目前瀏覽器；可匯出 JSON 備份，亦可匯入其他裝置建立的路線。</p>
       </div>
     </div>
   </div>
@@ -8773,17 +8773,17 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   <div class="suite-panel" data-suite-panel="combined">
     <div class="suite-combined">
       <div class="suite-card">
-        <h3>闆荤墝鍚屾</h3><div class="suite-display" id="suiteCombinedDisplay">鏈級鍏ヨ矾绶�</div>
+        <h3>電牌同步</h3><div class="suite-display" id="suiteCombinedDisplay">未載入路線</div>
       </div>
       <div class="suite-card">
-        <h3>鎺у埗鍣ㄧ媭鎱�</h3><div class="suite-display" id="suiteCombinedController">READY</div>
+        <h3>控制器狀態</h3><div class="suite-display" id="suiteCombinedController">READY</div>
       </div>
       <div class="suite-card">
-        <h3>鍫辩珯鍏у</h3><div class="suite-display" id="suiteCombinedAnnouncement">灏氭湭闁嬪</div>
+        <h3>報站內容</h3><div class="suite-display" id="suiteCombinedAnnouncement">尚未開始</div>
         <div class="suite-row" style="margin-top:10px">
-          <button type="button" id="suiteCombinedPrev">涓婁竴绔�</button>
-          <button type="button" class="primary" id="suiteCombinedNext">涓嬩竴绔�</button>
-          <button type="button" id="suiteCombinedRepeat">閲嶆挱</button>
+          <button type="button" id="suiteCombinedPrev">上一站</button>
+          <button type="button" class="primary" id="suiteCombinedNext">下一站</button>
+          <button type="button" id="suiteCombinedRepeat">重播</button>
         </div>
       </div>
     </div>
@@ -8804,7 +8804,7 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   const safeText = v => String(v || "").trim();
   try { routes = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(routes)) routes=[]; } catch(e) { routes=[]; }
 
-  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(routes)); } catch(e) { status("鐎忚鍣ㄥ劜瀛樼┖闁撲笉瓒筹紝鏈兘鍎插瓨璺窔銆�"); } }
+  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(routes)); } catch(e) { status("瀏覽器儲存空間不足，未能儲存路線。"); } }
   function status(msg){ $("suiteAnnounceStatus").textContent = msg || ""; }
   function setTab(name){
     document.querySelectorAll("#routeSuite [data-suite-tab]").forEach(b=>b.classList.toggle("active",b.dataset.suiteTab===name));
@@ -8813,8 +8813,8 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   document.querySelectorAll("#routeSuite [data-suite-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.suiteTab)));
   function fillRouteSelect(){
     const sel=$("suiteSavedRoutes"), old=sel.value;
-    sel.innerHTML='<option value="">-- 閬告搰璺窔 --</option>';
-    routes.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=(r.operator==="kmb"?"涔濆反 ":"鍩庡反 ")+r.no+" 鈥� "+r.destination;sel.appendChild(o);});
+    sel.innerHTML='<option value="">-- 選擇路線 --</option>';
+    routes.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=(r.operator==="kmb"?"九巴 ":"城巴 ")+r.no+" — "+r.destination;sel.appendChild(o);});
     if(routes.some(r=>r.id===old))sel.value=old;
   }
   function formRoute(){
@@ -8822,52 +8822,52 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
     const destination=safeText($("suiteNewDest").value);
     const destinationEn=safeText($("suiteNewDestEn").value);
     const stops=$("suiteNewStops").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    if(!no || !destination || !stops.length){alert("璜嬭嚦灏戝～瀵矾绶氱法铏熴€佷腑鏂囩洰鐨勫湴鍙婁竴鍊嬭粖绔欍€�");return null;}
+    if(!no || !destination || !stops.length){alert("請至少填寫路線編號、中文目的地及一個車站。");return null;}
     return {id:"route_"+Date.now(),operator:$("suiteOperator").value,no,destination,destinationEn,controller:$("suiteControllerType").value,stops};
   }
   function updateProgress(){
     const r=currentRoute;
-    if(!r){$("suiteProgress").textContent="璜嬪厛閬告搰璺窔銆�";$("suiteStopList").innerHTML="";return;}
+    if(!r){$("suiteProgress").textContent="請先選擇路線。";$("suiteStopList").innerHTML="";return;}
     const stop=r.stops[Math.min(currentStopIndex,r.stops.length-1)] || "";
-    $("suiteProgress").textContent=`${r.no}銆€${r.destination}锝滅洰鍓嶏細${stop}锛�${currentStopIndex+1}/${r.stops.length}锛塦;
+    $("suiteProgress").textContent=`${r.no}　${r.destination}｜目前：${stop}（${currentStopIndex+1}/${r.stops.length}）`;
     $("suiteStopList").innerHTML="";
-    r.stops.forEach((s,i)=>{const li=document.createElement("li");li.textContent=(i===currentStopIndex?"鈻� ":"")+s;$("suiteStopList").appendChild(li);});
+    r.stops.forEach((s,i)=>{const li=document.createElement("li");li.textContent=(i===currentStopIndex?"▶ ":"")+s;$("suiteStopList").appendChild(li);});
   }
   function updateLecipPassengerDisplay(){
     const r=currentRoute;
     const dot=$("suiteLecipDot"), state=$("suiteLecipState"), main=$("suiteLecipMainStop"), following=$("suiteLecipFollowing");
-    if(!r || !r.stops || !r.stops.length){dot.style.background="#64748b";state.textContent="鏈枊濮嬪牨绔�";main.textContent="璜嬪厛杓夊叆璺窔";following.textContent="鏈湁寰岀簩杌婄珯璩囨枡";return;}
+    if(!r || !r.stops || !r.stops.length){dot.style.background="#64748b";state.textContent="未開始報站";main.textContent="請先載入路線";following.textContent="未有後續車站資料";return;}
     const stop=r.stops[currentStopIndex] || r.destination;
     const isThis=lecipState==="this";
     dot.style.background=isThis?"#22c55e":"#ef4444";
-    state.textContent=isThis?"姝ょ珯锛堢稜鑹插湏榛烇級":"涓嬩竴绔欙紙绱呰壊鍦撻粸锛�";
+    state.textContent=isThis?"此站（綠色圓點）":"下一站（紅色圓點）";
     main.textContent=stop;
     const upcoming=r.stops.slice(currentStopIndex+1,currentStopIndex+4);
-    following.textContent=upcoming.length?"鍏跺緦锛�"+upcoming.join("銆€鈥恒€€"):"鍏跺緦娌掓湁涓€旂珯";
+    following.textContent=upcoming.length?"其後："+upcoming.join("　›　"):"其後沒有中途站";
   }
   function updateAnnouncement(){
-    if(!currentRoute){$("suiteAnnouncement").textContent="灏氭湭閬告搰璺窔";$("suiteCombinedAnnouncement").textContent="灏氭湭闁嬪";updateProgress();updateLecipPassengerDisplay();return;}
+    if(!currentRoute){$("suiteAnnouncement").textContent="尚未選擇路線";$("suiteCombinedAnnouncement").textContent="尚未開始";updateProgress();updateLecipPassengerDisplay();return;}
     const stop=currentRoute.stops[currentStopIndex] || currentRoute.destination;
-    const msg=(lecipState==="this"?"姝ょ珯锛�":"涓嬩竴绔欙細")+stop;
+    const msg=(lecipState==="this"?"此站：":"下一站：")+stop;
     $("suiteAnnouncement").textContent=msg;
     $("suiteCombinedAnnouncement").textContent=msg;
-    $("suiteCombinedController").textContent=`${$("suiteOperator").selectedOptions[0].textContent}锝�${$("suiteControllerType").selectedOptions[0].textContent}\n${currentRoute.no}銆€${currentRoute.destination}`;
+    $("suiteCombinedController").textContent=`${$("suiteOperator").selectedOptions[0].textContent}｜${$("suiteControllerType").selectedOptions[0].textContent}\n${currentRoute.no}　${currentRoute.destination}`;
     updateProgress();updateLecipPassengerDisplay();
   }
   function voiceKey(kind){return `${currentRoute?.id||"none"}:${currentStopIndex}:${kind}`;}
   function loadVoice(kind,file){
-    if(!currentRoute){status("璜嬪厛杓夊叆璺窔锛屽啀鐐鸿粖绔欏姞鍏ラ寗闊炽€�");return;}
+    if(!currentRoute){status("請先載入路線，再為車站加入錄音。");return;}
     if(!file)return;
-    if(!file.type.startsWith("audio/")){status("璜嬮伕鎿� MP3銆乄AV 鎴栧叾浠栭煶瑷婃獢妗堛€�");return;}
+    if(!file.type.startsWith("audio/")){status("請選擇 MP3、WAV 或其他音訊檔案。");return;}
     const key=voiceKey(kind),old=voiceClips.get(key);if(old)URL.revokeObjectURL(old);
     voiceClips.set(key,URL.createObjectURL(file));
-    status(`宸茬偤銆�${currentRoute.stops[currentStopIndex]}銆嶈級鍏�${kind==="next"?"涓嬩竴绔�":"姝ょ珯"}閷勯煶銆俙);
+    status(`已為「${currentRoute.stops[currentStopIndex]}」載入${kind==="next"?"下一站":"此站"}錄音。`);
   }
   function playVoice(kind){
-    if(!currentRoute){status("璜嬪厛杓夊叆璺窔銆�");return;}
+    if(!currentRoute){status("請先載入路線。");return;}
     const url=voiceClips.get(voiceKey(kind));
-    if(!url){status(`鐩墠杌婄珯鏈級鍏�${kind==="next"?"涓嬩竴绔�":"姝ょ珯"}閷勯煶銆傝珛鍏堥伕鎿� MP3锛廤AV銆俙);return;}
-    try{if(currentVoiceAudio){currentVoiceAudio.pause();currentVoiceAudio.currentTime=0;}currentVoiceAudio=new Audio(url);currentVoiceAudio.play().catch(()=>status("鐎忚鍣ㄦ湭鑳芥挱鏀鹃寗闊筹紝璜嬪啀鎸変竴娆℃挱鏀炬垨妾㈡煡闊抽噺銆�"));status("姝ｅ湪鎾斁鍫辩珯閷勯煶銆�");}catch(e){status("鐒℃硶鎾斁閫欐閷勯煶銆�");}
+    if(!url){status(`目前車站未載入${kind==="next"?"下一站":"此站"}錄音。請先選擇 MP3／WAV。`);return;}
+    try{if(currentVoiceAudio){currentVoiceAudio.pause();currentVoiceAudio.currentTime=0;}currentVoiceAudio=new Audio(url);currentVoiceAudio.play().catch(()=>status("瀏覽器未能播放錄音，請再按一次播放或檢查音量。"));status("正在播放報站錄音。");}catch(e){status("無法播放這段錄音。");}
   }
   function announceNext(){
     if(!currentRoute)return;
@@ -8882,7 +8882,7 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
     $("suiteRouteNo").value=currentRoute.no;
     $("suiteDestination").value=currentRoute.destination;
     $("suiteDestinationEn").value=currentRoute.destinationEn || "";
-    $("suiteDisplayPreview").textContent=`${currentRoute.no}銆€${currentRoute.destination}${currentRoute.destinationEn?"\n"+currentRoute.destinationEn:""}`;
+    $("suiteDisplayPreview").textContent=`${currentRoute.no}　${currentRoute.destination}${currentRoute.destinationEn?"\n"+currentRoute.destinationEn:""}`;
     $("suiteCombinedDisplay").textContent=$("suiteDisplayPreview").textContent;
     $("suiteControllerScreen").textContent=`${currentRoute.no}\n${currentRoute.destination}\nROUTE LOADED`;
     try {
@@ -8894,14 +8894,14 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
         if(typeof loadPageToInputs==="function")loadPageToInputs(0);
         if(typeof isHybridBlindMode==="function" && isHybridBlindMode()){
           const prev=lastCommittedState||{};
-          if(typeof triggerBlindRollAnimation==="function")triggerBlindRollAnimation(prev.route,prev.line1,prev.line2,prev.line3,"CITYBUS 鍩庡反");
+          if(typeof triggerBlindRollAnimation==="function")triggerBlindRollAnimation(prev.route,prev.line1,prev.line2,prev.line3,"CITYBUS 城巴");
           if(typeof triggerHybridRouteFlipAnimation==="function")triggerHybridRouteFlipAnimation(prev.route,currentRoute.no);
         }
         if(typeof renderSign==="function")renderSign(true);
         if(typeof updateControllerLCD==="function")updateControllerLCD("DEST: "+currentRoute.destination,"ROUTE");
         if(typeof lastCommittedState!=="undefined")lastCommittedState={...lastCommittedState,route:currentRoute.no,line1:currentRoute.destination,line2:currentRoute.destinationEn||"",line3:"",grid:buildSignMatrix()};
       }
-    } catch(e){ console.warn("鍘熸湁闆荤墝鍚屾鏈兘瀹屾垚",e); }
+    } catch(e){ console.warn("原有電牌同步未能完成",e); }
     updateAnnouncement();
   }
   function loadRoute(id){
@@ -8912,22 +8912,22 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
     $("suiteNewRouteNo").value=r.no;$("suiteNewDest").value=r.destination;
     $("suiteNewDestEn").value=r.destinationEn || "";$("suiteNewStops").value=r.stops.join("\n");
     syncDisplay();
-    status("宸茶級鍏ヨ矾绶� "+r.no+"銆�");
+    status("已載入路線 "+r.no+"。");
   }
   $("suiteSaveRoute").addEventListener("click",()=>{
     const r=formRoute();if(!r)return;
     const idx=routes.findIndex(x=>x.no===r.no && x.operator===r.operator);
     if(idx>=0){r.id=routes[idx].id;routes[idx]=r;}else routes.unshift(r);
     persist();fillRouteSelect();$("suiteSavedRoutes").value=r.id;loadRoute(r.id);
-    status("璺窔宸插劜瀛樸€�");
+    status("路線已儲存。");
   });
   $("suiteLoadRoute").addEventListener("click",()=>loadRoute($("suiteSavedRoutes").value));
   $("suiteDeleteRoute").addEventListener("click",()=>{
     const id=$("suiteSavedRoutes").value;if(!id)return;
-    if(!confirm("纰哄畾鍒櫎閫欐宸插劜瀛樿矾绶氾紵"))return;
+    if(!confirm("確定刪除這條已儲存路線？"))return;
     routes=routes.filter(r=>r.id!==id);persist();fillRouteSelect();
     if(currentRoute && currentRoute.id===id){currentRoute=null;updateAnnouncement();}
-    status("宸插埅闄よ矾绶氥€�");
+    status("已刪除路線。");
   });
   $("suiteClearRouteForm").addEventListener("click",()=>{$("suiteNewRouteNo").value="";$("suiteNewDest").value="";$("suiteNewDestEn").value="";$("suiteNewStops").value="";});
   $("suiteExportRoutes").addEventListener("click",()=>{
@@ -8939,25 +8939,25 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
     try{
       const data=JSON.parse(await file.text());
       const incoming=Array.isArray(data)?data:data.routes;
-      if(!Array.isArray(incoming))throw new Error("鏍煎紡涓嶆纰�");
+      if(!Array.isArray(incoming))throw new Error("格式不正確");
       const valid=incoming.filter(r=>r && safeText(r.no) && safeText(r.destination) && Array.isArray(r.stops) && r.stops.length);
-      if(!valid.length)throw new Error("鎵句笉鍒版湁鏁堣矾绶�");
+      if(!valid.length)throw new Error("找不到有效路線");
       valid.forEach(r=>{r.id=r.id || ("route_import_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));r.operator=r.operator==="kmb"?"kmb":"citybus";r.stops=r.stops.map(s=>safeText(s)).filter(Boolean);});
-      if(!confirm(`鎵惧埌 ${valid.length} 姊濇湁鏁堣矾绶氥€傚尟鍏ヤ甫鍚堜降鍒扮従鏈夎矾绶氾紵`))return;
+      if(!confirm(`找到 ${valid.length} 條有效路線。匯入並合併到現有路線？`))return;
       valid.forEach(r=>{const i=routes.findIndex(x=>x.no===r.no && x.operator===r.operator);if(i>=0){r.id=routes[i].id;routes[i]=r;}else routes.unshift(r);});
-      persist();fillRouteSelect();status(`宸插尟鍏� ${valid.length} 姊濊矾绶氥€俙);
-    }catch(err){alert("鍖叆澶辨晽锛�"+err.message);}finally{ev.target.value="";}
+      persist();fillRouteSelect();status(`已匯入 ${valid.length} 條路線。`);
+    }catch(err){alert("匯入失敗："+err.message);}finally{ev.target.value="";}
   });
   $("suiteApplyDisplay").addEventListener("click",()=>{
     const no=safeText($("suiteRouteNo").value),dest=safeText($("suiteDestination").value),en=safeText($("suiteDestinationEn").value);
-    if(!no || !dest){alert("璜嬪～瀵矾绶氱法铏熷強涓枃鐩殑鍦般€�");return;}
+    if(!no || !dest){alert("請填寫路線編號及中文目的地。");return;}
     try{
       $("routeInput").value=no;if(typeof ctrlBuffer!=="undefined")ctrlBuffer=no;
       if(typeof signPages!=="undefined" && signPages[0]){signPages[0].line1=dest;signPages[0].line2=en;if(typeof loadPageToInputs==="function")loadPageToInputs(0);if(typeof renderSign==="function")renderSign(true);}
-      $("suiteDisplayPreview").textContent=`${no}銆€${dest}${en?"\n"+en:""}`;
+      $("suiteDisplayPreview").textContent=`${no}　${dest}${en?"\n"+en:""}`;
       $("suiteCombinedDisplay").textContent=$("suiteDisplayPreview").textContent;
-      status("宸插鐢ㄥ埌鍘熸湁闆荤墝銆�");
-    }catch(e){alert("鍚屾鍘熸湁闆荤墝鏅傚嚭鐝惧晱椤岋紝璜嬫鏌ュ師闆荤墝绶ㄨ集鍣ㄣ€�");}
+      status("已套用到原有電牌。");
+    }catch(e){alert("同步原有電牌時出現問題，請檢查原電牌編輯器。");}
   });
   function moveStop(delta){
     if(!currentRoute || !currentRoute.stops.length)return;
@@ -8974,13 +8974,13 @@ updateControllerLCD("DEST: 绛茬畷鐏�", "READY");
   $("suiteCombinedNext").addEventListener("click",()=>{moveStop(1);announceNext();});
   $("suiteCombinedRepeat").addEventListener("click",()=>playVoice(lecipState==="this"?"this":"next"));
   $("suiteAutoStart").addEventListener("click",()=>{
-    if(!currentRoute){status("璜嬪厛杓夊叆璺窔銆�");return;}
+    if(!currentRoute){status("請先載入路線。");return;}
     const sec=Math.max(2,Math.min(3600,Number($("suiteAutoSeconds").value)||15));
     if(autoTimer)clearInterval(autoTimer);
-    autoTimer=setInterval(()=>{if(currentStopIndex<currentRoute.stops.length-1){moveStop(1);announceNext();}else{clearInterval(autoTimer);autoTimer=null;status("宸插埌璺窔绲傞粸锛岃嚜鍕曞牨绔欏仠姝€€�");}},sec*1000);
-    status(`鑷嫊鍫辩珯宸查枊濮嬶紝姣� ${sec} 绉掓洿鏂颁竴娆°€俙);
+    autoTimer=setInterval(()=>{if(currentStopIndex<currentRoute.stops.length-1){moveStop(1);announceNext();}else{clearInterval(autoTimer);autoTimer=null;status("已到路線終點，自動報站停止。");}},sec*1000);
+    status(`自動報站已開始，每 ${sec} 秒更新一次。`);
   });
-  $("suiteAutoStop").addEventListener("click",()=>{if(autoTimer)clearInterval(autoTimer);autoTimer=null;status("鑷嫊鍫辩珯宸插仠姝€€�");});
+  $("suiteAutoStop").addEventListener("click",()=>{if(autoTimer)clearInterval(autoTimer);autoTimer=null;status("自動報站已停止。");});
   $("suiteOperator").addEventListener("change",()=>{if(currentRoute){currentRoute.operator=$("suiteOperator").value;updateAnnouncement();}});
   $("suiteControllerType").addEventListener("change",()=>{if(currentRoute){currentRoute.controller=$("suiteControllerType").value;updateAnnouncement();}});
   fillRouteSelect();updateAnnouncement();
@@ -9005,13 +9005,13 @@ window.addEventListener("load", function () {
     document.fonts.load('400 288px "Citybus_Hanover"'),
     document.fonts.load('500 300px "Roboto Condensed"'),
     document.fonts.load('700 300px "Roboto Condensed"'),
-    document.fonts.load('300 16px "Noto Sans HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('400 16px "Noto Sans HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('500 16px "Noto Sans HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('700 16px "Noto Sans HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('900 16px "Noto Sans HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('400 16px "Noto Serif HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�'),
-    document.fonts.load('700 16px "Noto Serif HK"', '涓挵绛茬畷鐏ｆ椇瑙掗妳閼肩仯姗熷牬缍撶壒蹇�')
+    document.fonts.load('300 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('400 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('500 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('700 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('900 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('400 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+    document.fonts.load('700 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快')
   ];
   Promise.allSettled(loads).then(refreshSignAfterFontsReady);
   if (document.fonts.ready && typeof document.fonts.ready.then === "function") {
@@ -9039,12 +9039,12 @@ window.addEventListener("load", function () {
       const card=title.parentElement;
       const btn=document.createElement("button");
       btn.type="button"; btn.className="section-fold-btn";
-      btn.setAttribute("aria-expanded","true"); btn.setAttribute("aria-label","鏀跺悎鎴栧睍闁嬫鍔熻兘鍗€");
-      btn.textContent="鈱�";
+      btn.setAttribute("aria-expanded","true"); btn.setAttribute("aria-label","收合或展開此功能區");
+      btn.textContent="⌄";
       btn.addEventListener("click",function(ev){
         ev.stopPropagation();
         const collapsed=card.classList.toggle("section-collapsed");
-        btn.textContent=collapsed?"鈥�":"鈱�";
+        btn.textContent=collapsed?"›":"⌄";
         btn.setAttribute("aria-expanded",String(!collapsed));
       });
       title.appendChild(btn);
