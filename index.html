@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -6992,24 +6993,48 @@ function drawCurrentCanvasFrame() {
   drawWindshieldOverlay(ctx, canvas.width, canvas.height);
 }
 
-let __fontReadyRefreshScheduled = false;
-let __fontReadyRefreshDone = false;
-function scheduleFontReadyRefresh() {
-  if (__fontReadyRefreshScheduled || __fontReadyRefreshDone || !document.fonts || !document.fonts.ready) return;
-  __fontReadyRefreshScheduled = true;
-  document.fonts.ready.then(() => {
-    __fontReadyRefreshDone = true;
-    if (typeof clearFontCache === "function") clearFontCache();
-    if (typeof renderSign === "function" && document.getElementById("ledCanvas")) {
-      renderSign(false);
-    }
-  }).catch(() => {
-    __fontReadyRefreshDone = true;
+// Do not draw the LED matrix until the page and every font used by the
+// sign renderer have finished loading. This prevents the first render from
+// being rasterized with a temporary fallback font on GitHub Pages.
+let __busSignFontsReady = false;
+let __busSignFontsPromise = null;
+function waitForBusSignFonts() {
+  if (__busSignFontsPromise) return __busSignFontsPromise;
+  __busSignFontsPromise = new Promise(resolve => {
+    const begin = () => {
+      if (!document.fonts) { resolve(); return; }
+      const requests = [
+        document.fonts.load('400 288px "Citybus_Hanover"'),
+        document.fonts.load('700 288px "Citybus_Clear_English"'),
+        document.fonts.load('500 300px "Roboto Condensed"'),
+        document.fonts.load('700 300px "Roboto Condensed"'),
+        document.fonts.load('300 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('400 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('500 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('700 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('900 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('400 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
+        document.fonts.load('700 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快')
+      ];
+      Promise.allSettled(requests).then(() => document.fonts.ready).then(resolve, resolve);
+    };
+    if (document.readyState === "complete") begin();
+    else window.addEventListener("load", begin, { once: true });
   });
+  return __busSignFontsPromise;
 }
 
 function renderSign(triggerAnim = true) {
-  scheduleFontReadyRefresh();
+  if (!__busSignFontsReady) {
+    waitForBusSignFonts().then(() => {
+      if (__busSignFontsReady) return;
+      __busSignFontsReady = true;
+      if (typeof clearFontCache === "function") clearFontCache();
+      if (typeof CITYBUS_HANOVER_OTF_CANVAS_CACHE !== "undefined") CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
+      renderSign(false);
+    });
+    return;
+  }
   const canvas = document.getElementById("ledCanvas");
   const tech = document.getElementById("ledColor").value;
   if (displayMode === "triview") {
@@ -8988,40 +9013,6 @@ updateControllerLCD("DEST: 筲箕灣", "READY");
 </script>
 
 
-<script id="citybus-hanover-font-ready">
-let _hanoverFontRefreshTimer = null;
-function refreshSignAfterFontsReady() {
-  clearTimeout(_hanoverFontRefreshTimer);
-  _hanoverFontRefreshTimer = setTimeout(function () {
-    if (typeof CITYBUS_HANOVER_OTF_CANVAS_CACHE !== "undefined") CITYBUS_HANOVER_OTF_CANVAS_CACHE.clear();
-    if (typeof clearFontCache === "function") clearFontCache();
-    if (typeof renderSign === "function") renderSign(false);
-  }, 60);
-}
-window.addEventListener("load", function () {
-  if (!document.fonts || typeof renderSign !== "function") return;
-  const loads = [
-    document.fonts.load('700 288px "Citybus_Clear_English"'),
-    document.fonts.load('400 288px "Citybus_Hanover"'),
-    document.fonts.load('500 300px "Roboto Condensed"'),
-    document.fonts.load('700 300px "Roboto Condensed"'),
-    document.fonts.load('300 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('400 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('500 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('700 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('900 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('400 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-    document.fonts.load('700 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快')
-  ];
-  Promise.allSettled(loads).then(refreshSignAfterFontsReady);
-  if (document.fonts.ready && typeof document.fonts.ready.then === "function") {
-    document.fonts.ready.then(refreshSignAfterFontsReady);
-  }
-  if (typeof document.fonts.addEventListener === "function") {
-    document.fonts.addEventListener("loadingdone", refreshSignAfterFontsReady);
-  }
-});
-</script>
 
 <style id="citybus-foldable-sections">
 .card-title { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; }
@@ -9059,3 +9050,4 @@ window.addEventListener("load", function () {
 </footer>
 </body>
 </html>
+```
