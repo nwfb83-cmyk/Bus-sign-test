@@ -5327,7 +5327,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v83_ss4_zh_kmb_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v84_ss4_zh_thin_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
@@ -5456,7 +5456,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     let hiWeight = renderWeight;
     if (isCtbZh || isKmbHanoverZh) {
       if (zhTargetW <= 300) {
-        hiWeight = isSerifZh ? 700 : 500;
+        hiWeight = 400;
       } else if (isSerifZh) {
         hiWeight = zhTargetW > 850 ? 700 : 500;
       } else if (targetSize <= 20) {
@@ -5477,7 +5477,9 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     ctx.fillText(char, hiW / 2, (targetSize / 2 + effectiveYOff) * ss);
 
     const effectiveThresh = ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300)
-      ? Math.min(145, Math.max(55, Math.round(threshold * 0.78)))
+      ? (isSerifZh
+          ? Math.min(160, Math.max(60, Math.round(threshold * 0.96)))
+          : Math.min(155, Math.max(60, Math.round(threshold * 0.92))))
       : ((isCtbZh || isKmbHanoverZh)
           ? (isSerifZh
               ? (targetSize <= 20
@@ -5525,7 +5527,9 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
 
         let cellScore;
         if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300) {
-          cellScore = isSerifZh ? Math.max(avg, strokePeak * 0.88) : Math.max(avg, strokePeak * 0.82);
+          // For thin (<=300), keep serif vertical stems lean using maxRow-only
+          // so internal counters stay wide open before 1px thinning.
+          cellScore = isSerifZh ? Math.max(avg, maxRow * 0.72) : Math.max(avg, strokePeak * 0.65);
         } else {
           // Use maxRow only for serif bold/medium so horizontal hairlines stay
           // continuous without bloating thick vertical stems into internal gaps.
