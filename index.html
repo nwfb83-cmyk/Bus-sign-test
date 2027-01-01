@@ -8,11 +8,11 @@
 <meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@500;700&family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
 <title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
-  /* Hong Kong-style Chinese & 16x16 dot-matrix fonts loaded consistently via Google Fonts
-     so local and web (GitHub Pages) render identically. */
+  /* Hong Kong-style Chinese & cross-platform Latin fonts loaded consistently via Google Fonts
+     (Arimo matches Arial metrics on Android/Linux/Windows) so local and web render identically. */
 
   :root {
     --bg-dark: #111317;
@@ -960,12 +960,12 @@
       <div class="row" style="background:#16191e; padding:8px; border-radius:6px; border:1px solid #2c313a;">
         <div class="col">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer; color:#e4e7ec; font-weight:600;">
-            <input type="checkbox" id="shrinkSuffixChk" onchange="renderSign()" disabled>
+            <input type="checkbox" id="shrinkSuffixChk" checked onchange="onRouteLetterFullHeightToggle(this.checked)">
             路線編號英文字母保持全高（與數字同屬編號）
           </label>
           <div class="row" style="margin-top:4px;">
             <span style="font-size:0.78rem; color:var(--text-muted);">編號英文字母高度: <b id="suffixHeightVal">100%</b></span>
-            <input type="range" id="suffixHeightSlider" min="100" max="100" value="100" disabled style="flex:1;" oninput="document.getElementById('suffixHeightVal').innerText='100%'; renderSign();">
+            <input type="range" id="suffixHeightSlider" min="50" max="100" value="100" style="flex:1;" oninput="updateHanoverGlyphControls('routeLetterHeight', this.value)">
           </div>
         </div>
       </div>
@@ -1347,10 +1347,10 @@
             <option value="HANOVER_CTB" selected>Hanover 城巴字體 (CH16粗黑中文 + 高身Super X數字 + 清晰窄身英文)</option>
             <option value="HANOVER_KMB">Hanover 九巴字體 (明體襯線中文 + 圓弧緊湊數字 + 窄體英文)</option>
             <option value="REAL_KMB">現實九巴字體 (宋體大碼中文 + KMB 11×26 路線數字 + 窄身大楷英文字體)</option>
-            <option value='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif'>系統黑體 (蘋方 / 微軟正黑)</option>
-            <option value='"Heiti TC", "SimHei", sans-serif'>粗黑體 (Heiti / SimHei)</option>
-            <option value='"DFKai-SB", "BiauKai", "KaiTi", "Noto Serif CJK TC", serif'>港式布牌粗楷體 / 標楷體</option>
-            <option value='"MingLiU", "PMingLiU", "Noto Serif TC", serif'>明體 / 新細明體 (Gorba 實機預設)</option>
+            <option value='"Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif'>港式無襯線黑體 (Noto Sans HK)</option>
+            <option value='"Noto Sans HK", "Heiti TC", "SimHei", sans-serif'>粗黑體 (Noto Sans HK / Heiti)</option>
+            <option value='"Noto Serif HK", "DFKai-SB", "BiauKai", serif'>港式楷/明襯線體 (Noto Serif HK)</option>
+            <option value='"Noto Serif HK", "MingLiU", "PMingLiU", serif'>明體 / 宋體 (Noto Serif HK / Gorba 實機風格)</option>
           </select>
         </div>
         <div class="col" style="max-width: 95px;">
@@ -2915,17 +2915,17 @@ function bridgeBoldLedGaps(bitmap) {
 const KMB_TYPEFACE_CACHE = new Map();
 function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = false, widthFactor = 1) {
   if (!/^[A-Za-z0-9]$/.test(char) || !targetSize) return null;
-  const cacheKey = `kmb3dot_v2_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
+  const cacheKey = `kmb3dot_v3_arimo_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
   if (KMB_TYPEFACE_CACHE.has(cacheKey)) return KMB_TYPEFACE_CACHE.get(cacheKey);
   const canvas = document.createElement('canvas');
   canvas.width = 640; canvas.height = 420;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   if (!ctx) return null;
   const px = 300;
-  const family = 'Arial, "Helvetica Neue", sans-serif';
-  // Wait for the requested face when it is available; otherwise canvas uses the listed local fallbacks.
-  if (document.fonts && document.fonts.check(`500 ${px}px "Roboto Condensed"`)) {
-    document.fonts.load(`500 ${px}px "Roboto Condensed"`);
+  const family = '"Arimo", Arial, "Helvetica Neue", sans-serif';
+  // Wait for the requested web face when available; otherwise canvas uses the listed local fallbacks.
+  if (document.fonts && !document.fonts.check(`500 ${px}px "Arimo"`)) {
+    document.fonts.load(`500 ${px}px "Arimo"`);
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.font = `${Math.max(100, Math.min(900, parseInt(weight) || 700))} ${px}px ${family}`;
@@ -5238,7 +5238,7 @@ function thinChineseOnePixelByGray(bitmap, grayGrid) {
 }
 
 function adjustCitybusDigitWeight(bitmap, weight) {
-  if (!bitmap || !bitmap.length || !/^\d$/.test(String(weight))) return bitmap;
+  if (!bitmap || !bitmap.length || !/^\d+$/.test(String(weight))) return bitmap;
   const w = Math.max(100, Math.min(900, parseInt(weight, 10) || 800));
   // Keep the original Hanover digit contour as the base. Only the LED-cell
   // stroke density changes: <=300 uses the existing topology-preserving thin
@@ -5327,7 +5327,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v80_fonts_ready_sync_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v82_ss4_zh_sync_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
@@ -5411,17 +5411,6 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     return empty;
   }
 
-  const off = document.getElementById("offscreenCanvas");
-  off.width = charW;
-  off.height = targetSize;
-  const ctx = off.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, charW, targetSize);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
   const isHanCharacter = !isAscii && /\p{Script=Han}/u.test(char);
   const isKmbZh = isHanCharacter && (hanoverVariant === "kmb" || isAnyGorbaTech());
   const isKmbHanoverZh = isHanCharacter && hanoverVariant === "kmb";
@@ -5439,58 +5428,152 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     ? (pageFontVariantOverride === "ctb_thin" ? 300
       : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight))
     : (isKmbEnglish && !isRouteNum ? Math.min(effectiveWeight, 500) : effectiveWeight);
-  const fontSizePx = isRouteNum
-    ? Math.round(targetSize * 1.04)
-    : (isCtbZh ? Math.round(targetSize * 0.90) : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90)));
-  ctx.font = `${renderWeight} ${fontSizePx}px ${fontFam}`;
-
   const effectiveYOff = (!isAscii && targetSize <= 20 && yOff > 0) ? 0 : yOff;
-  ctx.save();
-  if (isRouteNum) {
-    const metrics = ctx.measureText(char);
-    const naturalW = Math.max(1, metrics.width);
-    const scaleX = (charW * 0.96) / naturalW;
-    ctx.translate(charW / 2, targetSize / 2 + effectiveYOff);
-    ctx.scale(scaleX, 1.0);
-    ctx.fillText(char, 0, 0);
-  } else if (isKmbLatinLetter) {
-    // Fit the real condensed letter into its LED cell without cropping it.
-    const metrics = ctx.measureText(char);
-    const naturalW = Math.max(1, metrics.width);
-    const scaleX = Math.min(1, (charW * 0.96) / naturalW);
-    ctx.translate(charW / 2, targetSize / 2 + effectiveYOff);
-    ctx.scale(scaleX, 1.0);
-    ctx.fillText(char, 0, 0);
-  } else {
-    ctx.fillText(char, charW / 2, targetSize / 2 + effectiveYOff);
-  }
-  ctx.restore();
-
-  // Slightly lower coverage threshold for medium-weight CTB Chinese so thin
-  // strokes survive rasterisation without thickening neighbouring strokes.
   const zhTargetW = pageFontVariantOverride === "ctb_thin" ? 300
     : (pageFontVariantOverride === "ctb_bold" ? Math.max(700, effectiveWeight) : effectiveWeight);
-  const effectiveThresh = (isCtbZh || isKmbHanoverZh)
-    ? (zhTargetW <= 300
-        ? Math.min(140, Math.max(45, Math.round(threshold * 0.78)))
-        : (zhTargetW <= 500
-            ? Math.min(155, Math.max(45, Math.round(threshold * 0.85)))
-            : Math.max(45, Math.round(threshold * 0.72))))
-    : (isKmbZh ? Math.max(45, Math.round(threshold * 0.72)) : threshold);
-  const imgData = ctx.getImageData(0, 0, charW, targetSize).data;
+
+  const off = document.getElementById("offscreenCanvas");
   const matrix = [];
   const grayGrid = [];
-  for (let y = 0; y < targetSize; y++) {
-    const row = [];
-    const gRow = [];
-    for (let x = 0; x < charW; x++) {
-      const idx = (y * charW + x) * 4;
-      const gVal = imgData[idx];
-      gRow.push(gVal);
-      row.push(gVal >= effectiveThresh ? 1 : 0);
+
+  if (isHanCharacter) {
+    // 4x supersampled rasterization eliminates cross-platform hinting drift
+    // (DirectWrite vs Skia/FreeType) and preserves thin horizontal strokes in
+    // complex characters (e.g. 筲, 箕, 灣) and Songti/Ming hairlines.
+    const ss = 4;
+    const hiW = charW * ss;
+    const hiH = targetSize * ss;
+    off.width = hiW;
+    off.height = hiH;
+    const ctx = off.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, hiW, hiH);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const isSerifZh = /serif|ming|song|kai/i.test((fontFam.split(",")[0] || fontFam));
+    let hiWeight = renderWeight;
+    if (isCtbZh || isKmbHanoverZh) {
+      if (zhTargetW <= 300) {
+        hiWeight = isSerifZh ? 700 : 500;
+      } else if (targetSize <= 20) {
+        if (zhTargetW <= 500) hiWeight = isSerifZh ? 500 : 400;
+        else if (zhTargetW <= 850) hiWeight = 500;
+        else hiWeight = 700;
+      } else {
+        if (zhTargetW <= 500) hiWeight = isSerifZh ? 500 : 400;
+        else if (zhTargetW <= 850) hiWeight = 700;
+        else hiWeight = 900;
+      }
+    } else {
+      hiWeight = isSerifZh ? (targetSize <= 20 ? 500 : (effectiveWeight >= 600 ? 700 : 500)) : (targetSize <= 20 ? Math.min(500, renderWeight) : renderWeight);
     }
-    matrix.push(row);
-    grayGrid.push(gRow);
+
+    const fontSizePx = isCtbZh ? Math.round(targetSize * 0.92) : Math.round(targetSize * 0.96);
+    ctx.font = `${hiWeight} ${Math.round(fontSizePx * ss)}px ${fontFam}`;
+    ctx.fillText(char, hiW / 2, (targetSize / 2 + effectiveYOff) * ss);
+
+    const effectiveThresh = ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300)
+      ? Math.min(145, Math.max(55, Math.round(threshold * 0.78)))
+      : ((isCtbZh || isKmbHanoverZh)
+          ? (targetSize <= 20
+              ? (zhTargetW <= 500
+                  ? Math.min(180, Math.max(70, Math.round(threshold * 1.12)))
+                  : Math.min(175, Math.max(70, Math.round(threshold * 1.06))))
+              : (zhTargetW <= 500
+                  ? Math.min(170, Math.max(60, Math.round(threshold * 1.04)))
+                  : Math.min(165, Math.max(55, Math.round(threshold * 0.98)))))
+          : (isKmbZh ? Math.max(55, Math.round(threshold * 0.92)) : threshold));
+
+    const imgData = ctx.getImageData(0, 0, hiW, hiH).data;
+    for (let y = 0; y < targetSize; y++) {
+      const row = [];
+      const gRow = [];
+      const y0 = y * ss;
+      for (let x = 0; x < charW; x++) {
+        const x0 = x * ss;
+        let total = 0;
+        let maxRow = 0;
+        const colSums = [0, 0, 0, 0];
+        for (let dy = 0; dy < ss; dy++) {
+          let rSum = 0;
+          const rowBase = ((y0 + dy) * hiW + x0) * 4;
+          for (let dx = 0; dx < ss; dx++) {
+            const v = imgData[rowBase + dx * 4];
+            total += v;
+            rSum += v;
+            colSums[dx] += v;
+          }
+          const rMean = rSum / ss;
+          if (rMean > maxRow) maxRow = rMean;
+        }
+        const maxCol = Math.max(colSums[0], colSums[1], colSums[2], colSums[3]) / ss;
+        const avg = total / (ss * ss);
+        const strokePeak = Math.max(maxRow, maxCol);
+        gRow.push(Math.round(avg));
+
+        let cellScore;
+        if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300) {
+          cellScore = isSerifZh ? Math.max(avg, strokePeak * 0.88) : Math.max(avg, strokePeak * 0.82);
+        } else {
+          cellScore = isSerifZh ? Math.max(avg, strokePeak * 0.56) : avg;
+        }
+        row.push(cellScore >= effectiveThresh ? 1 : 0);
+      }
+      matrix.push(row);
+      grayGrid.push(gRow);
+    }
+  } else {
+    off.width = charW;
+    off.height = targetSize;
+    const ctx = off.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, charW, targetSize);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const fontSizePx = isRouteNum
+      ? Math.round(targetSize * 1.04)
+      : (!isAscii ? Math.round(targetSize * 0.96) : Math.round(targetSize * 0.90));
+    ctx.font = `${renderWeight} ${fontSizePx}px ${fontFam}`;
+
+    ctx.save();
+    if (isRouteNum) {
+      const metrics = ctx.measureText(char);
+      const naturalW = Math.max(1, metrics.width);
+      const scaleX = (charW * 0.96) / naturalW;
+      ctx.translate(charW / 2, targetSize / 2 + effectiveYOff);
+      ctx.scale(scaleX, 1.0);
+      ctx.fillText(char, 0, 0);
+    } else if (isKmbLatinLetter) {
+      // Fit the real condensed letter into its LED cell without cropping it.
+      const metrics = ctx.measureText(char);
+      const naturalW = Math.max(1, metrics.width);
+      const scaleX = Math.min(1, (charW * 0.96) / naturalW);
+      ctx.translate(charW / 2, targetSize / 2 + effectiveYOff);
+      ctx.scale(scaleX, 1.0);
+      ctx.fillText(char, 0, 0);
+    } else {
+      ctx.fillText(char, charW / 2, targetSize / 2 + effectiveYOff);
+    }
+    ctx.restore();
+
+    const imgData = ctx.getImageData(0, 0, charW, targetSize).data;
+    for (let y = 0; y < targetSize; y++) {
+      const row = [];
+      const gRow = [];
+      for (let x = 0; x < charW; x++) {
+        const idx = (y * charW + x) * 4;
+        const gVal = imgData[idx];
+        gRow.push(gVal);
+        row.push(gVal >= threshold ? 1 : 0);
+      }
+      matrix.push(row);
+      grayGrid.push(gRow);
+    }
   }
 
   // Thin Hanover Chinese (Citybus and KMB): remove surplus LED cells from
@@ -5503,7 +5586,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     if (zhTargetW <= 300) {
       // Thin Chinese: strictly 1px strokes via grayscale-guided 2x2 thinning (no broken Zhang-Suen hooks).
       zhOut = thinChineseOnePixelByGray(matrix, grayGrid);
-    } else if (zhTargetW <= 600) {
+    } else if (zhTargetW <= 600 && targetSize >= 22) {
       // Medium/semi-thin Chinese: clean 2px vertical stems while keeping gaps clear.
       zhOut = thickenChineseTwoPixel(matrix);
     }
@@ -5560,7 +5643,7 @@ function persistHanoverGlyphAdjustments() {
 // KMB route-code letters: optional horizontal compression uses max-pooling,
 // not nearest-neighbour sampling. Every original lit LED column contributes
 // to the result, so strokes do not break into scattered/missing dots.
-function resizeKmbRouteLetterSafely(source, widthPct, heightPct, minDstW = 2) {
+function resizeKmbRouteLetterSafely(source, widthPct, heightPct, minDstW = 2, alignBottom = false) {
   if (!source || !source.length || !source[0].length) return source;
   const srcH = source.length, srcW = source[0].length;
   const dstW = Math.max(minDstW, Math.min(srcW, Math.round(srcW * widthPct / 100)));
@@ -5577,10 +5660,10 @@ function resizeKmbRouteLetterSafely(source, widthPct, heightPct, minDstW = 2) {
   // Keep vertical scaling on the existing renderer; only route-letter width
   // gets the dot-preserving compression path.
   if (Math.abs(heightPct - 100) < 0.1) return out;
-  return resizeGlyphMatrix(out, 100, heightPct, minDstW);
+  return resizeGlyphMatrix(out, 100, heightPct, minDstW, alignBottom);
 }
 
-function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
+function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1, alignBottom = false) {
   if (!source || !source.length || !source[0].length) return source;
   if (Math.abs(widthPct - 100) < 0.1 && Math.abs(heightPct - 100) < 0.1) return source;
   const srcH = source.length, srcW = source[0].length;
@@ -5591,13 +5674,38 @@ function resizeGlyphMatrix(source, widthPct, heightPct, minDstW = 1) {
   const inkH = maxY-minY+1;
   const dstInkH = Math.max(1, Math.min(srcH-2, Math.round(inkH * heightPct / 100)));
   const out = Array.from({length: srcH}, () => Array(dstW).fill(0));
-  const top = Math.max(0, Math.floor((srcH-dstInkH)/2));
-  for (let y=0; y<dstInkH; y++) {
-    const dy=top+y;
-    const sy=minY+Math.min(inkH-1,Math.floor((y+0.5)*inkH/dstInkH));
-    for (let x=0; x<dstW; x++) {
-      const sx=Math.min(srcW-1,Math.floor((x+0.5)*srcW/dstW));
-      out[dy][x]=source[sy][sx]?1:0;
+  const top = alignBottom
+    ? Math.max(0, Math.min(srcH - dstInkH, maxY - dstInkH + 1))
+    : Math.max(0, Math.floor((srcH - dstInkH) / 2));
+  if (dstInkH < inkH) {
+    // Use max-pooling when downscaling vertically so thin horizontal bars in
+    // route suffix letters (e.g. E, A, F, H, B, X) do not drop out at 75%.
+    for (let y=0; y<dstInkH; y++) {
+      const dy=top+y;
+      const ry0=Math.floor(y * inkH / dstInkH);
+      const ry1=Math.max(ry0 + 1, Math.ceil((y + 1) * inkH / dstInkH));
+      const sy0=minY + ry0;
+      const sy1=Math.min(maxY + 1, minY + ry1);
+      for (let x=0; x<dstW; x++) {
+        const sx0=(dstW < srcW) ? Math.floor(x * srcW / dstW) : Math.min(srcW - 1, Math.floor((x + 0.5) * srcW / dstW));
+        const sx1=(dstW < srcW) ? Math.min(srcW, Math.max(sx0 + 1, Math.ceil((x + 1) * srcW / dstW))) : (sx0 + 1);
+        let on=0;
+        for (let sy=sy0; sy<sy1 && !on; sy++) {
+          for (let sx=sx0; sx<sx1; sx++) {
+            if (source[sy][sx]) { on=1; break; }
+          }
+        }
+        out[dy][x]=on;
+      }
+    }
+  } else {
+    for (let y=0; y<dstInkH; y++) {
+      const dy=top+y;
+      const sy=minY+Math.min(inkH-1,Math.floor((y+0.5)*inkH/dstInkH));
+      for (let x=0; x<dstW; x++) {
+        const sx=Math.min(srcW-1,Math.floor((x+0.5)*srcW/dstW));
+        out[dy][x]=source[sy][sx]?1:0;
+      }
     }
   }
   return out;
@@ -5625,15 +5733,22 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   let raw = getCharBitmapRaw(char, targetSize, isRouteNum, compressWidthFactor, customWeight, customFontFamily);
   if (/^[0-9]$/.test(String(char))) raw = repairMissingNumeralDots(raw);
   const variant = getHanoverFontVariant();
-  if (!raw || !raw.length || char === ' ' || !variant) return raw;
+  if (!raw || !raw.length || char === ' ') return raw;
   const key = String(char);
+  const isRouteLetter = isRouteNum && /^[A-Za-z]$/.test(key);
+  if (!variant) {
+    if (isRouteLetter && hanoverGlobalRouteLetterHeight < 100) {
+      return resizeGlyphMatrix(raw, 100, hanoverGlobalRouteLetterHeight, 1, true);
+    }
+    return raw;
+  }
   const local = hanoverGlyphAdjustments[key] || {width:100,height:100};
   // KMB route numerals must also obey the width controls: the control panel
   // explicitly offers global and per-glyph width adjustment for these digits.
   // Keep KMB's own raster design, and resize only after rasterisation.
   if (variant !== "ctb" && variant !== "kmb") return raw;
   let categoryHeight = 100;
-  if (isRouteNum) categoryHeight = hanoverGlobalRouteNumberHeight;
+  if (isRouteNum) categoryHeight = isRouteLetter ? Math.round(hanoverGlobalRouteNumberHeight * (hanoverGlobalRouteLetterHeight / 100)) : hanoverGlobalRouteNumberHeight;
   else if (/^[0-9]$/.test(key)) categoryHeight = hanoverGlobalNumberHeight;
   else if (/^[A-Za-z]$/.test(key)) categoryHeight = hanoverGlobalEnglishHeight;
   else if (/\p{Script=Han}/u.test(key)) categoryHeight = hanoverGlobalChineseHeight;
@@ -5641,26 +5756,57 @@ function getCharBitmap(char, targetSize, isRouteNum = false, compressWidthFactor
   const applyGlobalW = isRouteNum ? hanoverGlobalGlyphWidth : 100;
   const finalWidthPct = applyGlobalW * (local.width / 100);
   const finalHeightPct = categoryHeight * (local.height / 100);
+  const alignBottom = isRouteLetter && hanoverGlobalRouteLetterHeight < 100;
   // Only KMB route-code Latin letters use the optional dot-preserving
   // compression. If the source is already at its minimum width, it stays
   // unchanged; digits and destination English retain their original paths.
-  if (variant === "kmb" && isRouteNum && /^[A-Za-z]$/.test(key) && finalWidthPct < 100) {
-    return resizeKmbRouteLetterSafely(raw, finalWidthPct, finalHeightPct, minW);
+  if (variant === "kmb" && isRouteLetter && finalWidthPct < 100) {
+    return resizeKmbRouteLetterSafely(raw, finalWidthPct, finalHeightPct, minW, alignBottom);
   }
-  return resizeGlyphMatrix(raw, finalWidthPct, finalHeightPct, minW);
+  return resizeGlyphMatrix(raw, finalWidthPct, finalHeightPct, minW, alignBottom);
+}
+function syncRouteLetterHeightUI() {
+  const h = Math.max(50, Math.min(100, parseInt(hanoverGlobalRouteLetterHeight) || 100));
+  hanoverGlobalRouteLetterHeight = h;
+  const rl = document.getElementById('hanoverRouteLetterHeight');
+  const rlv = document.getElementById('hanoverRouteLetterHeightVal');
+  const sl = document.getElementById('suffixHeightSlider');
+  const slv = document.getElementById('suffixHeightVal');
+  const chk = document.getElementById('shrinkSuffixChk');
+  if (rl) rl.value = h;
+  if (rlv) rlv.textContent = h + '%';
+  if (sl) sl.value = h;
+  if (slv) slv.textContent = h + '%';
+  if (chk) chk.checked = (h >= 100);
+}
+function onRouteLetterFullHeightToggle(keepFull) {
+  if (keepFull) {
+    hanoverGlobalRouteLetterHeight = 100;
+  } else if (hanoverGlobalRouteLetterHeight >= 100) {
+    hanoverGlobalRouteLetterHeight = 75;
+  }
+  syncRouteLetterHeightUI();
+  persistHanoverGlyphAdjustments();
+  clearFontCache();
+  renderSign();
 }
 function updateHanoverGlyphControls(which, value) {
   const v = String(value);
   if (which === 'globalWidth') { hanoverGlobalGlyphWidth = Math.max(50,Math.min(150,parseInt(v)||100)); document.getElementById('hanoverGlobalWidthVal').textContent=hanoverGlobalGlyphWidth+'%'; }
   if (which === 'routeNumberHeight' || which === 'routeLetterHeight' || which === 'numberHeight' || which === 'englishHeight' || which === 'chineseHeight') {
-    const value = Math.max(50,Math.min(which === 'routeLetterHeight' ? 100 : 180,parseInt(v)||100));
-    if (which === 'routeNumberHeight') hanoverGlobalRouteNumberHeight = value;
-    if (which === 'routeLetterHeight') hanoverGlobalRouteLetterHeight = value;
-    if (which === 'numberHeight') hanoverGlobalNumberHeight = value;
-    if (which === 'englishHeight') hanoverGlobalEnglishHeight = value;
-    if (which === 'chineseHeight') hanoverGlobalChineseHeight = value;
-    const prefix = which === 'routeNumberHeight' ? 'hanoverRouteNumberHeight' : which === 'routeLetterHeight' ? 'hanoverRouteLetterHeight' : which === 'numberHeight' ? 'hanoverNumberHeight' : which === 'englishHeight' ? 'hanoverEnglishHeight' : 'hanoverChineseHeight';
-    document.getElementById(prefix+'Val').textContent=value+'%';
+    const val = Math.max(50,Math.min(which === 'routeLetterHeight' ? 100 : 180,parseInt(v)||100));
+    if (which === 'routeNumberHeight') hanoverGlobalRouteNumberHeight = val;
+    if (which === 'routeLetterHeight') {
+      hanoverGlobalRouteLetterHeight = val;
+      syncRouteLetterHeightUI();
+    }
+    if (which === 'numberHeight') hanoverGlobalNumberHeight = val;
+    if (which === 'englishHeight') hanoverGlobalEnglishHeight = val;
+    if (which === 'chineseHeight') hanoverGlobalChineseHeight = val;
+    if (which !== 'routeLetterHeight') {
+      const prefix = which === 'routeNumberHeight' ? 'hanoverRouteNumberHeight' : which === 'numberHeight' ? 'hanoverNumberHeight' : which === 'englishHeight' ? 'hanoverEnglishHeight' : 'hanoverChineseHeight';
+      document.getElementById(prefix+'Val').textContent=val+'%';
+    }
   }
   if (which === 'target') { syncHanoverSingleGlyphControls(); return; }
   if (which === 'singleWidth' || which === 'singleHeight') {
@@ -7001,10 +7147,10 @@ function collectActiveSignCjkChars() {
     }
   };
   document.querySelectorAll('input[type="text"], textarea').forEach(el => scan(el.value));
-  if (typeof pagesData !== "undefined" && Array.isArray(pagesData)) {
-    pagesData.forEach(p => {
+  if (typeof signPages !== "undefined" && Array.isArray(signPages)) {
+    signPages.forEach(p => {
       if (!p) return;
-      scan(p.destZh); scan(p.viaZh); scan(p.zh); scan(p.line1); scan(p.line2);
+      scan(p.line1); scan(p.line2); scan(p.line3); scan(p.routeTopText);
     });
   }
   return Array.from(chars).join("");
@@ -7022,13 +7168,15 @@ function ensureSignFontsLoadedForActiveText() {
   }
   if (!missing) return false;
   const reqs = [
-    document.fonts.load('400 16px "DotGothic16"', missing),
     document.fonts.load('300 16px "Noto Sans HK"', missing),
     document.fonts.load('400 16px "Noto Sans HK"', missing),
     document.fonts.load('500 16px "Noto Sans HK"', missing),
     document.fonts.load('700 16px "Noto Sans HK"', missing),
+    document.fonts.load('900 16px "Noto Sans HK"', missing),
     document.fonts.load('400 16px "Noto Serif HK"', missing),
-    document.fonts.load('700 16px "Noto Serif HK"', missing)
+    document.fonts.load('500 16px "Noto Serif HK"', missing),
+    document.fonts.load('700 16px "Noto Serif HK"', missing),
+    document.fonts.load('900 16px "Noto Serif HK"', missing)
   ];
   Promise.allSettled(reqs).then(() => {
     if (typeof clearFontCache === "function") clearFontCache();
@@ -7047,16 +7195,19 @@ function waitForBusSignFonts() {
       const requests = [
         document.fonts.load('400 288px "Citybus_Hanover"'),
         document.fonts.load('700 288px "Citybus_Clear_English"'),
+        document.fonts.load('500 300px "Arimo"'),
+        document.fonts.load('700 300px "Arimo"'),
         document.fonts.load('500 300px "Roboto Condensed"'),
         document.fonts.load('700 300px "Roboto Condensed"'),
-        document.fonts.load('400 16px "DotGothic16"', seed),
         document.fonts.load('300 16px "Noto Sans HK"', seed),
         document.fonts.load('400 16px "Noto Sans HK"', seed),
         document.fonts.load('500 16px "Noto Sans HK"', seed),
         document.fonts.load('700 16px "Noto Sans HK"', seed),
         document.fonts.load('900 16px "Noto Sans HK"', seed),
         document.fonts.load('400 16px "Noto Serif HK"', seed),
-        document.fonts.load('700 16px "Noto Serif HK"', seed)
+        document.fonts.load('500 16px "Noto Serif HK"', seed),
+        document.fonts.load('700 16px "Noto Serif HK"', seed),
+        document.fonts.load('900 16px "Noto Serif HK"', seed)
       ];
       Promise.allSettled(requests).then(() => document.fonts.ready).then(resolve, resolve);
     };
@@ -7903,10 +8054,7 @@ function loadNamedGlyphSet() {
 }
 document.addEventListener("DOMContentLoaded",()=>{
   refreshNamedGlyphSets(); initGlobalLedDotShapeControl(); updateInvertDisplayAvailability();
-  const rl = document.getElementById("hanoverRouteLetterHeight");
-  const rlv = document.getElementById("hanoverRouteLetterHeightVal");
-  if (rl) rl.value = hanoverGlobalRouteLetterHeight;
-  if (rlv) rlv.textContent = hanoverGlobalRouteLetterHeight + "%";
+  syncRouteLetterHeightUI();
 });
 function exportGlyphSetJSON() {
   const payload = {format:"hk-bus-glyph-library",version:1,exportedAt:new Date().toISOString(),glyphs:builtInGlyphs};
@@ -7982,7 +8130,7 @@ function saveProjectJSON() {
     suffixHeight: document.getElementById("suffixHeightSlider").value,
     routeCompressRule: document.getElementById("routeCompressRule").value,
     routeWidthSlider: document.getElementById("routeWidthSlider").value,
-    hanoverGlobalGlyphWidth, hanoverGlobalRouteNumberHeight, hanoverGlobalNumberHeight, hanoverGlobalEnglishHeight, hanoverGlobalChineseHeight, hanoverGlyphAdjustments,
+    hanoverGlobalGlyphWidth, hanoverGlobalRouteNumberHeight, hanoverGlobalRouteLetterHeight, hanoverGlobalNumberHeight, hanoverGlobalEnglishHeight, hanoverGlobalChineseHeight, hanoverGlyphAdjustments,
     flipSpeedSlider: document.getElementById("flipSpeedSlider").value,
     blindLogo: document.getElementById("blindLogoInput").value,
     blindTheme: document.getElementById("blindThemeSelect").value,
@@ -8070,11 +8218,14 @@ function loadProjectJSON(e) {
       ctrlBuffer = rVal;
       document.getElementById("ledColor").value = data.ledColor || "amber";
       document.getElementById("sideRoutePos").value = data.sideRoutePos || "right";
-      if (data.shrinkSuffix !== undefined) document.getElementById("shrinkSuffixChk").checked = data.shrinkSuffix;
-      if (data.suffixHeight) {
-        document.getElementById("suffixHeightSlider").value = data.suffixHeight;
-        document.getElementById("suffixHeightVal").innerText = data.suffixHeight + "%";
+      if (data.hanoverGlobalRouteLetterHeight !== undefined) {
+        hanoverGlobalRouteLetterHeight = Math.max(50, Math.min(100, parseInt(data.hanoverGlobalRouteLetterHeight) || 100));
+      } else if (data.suffixHeight) {
+        hanoverGlobalRouteLetterHeight = Math.max(50, Math.min(100, parseInt(data.suffixHeight) || 100));
+      } else if (data.shrinkSuffix !== undefined) {
+        hanoverGlobalRouteLetterHeight = data.shrinkSuffix ? 100 : 75;
       }
+      syncRouteLetterHeightUI();
       if (data.routeCompressRule) document.getElementById("routeCompressRule").value = data.routeCompressRule;
       if (data.routeWidthSlider) {
         document.getElementById("routeWidthSlider").value = data.routeWidthSlider;
