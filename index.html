@@ -3095,17 +3095,17 @@ function isAnyGorbaTech() {
 
 function getEffectiveZhFontFamily(defaultFallback = null) {
   if (customLoadedFontName && document.getElementById("useCustomFontZhChk").checked) {
-    return `"${customLoadedFontName}", "DotGothic16", "Noto Sans HK", sans-serif`;
+    return `"${customLoadedFontName}", "Noto Sans HK", sans-serif`;
   }
   if (isAnyGorbaTech() && !defaultFallback) {
     return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", serif';
   }
   const variant = getHanoverFontVariant();
   if (variant === "ctb") {
-    return '"DotGothic16", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif';
+    return '"Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif';
   }
   if (variant === "kmb") {
-    return '"Noto Serif HK", "DotGothic16", "Noto Sans HK", serif';
+    return '"Noto Serif HK", "Noto Sans HK", serif';
   }
   return defaultFallback || document.getElementById("fontFamilySelect").value;
 }
