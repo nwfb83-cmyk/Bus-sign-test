@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -9,18 +8,11 @@
 <meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
 <title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
-  /* Hong Kong-style Chinese fonts for the CTB/KMB sign presets.
-     Google Fonts loads online; local system fonts remain as fallbacks. */
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap');
+  /* Hong Kong-style Chinese & 16x16 dot-matrix fonts loaded consistently via Google Fonts
+     so local and web (GitHub Pages) render identically. */
 
   :root {
     --bg-dark: #111317;
@@ -3103,27 +3095,27 @@ function isAnyGorbaTech() {
 
 function getEffectiveZhFontFamily(defaultFallback = null) {
   if (customLoadedFontName && document.getElementById("useCustomFontZhChk").checked) {
-    return `"${customLoadedFontName}", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif`;
+    return `"${customLoadedFontName}", "DotGothic16", "Noto Sans HK", sans-serif`;
   }
   if (isAnyGorbaTech() && !defaultFallback) {
     return '"Noto Serif HK", "MingLiU", "PMingLiU", "Songti TC", serif';
   }
   const variant = getHanoverFontVariant();
   if (variant === "ctb") {
-    return '"Noto Sans HK", "Heiti TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
+    return '"DotGothic16", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif';
   }
   if (variant === "kmb") {
-    return '"Noto Sans HK", "Heiti TC", "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
+    return '"Noto Serif HK", "DotGothic16", "Noto Sans HK", serif';
   }
   return defaultFallback || document.getElementById("fontFamilySelect").value;
 }
 
-function getEffectiveEnFontFamily(defaultFallback = '"Arial", "Helvetica Neue", "Roboto", sans-serif') {
+function getEffectiveEnFontFamily(defaultFallback = '"Roboto Condensed", "Arial", "Helvetica Neue", sans-serif') {
   if (customLoadedFontName && document.getElementById("useCustomFontEnChk").checked) {
     return `"${customLoadedFontName}", ${defaultFallback}`;
   }
   if (isAnyGorbaTech() || getHanoverFontVariant() === "kmb") {
-    return '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
+    return '"Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
   }
   return defaultFallback;
 }
@@ -6998,23 +6990,73 @@ function drawCurrentCanvasFrame() {
 // being rasterized with a temporary fallback font on GitHub Pages.
 let __busSignFontsReady = false;
 let __busSignFontsPromise = null;
+const __loadedCjkChars = new Set();
+
+function collectActiveSignCjkChars() {
+  const chars = new Set();
+  const scan = (str) => {
+    if (!str) return;
+    for (const ch of String(str)) {
+      if (ch.charCodeAt(0) > 127) chars.add(ch);
+    }
+  };
+  document.querySelectorAll('input[type="text"], textarea').forEach(el => scan(el.value));
+  if (typeof pagesData !== "undefined" && Array.isArray(pagesData)) {
+    pagesData.forEach(p => {
+      if (!p) return;
+      scan(p.destZh); scan(p.viaZh); scan(p.zh); scan(p.line1); scan(p.line2);
+    });
+  }
+  return Array.from(chars).join("");
+}
+
+function ensureSignFontsLoadedForActiveText() {
+  if (!document.fonts) return false;
+  const active = collectActiveSignCjkChars();
+  let missing = "";
+  for (const ch of active) {
+    if (!__loadedCjkChars.has(ch)) {
+      __loadedCjkChars.add(ch);
+      missing += ch;
+    }
+  }
+  if (!missing) return false;
+  const reqs = [
+    document.fonts.load('400 16px "DotGothic16"', missing),
+    document.fonts.load('300 16px "Noto Sans HK"', missing),
+    document.fonts.load('400 16px "Noto Sans HK"', missing),
+    document.fonts.load('500 16px "Noto Sans HK"', missing),
+    document.fonts.load('700 16px "Noto Sans HK"', missing),
+    document.fonts.load('400 16px "Noto Serif HK"', missing),
+    document.fonts.load('700 16px "Noto Serif HK"', missing)
+  ];
+  Promise.allSettled(reqs).then(() => {
+    if (typeof clearFontCache === "function") clearFontCache();
+    renderSign(false);
+  });
+  return true;
+}
+
 function waitForBusSignFonts() {
   if (__busSignFontsPromise) return __busSignFontsPromise;
   __busSignFontsPromise = new Promise(resolve => {
     const begin = () => {
       if (!document.fonts) { resolve(); return; }
+      const seed = '中環筲箕灣旺角銅鑼灣機場經特快' + collectActiveSignCjkChars();
+      for (const ch of seed) __loadedCjkChars.add(ch);
       const requests = [
         document.fonts.load('400 288px "Citybus_Hanover"'),
         document.fonts.load('700 288px "Citybus_Clear_English"'),
         document.fonts.load('500 300px "Roboto Condensed"'),
         document.fonts.load('700 300px "Roboto Condensed"'),
-        document.fonts.load('300 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('400 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('500 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('700 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('900 16px "Noto Sans HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('400 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快'),
-        document.fonts.load('700 16px "Noto Serif HK"', '中環筲箕灣旺角銅鑼灣機場經特快')
+        document.fonts.load('400 16px "DotGothic16"', seed),
+        document.fonts.load('300 16px "Noto Sans HK"', seed),
+        document.fonts.load('400 16px "Noto Sans HK"', seed),
+        document.fonts.load('500 16px "Noto Sans HK"', seed),
+        document.fonts.load('700 16px "Noto Sans HK"', seed),
+        document.fonts.load('900 16px "Noto Sans HK"', seed),
+        document.fonts.load('400 16px "Noto Serif HK"', seed),
+        document.fonts.load('700 16px "Noto Serif HK"', seed)
       ];
       Promise.allSettled(requests).then(() => document.fonts.ready).then(resolve, resolve);
     };
@@ -7035,6 +7077,7 @@ function renderSign(triggerAnim = true) {
     });
     return;
   }
+  ensureSignFontsLoadedForActiveText();
   const canvas = document.getElementById("ledCanvas");
   const tech = document.getElementById("ledColor").value;
   if (displayMode === "triview") {
@@ -9050,4 +9093,3 @@ updateControllerLCD("DEST: 筲箕灣", "READY");
 </footer>
 </body>
 </html>
-```
