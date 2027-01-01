@@ -8,11 +8,11 @@
 <meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@500;700&family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto+Condensed:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=Noto+Serif+HK:wght@400;500;700;900&family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@400;500;700&display=swap">
 <title>香港巴士電牌模擬器 V39 (參考電牌點陣字形)</title>
 <style>
   /* Hong Kong-style Chinese & cross-platform Latin fonts loaded consistently via Google Fonts
-     (Arimo matches Arial metrics on Android/Linux/Windows) so local and web render identically. */
+     (Roboto renders KMB route digits cleanly without a serif bottom foot across Android/Linux/Windows). */
 
   :root {
     --bg-dark: #111317;
@@ -2915,17 +2915,17 @@ function bridgeBoldLedGaps(bitmap) {
 const KMB_TYPEFACE_CACHE = new Map();
 function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = false, widthFactor = 1) {
   if (!/^[A-Za-z0-9]$/.test(char) || !targetSize) return null;
-  const cacheKey = `kmb3dot_v3_arimo_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
+  const cacheKey = `kmb3dot_v4_roboto_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
   if (KMB_TYPEFACE_CACHE.has(cacheKey)) return KMB_TYPEFACE_CACHE.get(cacheKey);
   const canvas = document.createElement('canvas');
   canvas.width = 640; canvas.height = 420;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   if (!ctx) return null;
   const px = 300;
-  const family = '"Arimo", Arial, "Helvetica Neue", sans-serif';
+  const family = '"Roboto", "Helvetica Neue", Arial, sans-serif';
   // Wait for the requested web face when available; otherwise canvas uses the listed local fallbacks.
-  if (document.fonts && !document.fonts.check(`500 ${px}px "Arimo"`)) {
-    document.fonts.load(`500 ${px}px "Arimo"`);
+  if (document.fonts && !document.fonts.check(`700 ${px}px "Roboto"`)) {
+    document.fonts.load(`700 ${px}px "Roboto"`);
   }
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.font = `${Math.max(100, Math.min(900, parseInt(weight) || 700))} ${px}px ${family}`;
@@ -2959,7 +2959,7 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
       const b=Math.max(0,Math.min(sy1,sy+1)-Math.max(sy0,sy));
       const w=a*b; sum+=(img[(sy*canvas.width+sx)*4+3]/255)*w; area+=w;
     }
-    out[top+gy][gx]=(area && sum/area >= 0.18)?1:0;
+    out[top+gy][gx]=(area && sum/area >= 0.28)?1:0;
   }
   // Bold KMB lettering gets a conservative one-cell connectivity pass;
   // unlike dilation, it does not widen every stroke or close normal counters.
@@ -4641,7 +4641,7 @@ function updateDimInfo() {
   document.getElementById("dimInfo").innerText = `模式: ${modeLabel} | 規格: ${baseWidth}×${baseHeight} (${mult}x -> ${signWidth}×${signHeight}) | 轉牌速度: ${sp.toFixed(1)}x`;
 }
 
-function clearFontCache() { fontCache = {}; }
+function clearFontCache() { fontCache = {}; if (typeof KMB_TYPEFACE_CACHE !== "undefined") KMB_TYPEFACE_CACHE.clear(); }
 
 function isAsciiText(char) {
   return /^[\x20-\x7E]$/.test(char);
@@ -5327,7 +5327,7 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // approximation. This keeps letter shapes recognisable at small LED sizes.
   const isKmbLatinLetter = hanoverVariant === "kmb" && /^[A-Za-z]$/.test(char);
 
-  const cacheKey = `v82_ss4_zh_sync_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
+  const cacheKey = `v83_ss4_zh_kmb_${char}_${targetSize}_${isRouteNum}_${compressWidthFactor.toFixed(2)}_${threshold}_${yOff}_${enWidthPct}_${preferCustom}_${effectiveWeight}_${fontFam}_${hanoverVariant || "sys"}_${pageFontVariantOverride || "auto"}`;
   if (fontCache[cacheKey]) return fontCache[cacheKey];
 
   // KMB destination English A-Z: use the native 4x7 single-cell alphabet.
@@ -5457,17 +5457,19 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     if (isCtbZh || isKmbHanoverZh) {
       if (zhTargetW <= 300) {
         hiWeight = isSerifZh ? 700 : 500;
+      } else if (isSerifZh) {
+        hiWeight = zhTargetW > 850 ? 700 : 500;
       } else if (targetSize <= 20) {
-        if (zhTargetW <= 500) hiWeight = isSerifZh ? 500 : 400;
+        if (zhTargetW <= 500) hiWeight = 400;
         else if (zhTargetW <= 850) hiWeight = 500;
         else hiWeight = 700;
       } else {
-        if (zhTargetW <= 500) hiWeight = isSerifZh ? 500 : 400;
+        if (zhTargetW <= 500) hiWeight = 400;
         else if (zhTargetW <= 850) hiWeight = 700;
         else hiWeight = 900;
       }
     } else {
-      hiWeight = isSerifZh ? (targetSize <= 20 ? 500 : (effectiveWeight >= 600 ? 700 : 500)) : (targetSize <= 20 ? Math.min(500, renderWeight) : renderWeight);
+      hiWeight = isSerifZh ? (effectiveWeight > 850 ? 700 : 500) : (targetSize <= 20 ? Math.min(500, renderWeight) : renderWeight);
     }
 
     const fontSizePx = isCtbZh ? Math.round(targetSize * 0.92) : Math.round(targetSize * 0.96);
@@ -5477,13 +5479,21 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     const effectiveThresh = ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300)
       ? Math.min(145, Math.max(55, Math.round(threshold * 0.78)))
       : ((isCtbZh || isKmbHanoverZh)
-          ? (targetSize <= 20
-              ? (zhTargetW <= 500
-                  ? Math.min(180, Math.max(70, Math.round(threshold * 1.12)))
-                  : Math.min(175, Math.max(70, Math.round(threshold * 1.06))))
-              : (zhTargetW <= 500
-                  ? Math.min(170, Math.max(60, Math.round(threshold * 1.04)))
-                  : Math.min(165, Math.max(55, Math.round(threshold * 0.98)))))
+          ? (isSerifZh
+              ? (targetSize <= 20
+                  ? (zhTargetW <= 500
+                      ? Math.min(185, Math.max(75, Math.round(threshold * 1.15)))
+                      : Math.min(180, Math.max(75, Math.round(threshold * 1.10))))
+                  : (zhTargetW <= 500
+                      ? Math.min(175, Math.max(65, Math.round(threshold * 1.12)))
+                      : Math.min(170, Math.max(65, Math.round(threshold * 1.06)))))
+              : (targetSize <= 20
+                  ? (zhTargetW <= 500
+                      ? Math.min(180, Math.max(70, Math.round(threshold * 1.12)))
+                      : Math.min(175, Math.max(70, Math.round(threshold * 1.06))))
+                  : (zhTargetW <= 500
+                      ? Math.min(170, Math.max(60, Math.round(threshold * 1.04)))
+                      : Math.min(165, Math.max(55, Math.round(threshold * 0.98))))))
           : (isKmbZh ? Math.max(55, Math.round(threshold * 0.92)) : threshold));
 
     const imgData = ctx.getImageData(0, 0, hiW, hiH).data;
@@ -5517,7 +5527,9 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
         if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300) {
           cellScore = isSerifZh ? Math.max(avg, strokePeak * 0.88) : Math.max(avg, strokePeak * 0.82);
         } else {
-          cellScore = isSerifZh ? Math.max(avg, strokePeak * 0.56) : avg;
+          // Use maxRow only for serif bold/medium so horizontal hairlines stay
+          // continuous without bloating thick vertical stems into internal gaps.
+          cellScore = isSerifZh ? Math.max(avg, maxRow * 0.62) : avg;
         }
         row.push(cellScore >= effectiveThresh ? 1 : 0);
       }
@@ -7195,8 +7207,8 @@ function waitForBusSignFonts() {
       const requests = [
         document.fonts.load('400 288px "Citybus_Hanover"'),
         document.fonts.load('700 288px "Citybus_Clear_English"'),
-        document.fonts.load('500 300px "Arimo"'),
-        document.fonts.load('700 300px "Arimo"'),
+        document.fonts.load('500 300px "Roboto"'),
+        document.fonts.load('700 300px "Roboto"'),
         document.fonts.load('500 300px "Roboto Condensed"'),
         document.fonts.load('700 300px "Roboto Condensed"'),
         document.fonts.load('300 16px "Noto Sans HK"', seed),
