@@ -5636,7 +5636,8 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
   // upward so strokes never scatter ("散架") or clog at any size.
   if (isHanCharacter && !isRouteNum) {
     const repaired = repairBrokenChineseStrokes(matrix, grayGrid);
-    const base1px = thinChineseOnePixelByGray(repaired, grayGrid);
+    const skeleton1px = thinCitybusGlyphToOneCell(repaired);
+    const base1px = thinChineseOnePixelByGray(skeleton1px, grayGrid);
     const zhOut = stackChineseWeightFromOnePixel(base1px, zhTargetW, targetSize);
     fontCache[cacheKey] = zhOut;
     return zhOut;
