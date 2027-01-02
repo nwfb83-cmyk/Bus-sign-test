@@ -5312,6 +5312,54 @@ function repairBrokenChineseStrokes(bitmap, grayGrid) {
   return out;
 }
 
+// Build higher Chinese stroke weights cleanly upward from the 1-pixel connected
+// skeleton, preserving at least a 1-LED-cell gap between separate strokes so
+// counters stay open at every size.
+function stackChineseWeightFromOnePixel(base1px, zhTargetW, targetSize) {
+  if (zhTargetW <= 300) return base1px;
+  const h = base1px.length, w = h > 0 ? base1px[0].length : 0;
+  if (h < 2 || w < 2) return base1px;
+
+  // Step 1 (301–550): thicken vertical stems by 1px horizontally where safe.
+  const out = base1px.map(r => r.slice());
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w - 1; x++) {
+      if (base1px[y][x] && !base1px[y][x + 1]) {
+        const safeRight = (x + 2 >= w || !base1px[y][x + 2]);
+        if (safeRight) out[y][x + 1] = 1;
+      }
+    }
+  }
+  if (zhTargetW <= 550) return out;
+
+  // Step 2 (551–850): also thicken horizontal bars by 1px vertically where safe
+  // (at >= 18px height so small signs stay airy and readable).
+  const out2 = out.map(r => r.slice());
+  if (targetSize >= 18) {
+    for (let y = 0; y < h - 1; y++) {
+      for (let x = 0; x < w; x++) {
+        if (base1px[y][x] && !base1px[y + 1][x]) {
+          const safeDown = (y + 2 >= h || !base1px[y + 2][x]);
+          if (safeDown) out2[y + 1][x] = 1;
+        }
+      }
+    }
+  }
+  if (zhTargetW <= 850) return out2;
+
+  // Step 3 (> 850 / 900 特粗體): add one more safe horizontal pass.
+  const out3 = out2.map(r => r.slice());
+  for (let y = 0; y < h; y++) {
+    for (let x = 1; x < w; x++) {
+      if (base1px[y][x] && !out2[y][x - 1]) {
+        const safeLeft = (x - 2 < 0 || !out2[y][x - 2]);
+        if (safeLeft) out3[y][x - 1] = 1;
+      }
+    }
+  }
+  return out3;
+}
+
 function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
   if (BUS_SPECIAL_SYMBOLS[char]) {
     return getSymbolBitmap(char, targetSize);
@@ -5488,50 +5536,13 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     ctx.textBaseline = "middle";
 
     const isSerifZh = /serif|ming|song|kai/i.test((fontFam.split(",")[0] || fontFam));
-    let hiWeight = renderWeight;
-    if (isCtbZh || isKmbHanoverZh) {
-      if (zhTargetW <= 300) {
-        hiWeight = 400;
-      } else if (isSerifZh) {
-        hiWeight = zhTargetW > 850 ? 700 : 500;
-      } else if (targetSize <= 20) {
-        if (zhTargetW <= 500) hiWeight = 400;
-        else if (zhTargetW <= 850) hiWeight = 500;
-        else hiWeight = 700;
-      } else {
-        if (zhTargetW <= 500) hiWeight = 400;
-        else if (zhTargetW <= 850) hiWeight = 700;
-        else hiWeight = 900;
-      }
-    } else {
-      hiWeight = isSerifZh ? (effectiveWeight > 850 ? 700 : 500) : (targetSize <= 20 ? Math.min(500, renderWeight) : renderWeight);
-    }
-
     const fontSizePx = isCtbZh ? Math.round(targetSize * 0.92) : Math.round(targetSize * 0.96);
-    ctx.font = `${hiWeight} ${Math.round(fontSizePx * ss)}px ${fontFam}`;
+    ctx.font = `400 ${Math.round(fontSizePx * ss)}px ${fontFam}`;
     ctx.fillText(char, hiW / 2, (targetSize / 2 + effectiveYOff) * ss);
 
-    const effectiveThresh = ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300)
-      ? (isSerifZh
-          ? Math.min(160, Math.max(60, Math.round(threshold * 0.96)))
-          : Math.min(155, Math.max(60, Math.round(threshold * 0.92))))
-      : ((isCtbZh || isKmbHanoverZh)
-          ? (isSerifZh
-              ? (targetSize <= 20
-                  ? (zhTargetW <= 500
-                      ? Math.min(185, Math.max(75, Math.round(threshold * 1.15)))
-                      : Math.min(180, Math.max(75, Math.round(threshold * 1.10))))
-                  : (zhTargetW <= 500
-                      ? Math.min(175, Math.max(65, Math.round(threshold * 1.12)))
-                      : Math.min(170, Math.max(65, Math.round(threshold * 1.06)))))
-              : (targetSize <= 20
-                  ? (zhTargetW <= 500
-                      ? Math.min(180, Math.max(70, Math.round(threshold * 1.12)))
-                      : Math.min(175, Math.max(70, Math.round(threshold * 1.06))))
-                  : (zhTargetW <= 500
-                      ? Math.min(170, Math.max(60, Math.round(threshold * 1.04)))
-                      : Math.min(165, Math.max(55, Math.round(threshold * 0.98))))))
-          : (isKmbZh ? Math.max(55, Math.round(threshold * 0.92)) : threshold));
+    const effectiveThresh = isSerifZh
+      ? Math.min(155, Math.max(55, Math.round(threshold * 0.90)))
+      : Math.min(150, Math.max(55, Math.round(threshold * 0.88)));
 
     const imgData = ctx.getImageData(0, 0, hiW, hiH).data;
     for (let y = 0; y < targetSize; y++) {
@@ -5560,16 +5571,9 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
         const strokePeak = Math.max(maxRow, maxCol);
         gRow.push(Math.round(avg));
 
-        let cellScore;
-        if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 300) {
-          // For thin (<=300), keep serif vertical stems lean using maxRow-only
-          // so internal counters stay wide open before 1px thinning.
-          cellScore = isSerifZh ? Math.max(avg, maxRow * 0.72) : Math.max(avg, strokePeak * 0.65);
-        } else {
-          // Use maxRow only for serif bold/medium so horizontal hairlines stay
-          // continuous without bloating thick vertical stems into internal gaps.
-          cellScore = isSerifZh ? Math.max(avg, maxRow * 0.62) : avg;
-        }
+        const cellScore = isSerifZh
+          ? Math.max(avg, maxRow * 0.78)
+          : Math.max(avg, strokePeak * 0.72);
         row.push(cellScore >= effectiveThresh ? 1 : 0);
       }
       matrix.push(row);
@@ -5627,19 +5631,13 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     }
   }
 
-  // All Chinese characters (Hanover CTB/KMB, Gorba, and manual fonts):
-  // 1) Bridge isolated 1-cell breaks along real ink strokes so characters never
-  //    scatter ("散架") at any size.
-  // 2) Weight <= 300 is strictly 1-pixel (1 LED dot) via grayscale-guided
-  //    topology-preserving thinning.
-  // 3) Higher weights stack cleanly upward from the crisp connected base.
+  // All Chinese characters: always build a crisp, connected 1-pixel skeleton
+  // first (strictly 1px at weight <= 300), then stack higher weights cleanly
+  // upward so strokes never scatter ("散架") or clog at any size.
   if (isHanCharacter && !isRouteNum) {
-    let zhOut = repairBrokenChineseStrokes(matrix, grayGrid);
-    if (zhTargetW <= 300) {
-      zhOut = thinChineseOnePixelByGray(zhOut, grayGrid);
-    } else if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 600 && targetSize >= 22) {
-      zhOut = thickenChineseTwoPixel(zhOut);
-    }
+    const repaired = repairBrokenChineseStrokes(matrix, grayGrid);
+    const base1px = thinChineseOnePixelByGray(repaired, grayGrid);
+    const zhOut = stackChineseWeightFromOnePixel(base1px, zhTargetW, targetSize);
     fontCache[cacheKey] = zhOut;
     return zhOut;
   }
