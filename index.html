@@ -2915,7 +2915,7 @@ function bridgeBoldLedGaps(bitmap) {
 const KMB_TYPEFACE_CACHE = new Map();
 function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = false, widthFactor = 1) {
   if (!/^[A-Za-z0-9]$/.test(char) || !targetSize) return null;
-  const cacheKey = `kmb3dot_v4_roboto_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
+  const cacheKey = `kmb3dot_v5_roboto_foot1_${char}_${targetSize}_${weight}_${isRouteNum}_${widthFactor}`;
   if (KMB_TYPEFACE_CACHE.has(cacheKey)) return KMB_TYPEFACE_CACHE.get(cacheKey);
   const canvas = document.createElement('canvas');
   canvas.width = 640; canvas.height = 420;
@@ -2961,9 +2961,25 @@ function renderKmbTypefaceGlyph(char, targetSize, weight = 650, isRouteNum = fal
     }
     out[top+gy][gx]=(area && sum/area >= 0.28)?1:0;
   }
+  // KMB digit '1': add the authentic horizontal bottom base bar (下面一橫)
+  // symmetrically around the vertical stem without bloating the overall width.
+  let shapedOut = out;
+  if (char === "1" && dstH >= 7) {
+    const footH = Math.max(1, Math.min(4, Math.round(dstH * (weight >= 700 ? 0.11 : 0.08))));
+    const rightPad = Math.max(1, Math.min(3, Math.round(dstW * 0.22)));
+    const newW = dstW + rightPad;
+    shapedOut = out.map(r => r.concat(Array(rightPad).fill(0)));
+    const footStartY = Math.max(top, top + dstH - footH);
+    const footEndY = Math.min(targetSize, top + dstH);
+    for (let y = footStartY; y < footEndY; y++) {
+      for (let x = 0; x < newW; x++) {
+        shapedOut[y][x] = 1;
+      }
+    }
+  }
   // Bold KMB lettering gets a conservative one-cell connectivity pass;
   // unlike dilation, it does not widen every stroke or close normal counters.
-  const finalBitmap = weight >= 700 ? bridgeBoldLedGaps(out) : out;
+  const finalBitmap = weight >= 700 ? bridgeBoldLedGaps(shapedOut) : shapedOut;
   KMB_TYPEFACE_CACHE.set(cacheKey,finalBitmap);
   return finalBitmap;
 }
@@ -5277,6 +5293,25 @@ function thickenChineseTwoPixel(bitmap) {
   return out;
 }
 
+// Bridge 1-cell breaks along horizontal or vertical Chinese strokes only where
+// real ink exists (grayGrid >= 30) so characters never scatter ("散架") at any
+// size, while keeping empty internal counters open.
+function repairBrokenChineseStrokes(bitmap, grayGrid) {
+  const h = bitmap.length, w = h > 0 ? bitmap[0].length : 0;
+  if (h < 3 || w < 3) return bitmap;
+  const out = bitmap.map(row => row.slice());
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (bitmap[y][x]) continue;
+      if (grayGrid && grayGrid[y] && grayGrid[y][x] < 30) continue;
+      const hBreak = bitmap[y][x - 1] && bitmap[y][x + 1] && !bitmap[y - 1][x] && !bitmap[y + 1][x];
+      const vBreak = bitmap[y - 1][x] && bitmap[y + 1][x] && !bitmap[y][x - 1] && !bitmap[y][x + 1];
+      if (hBreak || vBreak) out[y][x] = 1;
+    }
+  }
+  return out;
+}
+
 function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFactor = 1.0, customWeight = null, customFontFamily = null) {
   if (BUS_SPECIAL_SYMBOLS[char]) {
     return getSymbolBitmap(char, targetSize);
@@ -5592,19 +5627,18 @@ function getCharBitmapRaw(char, targetSize, isRouteNum = false, compressWidthFac
     }
   }
 
-  // Thin Hanover Chinese (Citybus and KMB): remove surplus LED cells from
-  // the rasterised glyph while retaining its connected letter structure.
-  // The same 300-and-below threshold is used for both operators; bold faces
-  // are returned untouched. Route numerals and special symbols are excluded.
-  const isHanoverChinese = isHanCharacter && !isRouteNum && (isCtbZh || isKmbHanoverZh);
-  if (isHanoverChinese) {
-    let zhOut = matrix;
+  // All Chinese characters (Hanover CTB/KMB, Gorba, and manual fonts):
+  // 1) Bridge isolated 1-cell breaks along real ink strokes so characters never
+  //    scatter ("散架") at any size.
+  // 2) Weight <= 300 is strictly 1-pixel (1 LED dot) via grayscale-guided
+  //    topology-preserving thinning.
+  // 3) Higher weights stack cleanly upward from the crisp connected base.
+  if (isHanCharacter && !isRouteNum) {
+    let zhOut = repairBrokenChineseStrokes(matrix, grayGrid);
     if (zhTargetW <= 300) {
-      // Thin Chinese: strictly 1px strokes via grayscale-guided 2x2 thinning (no broken Zhang-Suen hooks).
-      zhOut = thinChineseOnePixelByGray(matrix, grayGrid);
-    } else if (zhTargetW <= 600 && targetSize >= 22) {
-      // Medium/semi-thin Chinese: clean 2px vertical stems while keeping gaps clear.
-      zhOut = thickenChineseTwoPixel(matrix);
+      zhOut = thinChineseOnePixelByGray(zhOut, grayGrid);
+    } else if ((isCtbZh || isKmbHanoverZh) && zhTargetW <= 600 && targetSize >= 22) {
+      zhOut = thickenChineseTwoPixel(zhOut);
     }
     fontCache[cacheKey] = zhOut;
     return zhOut;
